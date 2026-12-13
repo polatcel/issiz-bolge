@@ -297,9 +297,10 @@ function makeHouse(x,y,w,h,door,kind,town){
       if(free||f.free){fw=f.w;fh=f.d;fx=rx+30+R()*Math.max(1,rw-60-fw);fy=ry+30+R()*Math.max(1,rh-60-fh);sd='c';}
       else{sd='tblr'[R()*4|0];if(sd==='t'||sd==='b'){fw=f.w;fh=f.d;fx=rx+R()*Math.max(1,rw-fw);fy=sd==='t'?ry:ry+rh-fh;}else{fw=f.d;fh=f.w;fy=ry+R()*Math.max(1,rh-fh);fx=sd==='l'?rx:rx+rw-fw;}}
       if(fw>rw-4||fh>rh-4)return;
+      if(sd==='c'?(rw-fw<60||rh-fh<60):(sd==='t'||sd==='b')?rh-fh<50:rw-fw<50)continue;
       if(fx<rx||fy<ry||fx+fw>rx+rw||fy+fh>ry+rh)continue;
-      if(dz.some(([dx,dy])=>clamp(dx,fx,fx+fw)===dx&&clamp(dy,fy,fy+fh)===dy||D2(clamp(dx,fx,fx+fw),clamp(dy,fy,fy+fh),dx,dy)<44))continue;
-      if(hs.furn.some(o=>fx<o.rx+o.rw+10&&fx+fw>o.rx-10&&fy<o.ry+o.rh+10&&fy+fh>o.ry-10))continue;
+      if(dz.some(([dx,dy])=>clamp(dx,fx,fx+fw)===dx&&clamp(dy,fy,fy+fh)===dy||D2(clamp(dx,fx,fx+fw),clamp(dy,fy,fy+fh),dx,dy)<52))continue;
+      if(hs.furn.some(o=>fx<o.rx+o.rw+32&&fx+fw>o.rx-32&&fy<o.ry+o.rh+32&&fy+fh>o.ry-32))continue;
       const o=rect({k:'furn',type,sd,house:hs,hue:R()},fx,fy,fw,fh);o.x=fx+fw/2;o.y=fy+fh/2;gAdd(o);hs.furn.push(o);
       if(f.s){const c={x:o.x,y:o.y,kind:f.s,items:rollLoot(f.s,R),resp:0,house:hs,f:o,searched:false};o.c=c;containers.push(c);}
       return;}};
@@ -375,7 +376,7 @@ function gen(sd){
 }
 function addTree(x,y){const o=circ({k:'tree',x,y,amt:60,cr:30+R()*16,hue:R(),resp:0},13);trees.push(o);gAdd(o);}
 let tilesCol=[];
-function rollLoot(kind,rnd){rnd=rnd||Math.random;const tb=LT[kind];if(kind!=='zed'&&kind!=='crate'&&rnd()<0.22)return [];const tot=tb.reduce((s,e)=>s+e[1],0);const out=[];const n=kind==='zed'?1:1+(rnd()*3|0);
+function rollLoot(kind,rnd){rnd=rnd||Math.random;const tb=LT[kind];if(kind!=='zed'&&kind!=='crate'&&rnd()<0.12)return [];const tot=tb.reduce((s,e)=>s+e[1],0);const out=[];const n=kind==='zed'?1:1+(rnd()*3|0);
   for(let k=0;k<n;k++){let r=rnd()*tot;for(const e of tb){r-=e[1];if(r<=0){const it={id:e[0],n:e[2]+(rnd()*(e[3]-e[2]+1)|0)};if(IT[e[0]].w&&IT[e[0]].w.mag)it.mag=rnd()*IT[e[0]].w.mag|0;out.push(it);break;}}}
   const m={};const o2=[];for(const it of out){if(IT[it.id].st>1&&m[it.id]){m[it.id].n+=it.n;continue;}m[it.id]=it;o2.push(it);}return o2;}
 
