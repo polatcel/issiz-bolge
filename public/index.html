@@ -68,6 +68,23 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 .screen p{max-width:420px;font-size:14px;line-height:1.5;opacity:.85}
 .big{display:block;width:240px;margin:7px auto;padding:13px;border-radius:12px;border:2px solid #9fb86a;background:linear-gradient(#3e5226,#24301a);color:#fff;font-size:17px;font-weight:800}
 .big:active{transform:scale(.96)}
+.cine{background:#000;overflow:hidden;justify-content:flex-start;padding:0}
+#menuBg{position:absolute;inset:0;width:100%;height:100%;z-index:0}
+.cineBar{position:absolute;left:0;right:0;height:6vh;background:#000;z-index:1}
+.menuBox{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;margin-top:calc(env(safe-area-inset-top) + 11vh);animation:mfade 2.2s ease both}
+.ttl{font:900 46px/1.02 Georgia,'Times New Roman',serif!important;letter-spacing:5px!important;color:#f3e2c0!important;text-shadow:0 0 28px rgba(255,140,40,.5),0 3px 0 #2a1a0a!important;margin:0 0 6px!important}
+.tag{font-size:14px!important;color:#e8dcc4;opacity:.8!important;margin:0 0 14px!important;text-shadow:0 1px 3px #000}
+.big.ghost{background:#0009;border-color:#ffffff45}
+.cine .big{background:linear-gradient(#3a2a18e6,#1e160ce6);border-color:#c8935a;box-shadow:0 0 18px rgba(255,120,40,.12)}
+.cine .big.ghost{background:#000a;border-color:#ffffff40}
+.notes{position:absolute;z-index:2;left:12px;bottom:calc(6vh + 10px);max-width:min(300px,86vw);text-align:left;background:#0b0a08e8;border:1px solid #c8935a66;border-radius:12px;padding:8px 12px;font-size:12px;line-height:1.45;color:#eee}
+.notes summary{cursor:pointer;font-weight:800;font-size:13px;list-style:none}.notes summary span{opacity:.6;font-weight:600;font-size:11px;margin-left:4px}
+.notes ul{margin:6px 0 2px;padding-left:16px}.notes li{margin:2px 0}
+.howtxt{font-size:14px;line-height:1.5;text-align:left}.howtxt h4{margin:12px 0 2px;font-size:15px}.howtxt p{margin:0;opacity:.9}
+#howM{z-index:25}
+.ii{width:82%;height:82%;object-fit:contain;pointer-events:none}
+@keyframes mfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+@media (orientation:landscape) and (max-height:600px){.menuBox{align-items:flex-start;margin-left:6vw;margin-top:calc(6vh + 8px)}.ttl{font-size:36px!important}.tag{margin-bottom:6px!important}.cine .big{padding:9px;margin:4px 0;font-size:15px}.notes{left:auto;right:12px}}
 .help{font-size:12px;text-align:left;background:#0006;border-radius:10px;padding:10px 14px;max-width:420px;line-height:1.6;margin-top:10px}
 .hidden{display:none!important}
 @media (orientation:landscape) and (max-height:600px){
@@ -139,27 +156,47 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
   <div id="craftBox" class="hidden"></div>
 </div></div>
 
-<div id="startS" class="screen">
-  <div style="font-size:58px">🧟</div>
-  <h1>ISSIZ BÖLGE</h1>
-  <p>Salgından sonra geriye kalan son bölge. Yağmala, topla, üret, üssünü kur ve gecelerden sağ çık.</p>
-  <button class="big hidden" id="contB">▶️ Devam Et</button>
-  <button class="big" id="newB">🆕 Yeni Oyun</button>
-  <button class="big" id="onB">🌐 Online Oyna</button>
-  <div class="help">
-  🕹️ <b>Sol alt</b>: yürü (sona kadar it: koş)<br>
-  ⚔️ <b>Sağ alttaki saldırı tuşu</b>: dokun → en yakın hedefe otomatik vur, sürükle → elle nişan<br>
-  🌲🪨 Ağaca, kayaya vur → odun, taş, hurda<br>
-  🏠 Eve yaklaşınca çatı kalkar: 🔍 çekmece, dolap, buzdolabı, raf ara<br>
-  🚪 Ev kapısını ✋ tuşuyla aç/kapat — kapalı evde zombiler seni zor fark eder ama kapıyı kırabilir (onarım: 4 🪵)<br>
-  🗺️ Mini haritaya dokun: büyük harita, kasabalar ve yollar<br>
-  🔨 Çanta → Üretim: balta, yay, duvar, kapı, ateş, uyku tulumu<br>
-  🌙 Gece zombiler daha tehlikeli — 🔦 fener ve 🔥 ateş işe yarar<br>
-  🔑 Ev Anahtarı üret, bir evin içinde kullan: orası evin olur (tek kullanımlık), öldüğünde orada doğarsın • 💬 Online'da sohbet<br>
-  🎯 Yeni oyun ormanda başlar: görevleri izleyip bir eve yerleş<br>
-  🔧 Kurduğun bir şeyi sökmek için üzerine basılı tut
+<div id="startS" class="screen cine">
+  <canvas id="menuBg"></canvas>
+  <div class="cineBar" style="top:0"></div><div class="cineBar" style="bottom:0"></div>
+  <div class="menuBox">
+    <h1 class="ttl">ISSIZ BÖLGE</h1>
+    <p class="tag">Salgından sonra geriye kalan son bölge.<br>Ateş sönmeden sabaha çık.</p>
+    <button class="big hidden" id="contB">▶️ Devam Et</button>
+    <button class="big" id="newB">🆕 Yeni Oyun</button>
+    <button class="big" id="onB">🌐 Online Oyna</button>
+    <button class="big ghost" id="howB">📖 Nasıl Oynanır</button>
   </div>
+  <details class="notes" id="notes"><summary>📜 Son güncellemeler <span>v0.9 • 14 Aralık</span></summary>
+    <ul>
+      <li>🌐 Online: 10 kişilik odalar, takım kurma, takımı çağırma ve sohbet</li>
+      <li>🏠 Ev Anahtarı ile ev sahiplen: dolaplar depo olur, kapalı kapı kilitlenir</li>
+      <li>🔁 Sunucudan düşünce otomatik yeniden bağlanma, veriler sunucuda saklanır</li>
+      <li>⬇ İstediğin kadar eşya at, yere atılanları herkes alabilir</li>
+      <li>🎨 Perspektifli görünüm, yeni karakter, zombi ve silah çizimleri</li>
+      <li>⚡ Vurmak enerji harcar, yatay ekran düzeni iyileşti</li>
+    </ul>
+  </details>
 </div>
+<div id="howM" class="modal hidden"><div class="sheet">
+  <h3>📖 Nasıl Oynanır<button class="x" id="howX">✖</button></h3>
+  <div class="howtxt">
+    <h4>🕹️ Kontroller</h4>
+    <p><b>Sol alt joystick</b>: yürü, sonuna kadar it: koş. <b>Sağ alttaki tuş</b>: dokun → en yakın hedefe otomatik vur, sürükle → elle nişan. <b>✋ tuşu</b>: ara, aç, iç, topla. Klavyede WASD + Shift, E, fare ile nişan.</p>
+    <h4>❤️ Hayatta kalma</h4>
+    <p>Can, açlık 🍖, susuzluk 💧 ve enerji ⚡ takip et. Göllerden su iç, yemiş topla, geyik avlayıp etini ateşte pişir. Koşmak ve vurmak enerji harcar; enerji bitince yavaşlarsın.</p>
+    <h4>🌲 Toplama ve üretim</h4>
+    <p>Ağaca vur → odun, kayaya vur → taş ve hurda. Çanta → <b>Üretim</b>: balta, kazma, mızrak, yay ve ok, mermi, duvar, kapı, sandık, kamp ateşi, Ev Anahtarı. Kurduğun bir şeyi sökmek için üzerine basılı tut.</p>
+    <h4>🏠 Evler ve yerleşme</h4>
+    <p>Eve girince çatı kalkar; dolap ve çekmeceleri 🔍 ara (dışarıdan aranamaz). <b>Ev Anahtarı</b> üretip bir evin içinde kullan: orası evin olur, öldüğünde orada doğarsın, dolapları depon olur. Anahtar tek kullanımlıktır. Kapıyı kapatınca ev diğer oyunculara kilitlenir.</p>
+    <h4>🧟 Zombiler ve gece</h4>
+    <p>Zombiler gece ve kasabalarda daha kalabalıktır. Kapalı evde seni zor fark ederler ama kapıyı kırabilirler (onarım: 4 odun). Gece 🔦 fener ve 🔥 ateş görmeni sağlar.</p>
+    <h4>🌐 Online</h4>
+    <p>10 kişilik odalara katıl. 👥 tuşundan oyuncuları takıma çağır, 📣 ile takımı yanına çağır, 💬 ile sohbet et. Yere atılan eşyaları herkes alabilir.</p>
+    <h4>🎯 Görevler</h4>
+    <p>Sol üstteki görevler seni adım adım yönlendirir: önce odun ve taş topla, balta yap, bir eve yerleş, sonra kasabaları keşfet.</p>
+  </div>
+</div></div>
 <div id="onS" class="screen hidden">
   <div style="font-size:46px">🌐</div>
   <h1 style="font-size:30px">ONLINE</h1>
@@ -638,7 +675,7 @@ function findInteract(){
 
   for(const d of hdoors){if(Math.abs(d.x-P.x)>70||Math.abs(d.y-P.y)>70)continue;if(D2(d.x,d.y,P.x,P.y)<52)return d.broken?{t:'hdoor',d,l:'Onar',i:'🔨'}:{t:'hdoor',d,l:d.open?'Kapat':'Aç',i:'🚪'};}
   for(const s of structs)if(!s.dead&&s.t==='door'&&D2(s.x,s.y,P.x,P.y)<58)return {t:'sdoor',s,l:s.open?'Kapat':'Aç',i:'🚪'};
-  for(const c of containers){if(Math.abs(c.x-P.x)>120||Math.abs(c.y-P.y)>120)continue;const d=c.f?fdist(c)+20:D2(c.x,c.y,P.x,P.y);if(d<bd){bd=d;best=c.f?{t:'cont',c,l:c.searched?'Aç':'Ara',i:c.searched?'📂':'🔍'}:{t:'cont',c,l:c.kind==='box'?'Sandık':'Aç',i:{bag:'💼',box:'📦',body:'🎒',deer:'🦌'}[c.kind]||'📦'};}}
+  for(const c of containers){if(Math.abs(c.x-P.x)>120||Math.abs(c.y-P.y)>120)continue;if(c.f&&c.house&&P.house!==c.house)continue;const d=c.f?fdist(c)+20:D2(c.x,c.y,P.x,P.y);if(d<bd){bd=d;best=c.f?{t:'cont',c,l:c.searched?'Aç':'Ara',i:c.searched?'📂':'🔍'}:{t:'cont',c,l:c.kind==='box'?'Sandık':'Aç',i:{bag:'💼',box:'📦',body:'🎒',deer:'🦌'}[c.kind]||'📦'};}}
   if(best)return best;
   if(invCount('meatr')){for(const s of structs)if(!s.dead&&s.t==='fire'&&D2(s.x,s.y,P.x,P.y)<80)return {t:'cook',l:'Pişir',i:'🍖'};}
   for(const b of bushes)if(b.b>0&&D2(b.x,b.y,P.x,P.y)<55)return {t:'bush',b,l:'Topla',i:'🍒'};
@@ -898,7 +935,7 @@ function draw(){
     const cdF=wd?clamp(P.cd/(wd.cd||0.5),0,1):clamp(P.cd/0.45,0,1);if(cdF>0){g.strokeStyle='rgba(255,230,160,.8)';g.lineWidth=4;g.beginPath();g.arc(ax,ay,52,-1.57,-1.57+6.283*(1-cdF));g.stroke();}
     if(P.rl>0){g.strokeStyle='#9cf';g.lineWidth=4;g.beginPath();g.arc(ax,ay,46,-1.57,-1.57+6.283*(1-P.rl/((wd&&wd.rl)||1)));g.stroke();}
     const kx=ax+(Rr.on?Rr.dx*40:0),ky=ay+(Rr.on?Rr.dy*40:0);g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.arc(kx,ky,28,0,7);g.fill();
-    spr(it&&wd?IT[it.id].i:'✊',kx,ky,30);
+    if(it&&wd&&IT[it.id].icon)g.drawImage(IT[it.id].icon,kx-24,ky-24,48,48);else spr(it&&wd?IT[it.id].i:'✊',kx,ky,30);
     if(gameT<DAY*0.25){g.fillStyle='rgba(255,255,255,.5)';g.font='600 11px system-ui';g.textAlign='center';g.fillText('Yürü',lx,ly+74);g.fillText('Dokun: otomatik vur • Sürükle: nişan',ax-30,ay+70);g.textAlign='left';}
   }
   eyesFx();
@@ -958,19 +995,24 @@ function drawP2(){
     if(mv||P.exh){for(let i=0;i<2;i++){const ph=(gameT*1.6+i*0.5)%1,sd=i?1:-1,px=P.x+Math.cos(fa)-Math.sin(fa)*sd*(8+ph*6),py=P.y+Math.sin(fa)+Math.cos(fa)*sd*(8+ph*6);g.globalAlpha=(1-ph)*0.9*f;g.fillStyle='#9fd8ff';g.beginPath();g.arc(px,py,1.6,0,7);g.fill();}}
     const bp=(gameT*(1.2+2*f))%1;g.globalAlpha=(1-bp)*0.3*f;g.fillStyle='#e8eef2';g.beginPath();g.arc(P.x+Math.cos(fa)*(12+bp*10),P.y+Math.sin(fa)*(12+bp*10),2.5+bp*4,0,7);g.fill();g.globalAlpha=1;}
 }
-function drawItem(h){g.save();g.translate(h.x,h.y);g.rotate(h.a);g.lineCap='round';
-  const shaft=(a,b,wd,c)=>{g.strokeStyle=c||'#7a4e26';g.lineWidth=wd;g.beginPath();g.moveTo(a,0);g.lineTo(b,0);g.stroke();};
+function drawItem(h,X){X=X||g;X.save();X.translate(h.x,h.y);X.rotate(h.a);X.lineCap='round';
+  const shaft=(a,b,wd,c)=>{X.strokeStyle=c||'#7a4e26';X.lineWidth=wd;X.beginPath();X.moveTo(a,0);X.lineTo(b,0);X.stroke();};
   switch(h.id){
-   case 'axe':shaft(-5,25,3);g.fillStyle='#8d8d88';g.strokeStyle='#4a4a46';g.lineWidth=1;g.beginPath();g.moveTo(19,-2);g.lineTo(28,-9);g.quadraticCurveTo(32,-2,30,5);g.lineTo(21,3);g.closePath();g.fill();g.stroke();g.fillStyle='#6a5030';g.fillRect(19,-2.6,3,5.2);break;
-   case 'pick':shaft(-5,24,3);g.strokeStyle='#8a8a86';g.lineWidth=4;g.beginPath();g.moveTo(21,-13);g.quadraticCurveTo(27,0,21,13);g.stroke();g.strokeStyle='#5a5a56';g.lineWidth=1;g.stroke();break;
-   case 'bat':g.fillStyle='#9a6a3a';g.strokeStyle='#5a3a1a';g.lineWidth=1;g.beginPath();g.moveTo(-4,-1.6);g.lineTo(25,-3.8);g.quadraticCurveTo(29,0,25,3.8);g.lineTo(-4,1.6);g.closePath();g.fill();g.stroke();g.fillStyle='#222';g.fillRect(-4,-1.8,6,3.6);break;
-   case 'spear':shaft(-16,34,2.6,'#8a5a2a');g.fillStyle='#c8c8c0';g.strokeStyle='#666';g.lineWidth=1;g.beginPath();g.moveTo(33,-3.2);g.lineTo(44,0);g.lineTo(33,3.2);g.closePath();g.fill();g.stroke();g.fillStyle='#6a5030';g.fillRect(31,-2,3,4);break;
-   case 'pistol':g.fillStyle='#1c1c1c';g.fillRect(-1,-2.3,13,4.6);g.fillStyle='#3a3a3a';g.fillRect(1,-1.4,11,2.8);g.fillStyle='#000';g.fillRect(11,-0.8,2,1.6);break;
-   case 'rifle':g.fillStyle='#5a3a1e';g.beginPath();g.moveTo(-7,-3.2);g.lineTo(8,-2.2);g.lineTo(8,2.2);g.lineTo(-7,3.2);g.closePath();g.fill();g.fillStyle='#222';g.fillRect(6,-2.2,20,4.4);g.fillStyle='#111';g.fillRect(25,-1.1,15,2.2);g.fillStyle='#333';g.fillRect(10,-3.4,9,1.6);break;
-   case 'bow':{g.strokeStyle='#8a5a2a';g.lineWidth=3;g.beginPath();g.arc(-14,0,14,-1.15,1.15);g.stroke();const ex=-14+14*Math.cos(1.15),ey=14*Math.sin(1.15),px=(h.hx??6)-h.x,py=(h.hy??1)-h.y;g.strokeStyle='#ddd';g.lineWidth=0.8;g.beginPath();g.moveTo(ex,-ey);g.lineTo(px,py);g.lineTo(ex,ey);g.stroke();if(invCount('arrow')){g.strokeStyle='#c8b080';g.lineWidth=1.4;g.beginPath();g.moveTo(px,py);g.lineTo(px+20,py*0.3);g.stroke();}break;}
+   case 'axe':shaft(-5,25,3);X.fillStyle='#8d8d88';X.strokeStyle='#4a4a46';X.lineWidth=1;X.beginPath();X.moveTo(19,-2);X.lineTo(28,-9);X.quadraticCurveTo(32,-2,30,5);X.lineTo(21,3);X.closePath();X.fill();X.stroke();X.fillStyle='#6a5030';X.fillRect(19,-2.6,3,5.2);break;
+   case 'pick':shaft(-5,24,3);X.strokeStyle='#8a8a86';X.lineWidth=4;X.beginPath();X.moveTo(21,-13);X.quadraticCurveTo(27,0,21,13);X.stroke();X.strokeStyle='#5a5a56';X.lineWidth=1;X.stroke();break;
+   case 'bat':X.fillStyle='#9a6a3a';X.strokeStyle='#5a3a1a';X.lineWidth=1;X.beginPath();X.moveTo(-4,-1.6);X.lineTo(25,-3.8);X.quadraticCurveTo(29,0,25,3.8);X.lineTo(-4,1.6);X.closePath();X.fill();X.stroke();X.fillStyle='#222';X.fillRect(-4,-1.8,6,3.6);break;
+   case 'spear':shaft(-16,34,2.6,'#8a5a2a');X.fillStyle='#c8c8c0';X.strokeStyle='#666';X.lineWidth=1;X.beginPath();X.moveTo(33,-3.2);X.lineTo(44,0);X.lineTo(33,3.2);X.closePath();X.fill();X.stroke();X.fillStyle='#6a5030';X.fillRect(31,-2,3,4);break;
+   case 'pistol':X.fillStyle='#1c1c1c';X.fillRect(-1,-2.3,13,4.6);X.fillStyle='#3a3a3a';X.fillRect(1,-1.4,11,2.8);X.fillStyle='#000';X.fillRect(11,-0.8,2,1.6);break;
+   case 'rifle':X.fillStyle='#5a3a1e';X.beginPath();X.moveTo(-7,-3.2);X.lineTo(8,-2.2);X.lineTo(8,2.2);X.lineTo(-7,3.2);X.closePath();X.fill();X.fillStyle='#222';X.fillRect(6,-2.2,20,4.4);X.fillStyle='#111';X.fillRect(25,-1.1,15,2.2);X.fillStyle='#333';X.fillRect(10,-3.4,9,1.6);break;
+   case 'bow':{X.strokeStyle='#8a5a2a';X.lineWidth=3;X.beginPath();X.arc(-14,0,14,-1.15,1.15);X.stroke();const ex=-14+14*Math.cos(1.15),ey=14*Math.sin(1.15),px=(h.hx??6)-h.x,py=(h.hy??1)-h.y;X.strokeStyle='#ddd';X.lineWidth=0.8;X.beginPath();X.moveTo(ex,-ey);X.lineTo(px,py);X.lineTo(ex,ey);X.stroke();if(invCount('arrow')){X.strokeStyle='#c8b080';X.lineWidth=1.4;X.beginPath();X.moveTo(px,py);X.lineTo(px+20,py*0.3);X.stroke();}break;}
   }
-  g.restore();}
+  X.restore();}
 const lerpN=(a,b,t)=>a+(b-a)*t;
+function makeIcons(){const EXT={axe:[-5,32],pick:[-5,28],bat:[-4,29],spear:[-16,44],pistol:[-1,13],rifle:[-7,40],bow:[-14,4]};
+  for(const id in EXT){const [a,b]=EXT[id],L=b-a,c=document.createElement('canvas');c.width=c.height=96;const X=c.getContext('2d');X.translate(48,48);X.rotate(id==='bow'||id==='pistol'||id==='rifle'?-0.35:-Math.PI/4);const sc=Math.min(4.2,104/L);X.scale(sc,sc);X.shadowColor='rgba(255,240,210,.55)';X.shadowBlur=2.5;
+    try{drawItem({id,x:-(a+b)/2,y:0,a:0,hx:-(a+b)/2-12,hy:0},X);}catch(_){}
+    IT[id].icon=c;IT[id].img=c.toDataURL();}}
+const ico=id=>IT[id]&&IT[id].img?`<img class="ii" src="${IT[id].img}" alt="">`:(IT[id]?IT[id].i:'');
 function sprW(ch,x,y,sz){const s=sz*1.333;g.drawImage(S(ch),x-s/2,y-s/K*0.85,s,s/K);}
 function drawFire(s){const x=s.x,y=s.y,t=gameT;
   g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(x,y+2,21,17,0,0,7);g.fill();
@@ -1133,7 +1175,7 @@ let toastT=0;function toast(m){const t=$('toast');t.textContent=m;t.style.opacit
 function renderHot(){
   const h=$('hot');let s='';
   for(let i=0;i<6;i++){const it=inv[i];const d=it&&IT[it.id];let sub='';if(it){if(d.w&&d.w.mag!=null)sub=it.mag+'/'+d.w.mag;else if(it.n>1)sub=it.n;}
-    s+=`<button class="hs${i===hotSel&&!(P&&P.fist)?' on':''}" data-i="${i}"><b>${i+1}</b>${it?d.i:''}<small>${sub}</small></button>`;}
+    s+=`<button class="hs${i===hotSel&&!(P&&P.fist)?' on':''}" data-i="${i}"><b>${i+1}</b>${it?ico(it.id):''}<small>${sub}</small></button>`;}
   h.innerHTML=s+'<button class="hs bagb" data-bag="1">🎒</button>';updHudGun();
 }
 function updHudGun(){const it=curItem(),w=it&&IT[it.id].w;const gun=w&&w.t==='r';$('rlB').classList.toggle('hidden',!(gun&&w.mag));
@@ -1171,7 +1213,7 @@ function openInv(mode,cont){invMode=mode;openCont=cont||null;selSlot=-1;$('invM'
   renderInv();}
 function setTab(t){for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.tab===t);$('invBox').classList.toggle('hidden',t!=='inv');$('craftBox').classList.toggle('hidden',t!=='craft');if(t==='craft')renderCraft();}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)setTab(b.dataset.tab);});
-function slotHtml(it,i,cls){const d=it&&IT[it.id];let sub='';if(it){if(d.w&&d.w.mag!=null)sub=it.mag+'/'+d.w.mag;else if(it.n>1)sub=it.n;}return `<button class="sl ${cls||''}" data-i="${i}">${it?d.i:''}<small>${sub}</small></button>`;}
+function slotHtml(it,i,cls){const d=it&&IT[it.id];let sub='';if(it){if(d.w&&d.w.mag!=null)sub=it.mag+'/'+d.w.mag;else if(it.n>1)sub=it.n;}return `<button class="sl ${cls||''}" data-i="${i}">${it?ico(it.id):''}<small>${sub}</small></button>`;}
 function renderInv(){
   const hdr=t=>`<div style="grid-column:1/-1;font-size:11px;font-weight:800;opacity:.85;margin:4px 0 0">${t}</div>`;
   $('invGrid').innerHTML=hdr('✋ Kısayol – elinde taşıdıkların (alttaki 6 kutu)')+inv.slice(0,6).map((it,i)=>slotHtml(it,i,'hb '+(i===hotSel&&!P.fist?'act ':'')+(i===selSlot?'sel':''))).join('')+hdr('🎒 Çanta')+inv.slice(6).map((it,k)=>slotHtml(it,k+6,k+6===selSlot?'sel':'')).join('');
@@ -1201,7 +1243,7 @@ $('invX').addEventListener('click',closeInv);
 $('invM').addEventListener('click',e=>{if(e.target.id==='invM')closeInv();});
 $('invB').addEventListener('click',()=>openInv('inv'));
 function renderCraft(){let h='';for(const r of RC){const d=IT[r.o];const ok=Object.entries(r.c).every(([k,v])=>invCount(k)>=v);
-  h+=`<div class="rc${ok?'':' no'}"><div class="ic">${d.i}</div><div class="tx">${d.n}${r.n?' ×'+r.n:''}<small>${Object.entries(r.c).map(([k,v])=>`${IT[k].i}${invCount(k)}/${v}`).join('  ')}${d.d?' • '+d.d:''}</small></div><button data-o="${r.o}">Yap</button></div>`;}
+  h+=`<div class="rc${ok?'':' no'}"><div class="ic">${ico(r.o)}</div><div class="tx">${d.n}${r.n?' ×'+r.n:''}<small>${Object.entries(r.c).map(([k,v])=>`${IT[k].i}${invCount(k)}/${v}`).join('  ')}${d.d?' • '+d.d:''}</small></div><button data-o="${r.o}">Yap</button></div>`;}
   $('craftBox').innerHTML=h;}
 $('craftBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=RC.find(x=>x.o===b.dataset.o);if(!Object.entries(r.c).every(([k,v])=>invCount(k)>=v)){toast('Malzeme yetersiz');return;}
   for(const [k,v] of Object.entries(r.c))invTake(k,v);const it={id:r.o,n:r.n||1};if(IT[r.o].w&&IT[r.o].w.mag)it.mag=0;const left=invAdd(it);if(left)dropBag(P.x,P.y,[{id:r.o,n:left}]);
@@ -1354,6 +1396,36 @@ $('onQuick').onclick=()=>netJoin({});
 $('onNew').onclick=()=>netJoin({create:myName()+' odası'});
 setInterval(()=>{if(!$('onS').classList.contains('hidden'))sendRaw({t:'list'});},4000);
 
+// ---------- cinematic menu ----------
+const mb=$('menuBg'),mx=mb.getContext('2d');let emb=[];const mT0=performance.now();
+const STARS=Array.from({length:80},()=>[Math.random(),Math.random()*0.5,Math.random()*9]);
+const TF=Array.from({length:30},(_,i)=>[i/29+(Math.random()-.5)*0.03,0.1+Math.random()*0.12]),TN=Array.from({length:10},(_,i)=>[i/9+(Math.random()-.5)*0.05,0.3+Math.random()*0.16]);
+function drawMenu(now){const W2=innerWidth,H2=innerHeight,dpr=Math.min(2,devicePixelRatio||1);if(mb.width!==Math.round(W2*dpr)||mb.height!==Math.round(H2*dpr)){mb.width=Math.round(W2*dpr);mb.height=Math.round(H2*dpr);}
+  const x=mx;x.setTransform(dpr,0,0,dpr,0,0);const t=(now-mT0)/1000,dt=Math.min(0.05,(now-(drawMenu.l||now))/1000);drawMenu.l=now;
+  const land=W2>H2,fx=W2*(land?0.7:0.5),fy=H2*(land?0.76:0.78),fl=0.86+Math.sin(t*9)*0.06+Math.sin(t*23)*0.035+Math.random()*0.035,hz=H2*0.66;
+  let gr=x.createLinearGradient(0,0,0,H2);gr.addColorStop(0,'#04060b');gr.addColorStop(0.6,'#0a0e12');gr.addColorStop(1,'#0b0907');x.fillStyle=gr;x.fillRect(0,0,W2,H2);
+  for(const [sx,sy,k] of STARS){x.fillStyle=`rgba(215,222,255,${0.12+0.35*Math.abs(Math.sin(t*0.5+k))})`;x.fillRect(sx*W2,sy*H2,1.3,1.3);}
+  const mxp=W2*(land?0.2:0.8),myp=H2*(land?0.17:0.09);gr=x.createRadialGradient(mxp,myp,8,mxp,myp,90);gr.addColorStop(0,'rgba(210,220,240,.22)');gr.addColorStop(1,'rgba(210,220,240,0)');x.fillStyle=gr;x.fillRect(mxp-90,myp-90,180,180);x.fillStyle='rgba(228,232,242,.7)';x.beginPath();x.arc(mxp,myp,17,0,7);x.fill();
+  const tree=(tx,base,h,col)=>{x.fillStyle=col;for(const [k,w] of [[1,0.26],[0.78,0.32],[0.55,0.38]]){x.beginPath();x.moveTo(tx,base-h*k);x.lineTo(tx-h*w,base-h*(k-0.42));x.lineTo(tx+h*w,base-h*(k-0.42));x.closePath();x.fill();}x.fillRect(tx-h*0.03,base-h*0.15,h*0.06,h*0.15);};
+  for(const [a,b] of TF)tree(a*W2,hz+4,H2*b+30,'#0a110d');
+  const ey=hz-10;for(const [ex,ph] of [[0.1,0],[0.9,2.1],[0.34,4.4],[0.66,1.3]]){const v=Math.sin(t*0.45+ph);if(v>0.86){x.fillStyle=`rgba(255,45,30,${Math.min(1,(v-0.86)*7)})`;x.fillRect(ex*W2,ey,2.6,2);x.fillRect(ex*W2+6,ey,2.6,2);}}
+  gr=x.createLinearGradient(0,hz,0,H2);gr.addColorStop(0,'#0a0d0a');gr.addColorStop(1,'#040504');x.fillStyle=gr;x.fillRect(0,hz,W2,H2-hz);
+  const R1=Math.max(W2,H2)*0.36*fl;gr=x.createRadialGradient(fx,fy-10,6,fx,fy-10,R1);gr.addColorStop(0,'rgba(255,150,60,.5)');gr.addColorStop(0.22,'rgba(210,95,30,.2)');gr.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=gr;x.fillRect(0,0,W2,H2);
+  for(const [a,b] of TN){const tx=a*W2;if(Math.abs(tx-fx)<W2*(land?0.3:0.36))continue;tree(tx,H2*0.97,H2*b,'#020302');}
+  const sx=fx-78,sy=fy+6;x.fillStyle='#060504';x.fillRect(sx-36,sy-34,15,24);x.beginPath();x.ellipse(sx,sy-26,13,20,0.12,0,7);x.fill();x.beginPath();x.arc(sx+4,sy-53,9.5,0,7);x.fill();x.fillRect(sx-14,sy-9,36,9);
+  x.strokeStyle=`rgba(255,150,60,${0.55*fl})`;x.lineWidth=2;x.beginPath();x.arc(sx+4,sy-53,9.5,-1.25,1.0);x.stroke();x.beginPath();x.ellipse(sx,sy-26,13,20,0.12,-1.3,0.9);x.stroke();
+  x.save();x.translate(fx,fy);x.scale(2.7,2.7);for(let i=0;i<9;i++){const a=i/9*6.283;x.fillStyle=i%2?'#36322e':'#46413b';x.beginPath();x.ellipse(Math.cos(a)*15,Math.sin(a)*6,4.6,3,0,0,7);x.fill();}
+  x.fillStyle='#2a1a0e';x.beginPath();x.ellipse(0,0,11,4.5,0,0,7);x.fill();for(const r of [0.35,-0.35]){x.save();x.rotate(r);x.fillStyle='#4a2e16';x.fillRect(-13,-4,26,5);x.restore();}
+  x.fillStyle=`rgba(255,110,30,${0.8*fl})`;x.beginPath();x.ellipse(0,-1.5,8,2.4,0,0,7);x.fill();x.globalCompositeOperation='lighter';
+  for(const [ox,hh,w,c] of [[-4,16,6,'rgba(255,85,20,.85)'],[4,14,5.5,'rgba(255,120,30,.85)'],[0,25,7,'rgba(255,150,40,.8)'],[0,14,4,'rgba(255,210,80,.9)'],[-1,8,2.5,'rgba(255,245,190,.9)']]){const f2=1+Math.sin(t*13+ox*3+hh)*0.15+Math.sin(t*7.3+hh)*0.1,hg=hh*f2,sw=Math.sin(t*5+ox)*2;x.fillStyle=c;x.beginPath();x.moveTo(ox-w,-1);x.quadraticCurveTo(ox-w*0.9,-hg*0.5,ox+sw,-hg);x.quadraticCurveTo(ox+w*0.9,-hg*0.5,ox+w,-1);x.closePath();x.fill();}
+  x.restore();if(Math.random()<0.55)emb.push({x:fx+(Math.random()-.5)*30,y:fy-30,vx:(Math.random()-.5)*24,vy:-35-Math.random()*70,l:1.6+Math.random()*2.4,m:0});
+  for(const e of emb){e.m+=dt;e.x+=e.vx*dt+Math.sin(t*3+e.y*0.05)*0.5;e.y+=e.vy*dt;const a=Math.max(0,1-e.m/e.l);x.fillStyle=`rgba(255,${150+(e.l*20|0)},60,${a})`;x.fillRect(e.x,e.y,2,2);}x.globalCompositeOperation='source-over';emb=emb.filter(e=>e.m<e.l);
+  gr=x.createRadialGradient(fx,fy-60,Math.min(W2,H2)*0.18,W2/2,H2/2,Math.max(W2,H2)*0.78);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.78)');x.fillStyle=gr;x.fillRect(0,0,W2,H2);
+  for(let i=0;i<110;i++){x.fillStyle=Math.random()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.09)';x.fillRect(Math.random()*W2,Math.random()*H2,1.5,1.5);}}
+function menuLoop(now){if(!$('startS').classList.contains('hidden'))drawMenu(now);requestAnimationFrame(menuLoop);}requestAnimationFrame(menuLoop);
+$('howB').onclick=()=>$('howM').classList.remove('hidden');$('howX').onclick=()=>$('howM').classList.add('hidden');
+$('howM').addEventListener('click',e=>{if(e.target.id==='howM')$('howM').classList.add('hidden');});
+makeIcons();
 // ---------- loop & screens ----------
 let last=performance.now(),hudT=0,miniT=0;
 function frame(t){const dt=Math.min(0.05,(t-last)/1000);last=t;
