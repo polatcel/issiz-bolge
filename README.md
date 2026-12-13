@@ -29,6 +29,7 @@ Upstash yoksa sunucu `data/rooms.json` dosyasına yazar (yeniden başlatmada sil
 - Kurulan duvar, kapı, ateş ve sandıklar odadaki herkese görünür. Uyku tulumu kişiseldir.
 - Bağlantı koparsa oyun uyarı verir ve sunucu geri gelince aynı odaya kendiliğinden döner.
 - Evi olan oyuncu odaya girince kaldığı yerden devam eder; evi yoksa rastgele bir yerde başlar (eşyaları kalır).
+- Ev Anahtarı ile sahiplenilen evin dolapları depo olur; kapı kapalıyken ev diğer oyunculara kilitlidir (içeriden açılabilir).
 - Takım: 👥 tuşu → oyuncuya **Takıma çağır**; davet kabul edilince takım kurulur. **📣 Takımı yanıma çağır** takım arkadaşlarına konumunu gösterir.
 
 ## Yerelde çalıştırma

@@ -72,7 +72,7 @@ const ALLOWED = new Set(['fire', 'wallw', 'walls', 'door', 'box']);
 const clean = (s, n) => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 function newRoom(name, seed, id) {
   id = id || ('r' + (nextRoom++));
-  const r = { id, name: name || ('Sunucu ' + id.slice(1)), seed: seed != null ? (seed | 0) : ((Math.random() * 1e9) | 0), players: new Map(), host: null, structs: new Map(), drops: new Map(), teams: new Map(), empty: Date.now() };
+  const r = { id, name: name || ('Sunucu ' + id.slice(1)), seed: seed != null ? (seed | 0) : ((Math.random() * 1e9) | 0), players: new Map(), host: null, structs: new Map(), drops: new Map(), homes: new Map(), hdoors: new Map(), stash: new Map(), teams: new Map(), empty: Date.now() };
   rooms.set(id, r); dirty = true; return r;
 }
 // ---------- kalıcı kayıt (Upstash Redis varsa orada, yoksa dosyada) ----------
@@ -87,7 +87,7 @@ async function loadStore() {
 }
 async function saveStore() {
   if (!dirty) return; dirty = false;
-  const data = { v: 1, rooms: [...rooms.values()].map(r => ({ id: r.id, name: r.name, seed: r.seed, structs: [...r.structs.values()], drops: [...r.drops.values()] })) };
+  const data = { v: 1, rooms: [...rooms.values()].map(r => ({ id: r.id, name: r.name, seed: r.seed, structs: [...r.structs.values()], drops: [...r.drops.values()], homes: homesList(r), hdoors: [...r.hdoors.values()], stash: [...r.stash] })) };
   const body = JSON.stringify(data);
   try {
     if (UP_URL && UP_TOK) { await fetch(UP_URL.replace(/\/$/, '') + '/set/issiz_rooms', { method: 'POST', headers: { Authorization: 'Bearer ' + UP_TOK }, body }); }
@@ -120,7 +120,7 @@ function sanSt(s) {
 function handle(c, m) {
   const r = c.room;
   switch (m.t) {
-    case 'hello': c.name = clean(m.name, 14) || 'Oyuncu'; break;
+    case 'hello': c.name = clean(m.name, 14) || 'Oyuncu'; if (m.uid) c.uid = String(m.uid).replace(/[^a-z0-9]/gi, '').slice(0, 32); break;
     case 'list': c.json({ t: 'rooms', rooms: roomList() }); break;
     case 'join': {
       if (r) leaveRoom(c);
@@ -169,18 +169,26 @@ function handle(c, m) {
       r.drops.set(g.id, g); dirty = true; bc(r, { t: 'gdrop', g }); } break;
     case 'gset': if (r) { const g = r.drops.get(String(m.id)); if (!g) return; g.items = cleanItems(m.items);
       if (!g.items.length) r.drops.delete(g.id); dirty = true; bc(r, { t: 'gset', id: g.id, items: g.items }, c); } break;
+    case 'claim': if (r && c.uid) { const h = Math.floor(num(m.h)); if (h < 0 || h > 5000) return; const ow = r.homes.get(h);
+      if (ow && ow.uid !== c.uid) { c.json({ t: 'err', msg: 'Bu ev başka bir oyuncuya ait' }); c.json({ t: 'homes', list: homesList(r) }); return; }
+      for (const [k, v] of r.homes) if (v.uid === c.uid) r.homes.delete(k); r.homes.set(h, { uid: c.uid, name: c.name }); dirty = true; bc(r, { t: 'homes', list: homesList(r) }); } break;
+    case 'hdoor': if (r) { const i = Math.floor(num(m.i)); if (i < 0 || i > 5000) return; r.hdoors.set(i, [i, m.op ? 1 : 0, m.br ? 1 : 0]); dirty = true; bc(r, { t: 'hdoor', i, op: m.op ? 1 : 0, br: m.br ? 1 : 0 }, c); } break;
+    case 'stash': if (r) { const k = String(m.k || ''); if (!/^\d{1,4}:\d{1,2}$/.test(k)) return; const items = cleanItems(m.items).slice(0, 24);
+      if (items.length) r.stash.set(k, items); else r.stash.delete(k); dirty = true; bc(r, { t: 'stash', k, items }, c); } break;
     case 'call': if (r && c.team) { const tm = r.teams.get(c.team);
       if (tm) for (const id of tm.members) { const p = r.players.get(id); if (p && p !== c) p.json({ t: 'call', from: c.id, name: c.name, x: num(m.x), y: num(m.y) }); } } break;
   }
 }
+function homesList(r) { return [...r.homes].map(([i, v]) => [i, v.uid, v.name]); }
 function cleanItems(a) { return (Array.isArray(a) ? a : []).slice(0, 30).map(it => {
   const o = { id: String(it && it.id || '').replace(/[^a-z]/g, '').slice(0, 10), n: Math.max(0, Math.min(9999, Math.floor(num(it && it.n)))) };
   if (it && it.mag != null) o.mag = Math.max(0, Math.min(99, Math.floor(num(it.mag)))); return o; }).filter(o => o.id && o.n > 0); }
 function joinRoom(c, room) {
-  c.room = room; room.players.set(c.id, c);
+  c.room = room;
+  for (const v of room.homes.values()) if (v.uid === c.uid && c.name) v.name = c.name; room.players.set(c.id, c);
   if (!room.host || !room.players.has(room.host)) room.host = c.id;
   c.json({ t: 'joined', room: { id: room.id, name: room.name }, seed: room.seed, host: room.host, now: Date.now(),
-    players: [...room.players.values()].filter(p => p !== c).map(p => ({ id: p.id, name: p.name, st: p.st })), structs: [...room.structs.values()], drops: [...room.drops.values()] });
+    players: [...room.players.values()].filter(p => p !== c).map(p => ({ id: p.id, name: p.name, st: p.st })), structs: [...room.structs.values()], drops: [...room.drops.values()], homes: homesList(room), hdoors: [...room.hdoors.values()], stash: [...room.stash] });
   bc(room, { t: 'pj', id: c.id, name: c.name }, c);
 }
 function sendTeam(r, tm) {
@@ -208,7 +216,7 @@ setInterval(() => {
 // yerdeki eşyalar 60 dakika sonra kaybolur
 setInterval(() => { const now = Date.now(); for (const r of rooms.values()) for (const [id, g] of r.drops) if (now - g.t > 60 * 60e3) r.drops.delete(id); }, 60e3);
 // 30 dakika boş kalan odaları sil (Sunucu 1 kalır)
-setInterval(() => { const now = Date.now(); for (const r of [...rooms.values()]) if (!r.players.size && r.id !== 'r1' && !r.structs.size && now - r.empty > 30 * 60e3) { rooms.delete(r.id); dirty = true; } }, 60e3);
+setInterval(() => { const now = Date.now(); for (const r of [...rooms.values()]) if (!r.players.size && r.id !== 'r1' && !r.structs.size && !r.homes.size && now - r.empty > 30 * 60e3) { rooms.delete(r.id); dirty = true; } }, 60e3);
 // bağlantıyı canlı tut
 setInterval(() => { for (const c of clients.values()) c.send(null, 9); }, 25e3);
 setInterval(saveStore, 10e3);
@@ -220,6 +228,9 @@ process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
     const r = newRoom(x.name, x.seed, x.id);
     for (const s of x.structs || []) r.structs.set(s.t + ':' + s.x + ':' + s.y, s);
     for (const g of x.drops || []) r.drops.set(g.id, g);
+    for (const [i, uid, name] of x.homes || []) r.homes.set(i, { uid, name });
+    for (const d of x.hdoors || []) r.hdoors.set(d[0], d);
+    for (const [k, v] of x.stash || []) r.stash.set(k, v);
     const n = parseInt(String(x.id).slice(1)); if (n >= nextRoom) nextRoom = n + 1;
     for (const g of r.drops.values()) { const k = parseInt(String(g.id).slice(1)); if (k >= nextId) nextId = k + 1; }
   }
