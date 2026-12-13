@@ -82,6 +82,8 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 .onlist{width:min(320px,90vw);max-height:30vh;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:4px 0 6px}
 .room{display:flex;justify-content:space-between;align-items:center;height:46px;padding:0 14px;border-radius:10px;border:1.5px solid #ffffff40;background:#1a221ae8;color:#fff;font-size:15px;font-weight:700}
 .room:disabled{opacity:.5}
+#netBan{left:50%;top:calc(env(safe-area-inset-top) + 46px);transform:translateX(-50%);background:#7a1a14ee;border:1.5px solid #ff8a7a;border-radius:12px;padding:7px 14px;font-size:13px;font-weight:800;z-index:9;pointer-events:none;white-space:nowrap;animation:nb 1.4s ease-in-out infinite}
+@keyframes nb{50%{opacity:.7}}
 #callBox{left:8px;top:calc(env(safe-area-inset-top) + 150px);background:#3a2a0cdd;border:1px solid #ffd54a;border-radius:10px;padding:5px 9px;font-size:12px;font-weight:800;pointer-events:none}
 </style>
 </head>
@@ -101,6 +103,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
   </div>
   <div id="feed"></div>
   <div id="callBox" class="hud hidden"></div>
+  <div id="netBan" class="hud hidden">⚠️ Sunucudan düştünüz – yeniden bağlanılıyor…</div>
   <div id="chatLog" class="hud"></div>
   <div id="chatBar" class="hud hidden"><input id="chatIn" maxlength="100" placeholder="Mesaj yaz…" autocomplete="off" enterkeyhint="send"><button id="chatSend">➤</button><button id="chatX" style="border-color:#777;background:#222">✖</button></div>
   <div id="quest" class="hud hidden"></div>
@@ -1203,7 +1206,7 @@ addEventListener('keyup',e=>{keys[e.code]=false;});
 
 
 // ---------- online ----------
-const NET={on:false,ws:null,id:null,host:null,room:null,players:new Map(),team:null,name:'',off:0,sT:0,zT:0,calls:[],inv:null};
+const NET={on:false,ws:null,id:null,host:null,room:null,players:new Map(),team:null,name:'',off:0,sT:0,zT:0,calls:[],inv:null,want:null,dropped:false,rcT:0,rcN:0};
 let SAVEKEY='issiz_v2',ZID=0;
 const isHost=()=>!NET.on||NET.host===NET.id;
 const isMate=id=>!!(NET.team&&NET.team.members.some(m=>m.id===id));
@@ -1217,11 +1220,15 @@ const SRV=(()=>{try{const q=new URLSearchParams(location.search).get('server');i
 function onStat(t){$('onStat').textContent=t;}
 function netConnect(){if(NET.ws&&NET.ws.readyState<=1){sendRaw({t:'list'});return;}onStat('Sunucuya bağlanılıyor… (sunucu uyuyorsa 1 dakika sürebilir)');let ws;
   try{ws=new WebSocket(SRV);}catch(_){onStat('Bağlanılamadı. Online oyun, oyunun kendi sitesinde çalışır.');return;}NET.ws=ws;
-  ws.onopen=()=>{sendRaw({t:'hello',name:NET.name});sendRaw({t:'list'});onStat('Bağlandı ✔ Bir oda seç ya da hızlı katıl.');};
+  ws.onopen=()=>{NET.rcN=0;sendRaw({t:'hello',name:NET.name});if(NET.dropped&&NET.want){sendRaw({t:'join',id:NET.want.id,seed:NET.want.seed,rname:NET.want.name});$('netBan').textContent='🔄 Sunucu geldi – odaya dönülüyor…';}else{sendRaw({t:'list'});onStat('Bağlandı ✔ Bir oda seç ya da hızlı katıl.');}};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(_){return;}try{onNet(m);}catch(err){console.error(err);}};
   ws.onerror=()=>onStat('Sunucuya bağlanılamadı. Online oyun, oyunun kendi sitesinde çalışır.');
-  ws.onclose=()=>{const was=NET.on;NET.on=false;NET.players.clear();NET.team=null;NET.calls=[];if(NET.ws===ws)NET.ws=null;if(was&&running){toast('⚠️ Sunucu bağlantısı koptu – tek başına devam ediyorsun');SAVEKEY=SAVEKEY;}updTeamUI();};}
-function netLeave(){const was=NET.on;NET.on=false;NET.players.clear();NET.team=null;NET.calls=[];try{NET.ws&&NET.ws.close();}catch(_){}NET.ws=null;if(was)SAVEKEY='issiz_v2';updTeamUI();}
+  ws.onclose=()=>{const was=NET.on;NET.on=false;NET.players.clear();NET.team=null;NET.calls=[];if(NET.ws===ws)NET.ws=null;
+    if((was||NET.dropped)&&running&&NET.want){if(was){NET.dropped=true;for(const z of zombies){z.st=z.ch?'chase':'wander';z.wt=0;z.cd=0;z.px=z.x;z.py=z.y;z.blk=0;z.tx=z.x;z.ty=z.y;z.nx=null;ZID=Math.max(ZID,(z.id||0)+1000);}save();snd('hurt');}
+      const ban=$('netBan');ban.textContent='⚠️ Sunucudan düştünüz – yeniden bağlanılıyor…';ban.classList.remove('hidden');
+      clearTimeout(NET.rcT);NET.rcN++;NET.rcT=setTimeout(()=>{if(NET.dropped)netConnect();},Math.min(15000,1500*NET.rcN));}
+    updTeamUI();};}
+function netLeave(){const was=NET.on||NET.dropped;clearTimeout(NET.rcT);NET.dropped=false;NET.want=null;$('netBan').classList.add('hidden');NET.on=false;NET.players.clear();NET.team=null;NET.calls=[];try{NET.ws&&NET.ws.close();}catch(_){}NET.ws=null;if(was)SAVEKEY='issiz_v2';updTeamUI();}
 function renderRooms(rs){const el=$('onList');el.innerHTML='';if(!rs.length){el.textContent='Henüz oda yok – yeni oda kur.';return;}
   for(const r of rs){const b=document.createElement('button');b.className='room';b.disabled=r.n>=r.max;const nm=document.createElement('span');nm.textContent=r.name;const ct=document.createElement('b');ct.textContent='👥 '+r.n+'/'+r.max;b.append(nm,ct);b.onclick=()=>netJoin({id:r.id});el.append(b);}}
 function myName(){NET.name=($('onName').value||'').trim().slice(0,14)||'Oyuncu';try{localStorage.setItem('issiz_name',NET.name);}catch(_){}return NET.name;}
@@ -1230,7 +1237,7 @@ function remoteFrom(p){const q={id:p.id,name:p.name||'Oyuncu',x:0,y:0,tx:0,ty:0,
 function applySt(q,s,snap){q.tx=s.x;q.ty=s.y;if(snap){q.x=s.x;q.y=s.y;}q.a=s.a;q.w=s.w;q.mv=s.mv;q.run=s.run;q.it=s.it;q.hp=s.hp;q.alive=s.alive;if(s.sw&&!q.lastSw)q.swT=0.2;q.lastSw=s.sw;}
 function startOnline(m){SAVEKEY='issiz_on_'+m.seed;let d=null;try{d=JSON.parse(localStorage.getItem(SAVEKEY));}catch(_){}
   seed=m.seed;gen(seed);structs=[];zombies=[];deer=[];fx=[];spawnBag=null;qHut=false;
-  if(d&&d.P){gameT=d.gameT||0;day=d.day||1;stats=d.stats||{kills:0,deaths:0,best:0};qs=d.qs??0;qb=d.qb||0;homeH=d.home>=0?houses[d.home]||null:null;newPlayer();Object.assign(P,d.P);inv=d.inv||new Array(24).fill(null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;if(d.spawnBag)addStruct('bag',d.spawnBag.x,d.spawnBag.y);}
+  if(d&&d.P){gameT=d.gameT||0;day=d.day||1;stats=d.stats||{kills:0,deaths:0,best:0};qs=d.qs??0;qb=d.qb||0;homeH=d.home>=0?houses[d.home]||null:null;newPlayer();Object.assign(P,d.P);if(!homeH||P.hp<=0){const [x,y]=cabinSpawn();P.x=x;P.y=y;if(P.hp<=0)P.hp=60;}inv=d.inv||new Array(24).fill(null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;if(d.spawnBag&&!homeH)addStruct('bag',d.spawnBag.x,d.spawnBag.y);else if(d.spawnBag)spawnBag=d.spawnBag;}
   else{gameT=DAY*0.06;day=1;stats={kills:0,deaths:0,best:0};qs=0;qb=0;homeH=null;newPlayer();inv=new Array(24).fill(null);hotSel=0;give('berry',4,1);give('water',1,1);give('band',1,1);const [x,y]=cabinSpawn();P.x=x;P.y=y;}
   for(const s of m.structs||[])addStruct(s.t,s.x,s.y,undefined,undefined,s.op);
   for(const g of m.drops||[])addGround(g);
@@ -1239,9 +1246,13 @@ function onNet(m){switch(m.t){
   case 'welcome':NET.id=m.id;NET.off=m.now-Date.now();break;
   case 'rooms':renderRooms(m.rooms||[]);break;
   case 'err':onStat('⚠️ '+m.msg);toast('⚠️ '+m.msg);break;
-  case 'joined':{NET.on=true;NET.room=m.room;NET.host=m.host;NET.players.clear();NET.team=null;NET.calls=[];NET.off=m.now-Date.now();ZID=0;
+  case 'joined':{const resume=NET.dropped&&running&&m.seed===seed;NET.dropped=false;NET.rcN=0;$('netBan').classList.add('hidden');
+    NET.on=true;NET.room=m.room;NET.host=m.host;NET.want={id:m.room.id,seed:m.seed,name:m.room.name};NET.players.clear();NET.team=null;NET.calls=[];NET.off=m.now-Date.now();
     for(const p of m.players)NET.players.set(p.id,remoteFrom(p));
-    $('onS').classList.add('hidden');startOnline(m);setTimeout(()=>bigToast('🌐 '+m.room.name+' • '+(NET.players.size+1)+'/10'),400);updTeamUI();break;}
+    if(resume){for(const t of m.structs||[])if(!structs.some(o=>!o.dead&&o.t===t.t&&o.x===t.x&&o.y===t.y))addStruct(t.t,t.x,t.y,undefined,undefined,t.op);
+      const ids=new Set((m.drops||[]).map(g=>g.id));for(const c of containers)if(c.gid&&!ids.has(c.gid))c.dead=true;for(const g of m.drops||[])addGround(g);
+      if(!isHost())zombies=[];send({t:'wh',h:WH_HASH});bigToast('✅ Sunucuya yeniden bağlandın');updTeamUI();break;}
+    ZID=0;$('onS').classList.add('hidden');startOnline(m);setTimeout(()=>bigToast('🌐 '+m.room.name+' • '+(NET.players.size+1)+'/10'),400);updTeamUI();break;}
   case 'pj':NET.players.set(m.id,remoteFrom(m));feed('👤 '+m.name+' odaya katıldı');updTeamUI();break;
   case 'pl':NET.players.delete(m.id);feed('👋 '+m.name+' ayrıldı');updTeamUI();break;
   case 'host':NET.host=m.id;if(m.id===NET.id){for(const z of zombies){z.st=z.ch?'chase':'wander';z.wt=0;z.cd=0;z.px=z.x;z.py=z.y;z.blk=0;z.tx=z.x;z.ty=z.y;z.nx=null;ZID=Math.max(ZID,z.id||0);}feed('🧠 Zombileri artık senin cihazın yönetiyor');}break;

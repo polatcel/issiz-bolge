@@ -16,10 +16,19 @@ Tek kişilik oynanabilir; **online modda 10 kişilik odalar**, takım kurma ve t
 
 Ücretsiz planda sunucu 15 dakika boş kalınca uyur; ilk giren oyuncu 30–50 sn bekleyebilir.
 
+## Kalıcı kayıt (önerilir)
+Render'ın ücretsiz sunucusu uyuyup yeniden başlayınca diskteki dosyalar silinir. Odalar, kurulan yapılar ve yerdeki eşyalar kaybolmasın diye ücretsiz bir Upstash Redis veritabanı bağlanır:
+1. https://upstash.com → GitHub ile giriş → **Create Database** (Redis, Free, bölge: Frankfurt).
+2. Veritabanı sayfasında **REST API** bölümünden `UPSTASH_REDIS_REST_URL` ve `UPSTASH_REDIS_REST_TOKEN` değerlerini kopyala.
+3. Render → issiz-bolge → **Environment** → bu iki değişkeni ekle → **Save**. Sunucu yeniden başlar.
+Upstash yoksa sunucu `data/rooms.json` dosyasına yazar (yeniden başlatmada silinebilir). Sunucu 1'in haritası sabittir, her durumda aynı kalır.
+
 ## Online nasıl çalışır
 - Oyuncular aynı odada aynı haritayı (oda tohumu) görür; konumlar saniyede 10 kez paylaşılır.
 - Zombileri odadaki "yönetici" oyuncunun cihazı hesaplar ve herkese yollar; o ayrılırsa görev bir sonrakine geçer.
 - Kurulan duvar, kapı, ateş ve sandıklar odadaki herkese görünür. Uyku tulumu kişiseldir.
+- Bağlantı koparsa oyun uyarı verir ve sunucu geri gelince aynı odaya kendiliğinden döner.
+- Evi olan oyuncu odaya girince kaldığı yerden devam eder; evi yoksa rastgele bir yerde başlar (eşyaları kalır).
 - Takım: 👥 tuşu → oyuncuya **Takıma çağır**; davet kabul edilince takım kurulur. **📣 Takımı yanıma çağır** takım arkadaşlarına konumunu gösterir.
 
 ## Yerelde çalıştırma
