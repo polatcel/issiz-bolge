@@ -72,7 +72,7 @@ const ALLOWED = new Set(['fire', 'wallw', 'walls', 'door', 'box']);
 const clean = (s, n) => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 function newRoom(name) {
   const id = 'r' + (nextRoom++);
-  const r = { id, name: name || ('Sunucu ' + id.slice(1)), seed: (Math.random() * 1e9) | 0, players: new Map(), host: null, structs: new Map(), teams: new Map(), empty: Date.now() };
+  const r = { id, name: name || ('Sunucu ' + id.slice(1)), seed: (Math.random() * 1e9) | 0, players: new Map(), host: null, structs: new Map(), drops: new Map(), teams: new Map(), empty: Date.now() };
   rooms.set(id, r); return r;
 }
 function roomList() { return [...rooms.values()].map(r => ({ id: r.id, name: r.name, n: r.players.size, max: MAX })); }
@@ -140,15 +140,27 @@ function handle(c, m) {
     case 'wh': if (r) { const h = num(m.h);
       if (r.wh == null || !r.players.has(r.whBy)) { r.wh = h; r.whBy = c.id; }
       else if (h !== r.wh) c.json({ t: 'whbad' }); } break;
+    case 'gdrop': if (r) { const items = cleanItems(m.items); if (!items.length || r.drops.size >= 400) return;
+      const x = Math.round(num(m.x)), y = Math.round(num(m.y)), kind = m.kind === 'body' ? 'body' : 'bag';
+      if (kind === 'bag') { for (const e of r.drops.values()) if (e.kind === 'bag' && Math.hypot(e.x - x, e.y - y) < 40 && e.items.length < 30) {
+        for (const it of items) { const s = it.mag == null && e.items.find(o => o.id === it.id && o.mag == null); if (s) s.n += it.n; else e.items.push(it); }
+        e.items = e.items.slice(0, 30); e.t = Date.now(); bc(r, { t: 'gset', id: e.id, items: e.items }); return; } }
+      const g = { id: 'g' + (nextId++), x, y, kind, items, t: Date.now() };
+      r.drops.set(g.id, g); bc(r, { t: 'gdrop', g }); } break;
+    case 'gset': if (r) { const g = r.drops.get(String(m.id)); if (!g) return; g.items = cleanItems(m.items);
+      if (!g.items.length) r.drops.delete(g.id); bc(r, { t: 'gset', id: g.id, items: g.items }, c); } break;
     case 'call': if (r && c.team) { const tm = r.teams.get(c.team);
       if (tm) for (const id of tm.members) { const p = r.players.get(id); if (p && p !== c) p.json({ t: 'call', from: c.id, name: c.name, x: num(m.x), y: num(m.y) }); } } break;
   }
 }
+function cleanItems(a) { return (Array.isArray(a) ? a : []).slice(0, 30).map(it => {
+  const o = { id: String(it && it.id || '').replace(/[^a-z]/g, '').slice(0, 10), n: Math.max(0, Math.min(9999, Math.floor(num(it && it.n)))) };
+  if (it && it.mag != null) o.mag = Math.max(0, Math.min(99, Math.floor(num(it.mag)))); return o; }).filter(o => o.id && o.n > 0); }
 function joinRoom(c, room) {
   c.room = room; room.players.set(c.id, c);
   if (!room.host || !room.players.has(room.host)) room.host = c.id;
   c.json({ t: 'joined', room: { id: room.id, name: room.name }, seed: room.seed, host: room.host, now: Date.now(),
-    players: [...room.players.values()].filter(p => p !== c).map(p => ({ id: p.id, name: p.name, st: p.st })), structs: [...room.structs.values()] });
+    players: [...room.players.values()].filter(p => p !== c).map(p => ({ id: p.id, name: p.name, st: p.st })), structs: [...room.structs.values()], drops: [...room.drops.values()] });
   bc(room, { t: 'pj', id: c.id, name: c.name }, c);
 }
 function sendTeam(r, tm) {
@@ -173,6 +185,8 @@ function leaveRoom(c) {
 setInterval(() => {
   for (const r of rooms.values()) { if (!r.players.size) continue; const ps = {}; for (const p of r.players.values()) if (p.st) ps[p.id] = p.st; bc(r, { t: 'ps', p: ps }, null, true); }
 }, 100);
+// yerdeki eşyalar 60 dakika sonra kaybolur
+setInterval(() => { const now = Date.now(); for (const r of rooms.values()) for (const [id, g] of r.drops) if (now - g.t > 60 * 60e3) r.drops.delete(id); }, 60e3);
 // 30 dakika boş kalan odaları sil (Sunucu 1 kalır)
 setInterval(() => { const now = Date.now(); for (const r of [...rooms.values()]) if (!r.players.size && r.id !== 'r1' && now - r.empty > 30 * 60e3) rooms.delete(r.id); }, 60e3);
 // bağlantıyı canlı tut
