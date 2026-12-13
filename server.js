@@ -137,6 +137,9 @@ function handle(c, m) {
     case 'chat': if (r) { const msg = String(m.msg || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
       if (!msg) return; const now = Date.now(); if (now - (c.lastChat || 0) < 700) return; c.lastChat = now;
       bc(r, { t: 'chat', from: c.id, name: c.name, msg }, c); } break;
+    case 'wh': if (r) { const h = num(m.h);
+      if (r.wh == null || !r.players.has(r.whBy)) { r.wh = h; r.whBy = c.id; }
+      else if (h !== r.wh) c.json({ t: 'whbad' }); } break;
     case 'call': if (r && c.team) { const tm = r.teams.get(c.team);
       if (tm) for (const id of tm.members) { const p = r.players.get(id); if (p && p !== c) p.json({ t: 'call', from: c.id, name: c.name, x: num(m.x), y: num(m.y) }); } } break;
   }

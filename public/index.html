@@ -184,7 +184,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 const W=10000,H=10000,DAY=420;
 const $=id=>document.getElementById(id);
 const clamp=(v,a,b)=>v<a?a:v>b?b:v;
-const D2=(ax,ay,bx,by)=>Math.hypot(ax-bx,ay-by);
+const D2=(ax,ay,bx,by)=>{const dx=ax-bx,dy=ay-by;return Math.sqrt(dx*dx+dy*dy);};
+function dsin(x){const P2=6.283185307179586,PH=1.5707963267948966,PI=3.141592653589793;x=x-P2*Math.round(x/P2);if(x>PH)x=PI-x;else if(x<-PH)x=-PI-x;const x2=x*x;return x*(1-x2/6*(1-x2/20*(1-x2/42*(1-x2/72*(1-x2/110*(1-x2/156))))));}
+const dcos=x=>dsin(x+1.5707963267948966);
 const angDiff=(a,b)=>{let d=a-b;while(d>Math.PI)d-=Math.PI*2;while(d<-Math.PI)d+=Math.PI*2;return d;};
 function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;};}
 
@@ -253,7 +255,7 @@ function snd(type){if(!AC)return;try{const t=AC.currentTime;const o=AC.createGai
 }catch(_){}}
 
 // ---------- world ----------
-let ZF=1,hdoors=[],drys=[],junc=[],pj=[],towns=[],segs=[],curTown=null,seed,R,houses,trees,rocks,bushes,waters,roads,containers,structs,zombies,deer,fx,grid,P,inv,hotSel,gameT,day,running=false,paused=false,stats,spawnBag=null,placing=null,lastSave=0,camX=0,camY=0,hurtFx=0;
+let WH_HASH=0,ZF=1,hdoors=[],drys=[],junc=[],pj=[],towns=[],segs=[],curTown=null,seed,R,houses,trees,rocks,bushes,waters,roads,containers,structs,zombies,deer,fx,grid,P,inv,hotSel,gameT,day,running=false,paused=false,stats,spawnBag=null,placing=null,lastSave=0,camX=0,camY=0,hurtFx=0;
 const CELL=128,GW=Math.ceil(W/CELL),GH=Math.ceil(H/CELL);
 function gAdd(o){const x0=clamp(Math.floor(o.bx0/CELL),0,GW-1),x1=clamp(Math.floor(o.bx1/CELL),0,GW-1),y0=clamp(Math.floor(o.by0/CELL),0,GH-1),y1=clamp(Math.floor(o.by1/CELL),0,GH-1);for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)grid[x+y*GW].push(o);}
 function gDel(o){for(const c of grid)if(c.length){const i=c.indexOf(o);if(i>=0)c.splice(i,1);}}
@@ -273,7 +275,7 @@ function onRoad(x,y,m){for(const q of segs){if(x<q.bx0-m||x>q.bx1+m||y<q.by0-m||
 function smooth(p,it){it=it||2;for(let k=0;k<it;k++){const o=[p[0]];for(let i=0;i<p.length-1;i++){const [ax,ay]=p[i],[bx,by]=p[i+1];o.push([ax*.75+bx*.25,ay*.75+by*.25],[ax*.25+bx*.75,ay*.25+by*.75]);}o.push(p[p.length-1]);p=o;}return p;}
 function addRoad(pts,w,type,main){const r={pts,w,type,main:!!main,bx0:1e9,by0:1e9,bx1:-1e9,by1:-1e9};for(const [x,y] of pts){r.bx0=Math.min(r.bx0,x-w);r.bx1=Math.max(r.bx1,x+w);r.by0=Math.min(r.by0,y-w);r.by1=Math.max(r.by1,y+w);}roads.push(r);
   for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1];segs.push({x1,y1,x2,y2,w,type,bx0:Math.min(x1,x2)-w,bx1:Math.max(x1,x2)+w,by0:Math.min(y1,y2)-w,by1:Math.max(y1,y2)+w});}}
-function curvy(a,b,amp){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.hypot(dx,dy)||1,n=Math.max(2,Math.ceil(L/420)),nx=-dy/L,ny=dx/L;const pts=[a];let o=0;for(let i=1;i<n;i++){const t=i/n;o=o*0.5+(R()-0.5)*amp;const f=Math.sin(t*Math.PI);pts.push([a[0]+dx*t+nx*o*f,a[1]+dy*t+ny*o*f]);}pts.push(b);return pts;}
+function curvy(a,b,amp){const dx=b[0]-a[0],dy=b[1]-a[1],L=Math.sqrt(dx*dx+dy*dy)||1,n=Math.max(2,Math.ceil(L/420)),nx=-dy/L,ny=dx/L;const pts=[a];let o=0;for(let i=1;i<n;i++){const t=i/n;o=o*0.5+(R()-0.5)*amp;const f=dsin(t*Math.PI);pts.push([a[0]+dx*t+nx*o*f,a[1]+dy*t+ny*o*f]);}pts.push(b);return pts;}
 function houseFree(x,y,w,h,m){if(x<80||y<80||x+w>W-80||y+h>H-80)return false;for(const o of houses)if(x<o.x+o.w+m&&x+w>o.x-m&&y<o.y+o.h+m&&y+h>o.y-m)return false;
   for(let i=0;i<=2;i++)for(let j=0;j<=2;j++)if(onRoad(x+w*i/2,y+h*j/2,14))return false;for(const wt of waters){const cx=clamp(wt.x,x,x+w),cy=clamp(wt.y,y,y+h);if(D2(cx,cy,wt.x,wt.y)<wt.r+40)return false;}return true;}
 function makeHouse(x,y,w,h,door,kind,town){
@@ -312,7 +314,7 @@ function makeHouse(x,y,w,h,door,kind,town){
 function gen(sd){
   R=mulberry(sd);
   houses=[];hdoors=[];junc=[];pj=[];trees=[];rocks=[];bushes=[];waters=[];containers=[];roads=[];segs=[];towns=[];grid=[];for(let i=0;i<GW*GH;i++)grid.push([]);
-  const names=[...TOWN_N].sort(()=>R()-0.5);
+  const names=[...TOWN_N];for(let k=names.length-1;k>0;k--){const m=Math.floor(R()*(k+1));[names[k],names[m]]=[names[m],names[k]];}
   let guard=0;while(towns.length<11&&guard++<4000){const x=800+R()*(W-1600),y=800+R()*(H-1600);if(towns.some(t=>D2(t.x,t.y,x,y)<1850))continue;towns.push({x,y,name:names[towns.length],big:towns.length<4});}
   for(let k=0;k<500;k++){const x=900+R()*(W-1800),y=900+R()*(H-1800);if(towns.some(t=>D2(t.x,t.y,x,y)<1500))continue;towns.push({x,y,name:'Kartal Üssü',mil:true});break;}
   for(const t of towns)t.r=t.mil?360:t.big?640:470;
@@ -327,7 +329,7 @@ function gen(sd){
   guard=0;while(waters.length<16&&guard++<3000){const r=120+R()*260,x=r+200+R()*(W-2*r-400),y=r+200+R()*(H-2*r-400);
     if(towns.some(t=>D2(t.x,t.y,x,y)<t.r+r+200))continue;if(waters.some(w=>D2(w.x,w.y,x,y)<w.r+r+200))continue;if(onRoad(x,y,r+60))continue;waters.push({x,y,r});}
   // village paths (köy içi patikalar)
-  for(const t of towns){if(t.mil)continue;const k=t.big?3:2,q0=R()*4|0;for(let i=0;i<k;i++){const a=Math.PI/4+((q0+i)%4)*Math.PI/2+(R()-0.5)*0.3;const s=[t.x+Math.cos(a)*35,t.y+Math.sin(a)*35],e=[t.x+Math.cos(a)*t.r*1.05,t.y+Math.sin(a)*t.r*1.05];const pts=smooth(curvy(s,e,90));if(pts.some(([x,y])=>waters.some(w=>D2(x,y,w.x,w.y)<w.r+30)))continue;addRoad(pts,22,'patika');}}
+  for(const t of towns){if(t.mil)continue;const k=t.big?3:2,q0=R()*4|0;for(let i=0;i<k;i++){const a=Math.PI/4+((q0+i)%4)*Math.PI/2+(R()-0.5)*0.3;const s=[t.x+dcos(a)*35,t.y+dsin(a)*35],e=[t.x+dcos(a)*t.r*1.05,t.y+dsin(a)*t.r*1.05];const pts=smooth(curvy(s,e,90));if(pts.some(([x,y])=>waters.some(w=>D2(x,y,w.x,w.y)<w.r+30)))continue;addRoad(pts,22,'patika');}}
   // town streets + houses
   for(const t of towns){const streets=roads.filter(r=>r.pts.length===2&&D2((r.pts[0][0]+r.pts[1][0])/2,(r.pts[0][1]+r.pts[1][1])/2,t.x,t.y)<5);
     let specials=t.mil?[]:t.big?['market','karakol']:['market'];
@@ -354,7 +356,7 @@ function gen(sd){
   const fc=[];for(let f=0;f<75;f++){const cx=300+R()*(W-600),cy=300+R()*(H-600);if(towns.some(t=>D2(t.x,t.y,cx,cy)<t.r+150))continue;fc.push([cx,cy,40+R()*110|0,280+R()*450]);}
   const wet=pts=>pts.some(([x,y])=>waters.some(w=>D2(x,y,w.x,w.y)<w.r+30));
   const nearestRoad=(x,y)=>{let b=null,bd=1e9;for(const q of segs){const ddx=q.x2-q.x1,ddy=q.y2-q.y1,l=ddx*ddx+ddy*ddy||1;const tt=clamp(((x-q.x1)*ddx+(y-q.y1)*ddy)/l,0,1);const px=q.x1+ddx*tt,py=q.y1+ddy*tt,dd=D2(x,y,px,py);if(dd<bd){bd=dd;b=[px,py];}}return [b,bd];};
-  for(const [cx,cy,n,rad] of fc){if(n<70||R()<0.25)continue;const a=R()*Math.PI,L=rad*1.15;const s=[clamp(cx-Math.cos(a)*L,150,W-150),clamp(cy-Math.sin(a)*L,150,H-150)],e=[clamp(cx+Math.cos(a)*L,150,W-150),clamp(cy+Math.sin(a)*L,150,H-150)];
+  for(const [cx,cy,n,rad] of fc){if(n<70||R()<0.25)continue;const a=R()*Math.PI,L=rad*1.15;const s=[clamp(cx-dcos(a)*L,150,W-150),clamp(cy-dsin(a)*L,150,H-150)],e=[clamp(cx+dcos(a)*L,150,W-150),clamp(cy+dsin(a)*L,150,H-150)];
     const pts=smooth(curvy(s,e,rad*0.45));if(wet(pts))continue;const [b1,d1]=nearestRoad(s[0],s[1]);addRoad(pts,22,'patika');
     if(b1&&d1>30&&d1<1800){const con=smooth(curvy(s,b1,d1*0.25));if(!wet(con)){addRoad(con,22,'patika');pj.push(b1);}}}
   const inHouse=(x,y,m)=>{for(const h of houses)if(x>h.x-m&&x<h.x+h.w+m&&y>h.y-m&&y<h.y+h.h+m)return true;return false;};
@@ -362,13 +364,13 @@ function gen(sd){
   const ok=(x,y,m)=>x>40&&y>40&&x<W-40&&y<H-40&&!inWater(x,y,m)&&!inHouse(x,y,m+10)&&!onRoad(x,y,m);
   const treeNear=(x,y)=>{for(const o of query(x,y,40))if(o.k==='tree'&&Math.abs(o.x-x)<38&&Math.abs(o.y-y)<38)return true;return false;};
   for(const [cx,cy,n,rad] of fc){
-    for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*rad,x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;if(!ok(x,y,30)||treeNear(x,y))continue;addTree(x,y);}}
+    for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*rad,x=cx+dcos(a)*d,y=cy+dsin(a)*d;if(!ok(x,y,30)||treeNear(x,y))continue;addTree(x,y);}}
   for(let i=0;i<1100;i++){const x=R()*W,y=R()*H;if(!ok(x,y,30)||treeNear(x,y))continue;addTree(x,y);}
   for(let i=0;i<950;i++){const x=R()*W,y=R()*H;if(!ok(x,y,30))continue;const o=circ({k:'rock',x,y,amt:80,hp:1,s:0.8+R()*0.5,seed:R()},20);rocks.push(o);gAdd(o);}
   for(let i=0;i<700;i++){const x=R()*W,y=R()*H;if(!ok(x,y,20))continue;bushes.push({x,y,b:3,resp:0});}
   {const r2=mulberry(seed^0x5bd1e995);const ord=waters.map(w=>[r2(),w]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);waters=ord.slice(0,8);drys=ord.slice(8);}
-  tilesCol=[];const TS=80,TW=W/TS;for(let y=0;y<TW;y++)for(let x=0;x<TW;x++){const n=Math.sin(x*0.31+y*0.17)*0.5+Math.sin(x*0.09-y*0.23+1)*0.5;tilesCol.push(`hsl(${88+n*16},${26+n*6}%,${23+n*3+R()*2}%)`);}
-  chunks.clear();renderMiniBase();
+  tilesCol=[];const TS=80,TW=W/TS;for(let y=0;y<TW;y++)for(let x=0;x<TW;x++){const n=dsin(x*0.31+y*0.17)*0.5+dsin(x*0.09-y*0.23+1)*0.5;tilesCol.push(`hsl(${88+n*16},${26+n*6}%,${23+n*3+R()*2}%)`);}
+  chunks.clear();renderMiniBase();{let h=houses.length*7919+trees.length;for(const o of houses)h=(Math.imul(h,31)+(o.x|0)*3+(o.y|0)*7+(o.w|0))|0;for(const r of rocks)h=(Math.imul(h,17)+(r.x|0)+(r.y|0))|0;WH_HASH=h;}
 }
 function addTree(x,y){const o=circ({k:'tree',x,y,amt:60,cr:30+R()*16,hue:R(),resp:0},13);trees.push(o);gAdd(o);}
 let tilesCol=[];
@@ -1222,7 +1224,7 @@ function startOnline(m){SAVEKEY='issiz_on_'+m.seed;let d=null;try{d=JSON.parse(l
   if(d&&d.P){gameT=d.gameT||0;day=d.day||1;stats=d.stats||{kills:0,deaths:0,best:0};qs=d.qs??0;qb=d.qb||0;homeH=d.home>=0?houses[d.home]||null:null;newPlayer();Object.assign(P,d.P);inv=d.inv||new Array(24).fill(null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;if(d.spawnBag)addStruct('bag',d.spawnBag.x,d.spawnBag.y);}
   else{gameT=DAY*0.06;day=1;stats={kills:0,deaths:0,best:0};qs=0;qb=0;homeH=null;newPlayer();inv=new Array(24).fill(null);hotSel=0;give('berry',4,1);give('water',1,1);give('band',1,1);const [x,y]=cabinSpawn();P.x=x;P.y=y;}
   for(const s of m.structs||[])addStruct(s.t,s.x,s.y,undefined,undefined,s.op);
-  start();}
+  start();send({t:'wh',h:WH_HASH});}
 function onNet(m){switch(m.t){
   case 'welcome':NET.id=m.id;NET.off=m.now-Date.now();break;
   case 'rooms':renderRooms(m.rooms||[]);break;
@@ -1244,6 +1246,7 @@ function onNet(m){switch(m.t){
   case 'invite':NET.inv={from:m.from,name:m.name};$('invTxt').textContent='📨 '+m.name+' seni takımına çağırıyor';$('inviteM').classList.remove('hidden');snd('craft');break;
   case 'team':NET.team=m.team;updTeamUI();if(m.team)feed('👥 Takım: '+m.team.members.map(x=>x.name).join(', '));else feed('👥 Takım dağıldı');break;
   case 'chat':{const q=NET.players.get(m.from);chatLine(m.name,m.msg,isMate(m.from));if(q)q.say={msg:m.msg,t:gameT+6};snd('pick');break;}
+  case 'whbad':bigToast('⚠️ Haritan diğer oyunculardan farklı');chatLine('Sistem','Haritan odadakilerden farklı yüklendi. Sayfayı yenileyip tekrar gir.',false);toast('⚠️ Sayfayı yenileyip tekrar gir');break;
   case 'call':NET.calls=NET.calls.filter(c=>c.from!==m.from);NET.calls.push({from:m.from,name:m.name,x:m.x,y:m.y,t:gameT+40});bigToast('📣 '+m.name+' seni yanına çağırıyor!');snd('craft');break;
 }}
 function netZ(arr){const seen=new Set();for(const r of arr){const [id,x,y,a,type,hp,mhp,walk,atk,sh,ch]=r;seen.add(id);let z=zombies.find(o=>o.id===id);
@@ -1307,7 +1310,7 @@ $('menuB').onclick=()=>{save();netLeave();running=false;paused=false;$('pauseS')
 $('respB').onclick=respawn;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){save();if(!paused){paused=true;$('pauseInfo').textContent='Gün '+day;$('pauseS').classList.remove('hidden');}}});
 $('contB').classList.toggle('hidden',!hasSave());
-window.__g={NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame};
+window.__g={get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame};
 requestAnimationFrame(frame);
 })();
 </script>
