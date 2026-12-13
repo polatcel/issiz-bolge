@@ -510,7 +510,7 @@ function attack(){
     else if(!w.mag&&!invCount(w.ammo))toFist('Ok bitti 🪶 – yumruğa geçildi');
     return;
   }
-  P.cd=w.cd;P.swing=0.2;let hitAny=false;
+  P.cd=w.cd*(P.exh?1.5:1);P.swing=0.2;P.sta=Math.max(0,P.sta-2);P.lastAct=gameT;let hitAny=false;
   for(const list of [zombies,deer])for(const z of list){if(z.dead)continue;const d=D2(P.x,P.y,z.x,z.y);if(d>w.rng+z.r)continue;if(Math.abs(angDiff(Math.atan2(z.y-P.y,z.x-P.x),P.a))>0.95)continue;if(blockedLine(P.x,P.y,z.x,z.y))continue;
     if(list===zombies)dmgZombie(z,w.dmg,P.a);else dmgDeer(z,w.dmg,P.a);hitAny=true;}
   if(hitAny){snd('hit');noise(P.x,P.y,140);return;}
@@ -518,6 +518,7 @@ function attack(){
   let best=null,bd=1e9;
   for(const o of query(P.x,P.y,w.rng+30)){if(o.dead||(o.k!=='tree'&&o.k!=='rock'&&o.k!=='st'))continue;const ox=o.k==='st'?o.x:o.x,oy=o.y;const d=D2(P.x,P.y,ox,oy)-(o.r||20);if(d>w.rng)continue;if(Math.abs(angDiff(Math.atan2(oy-P.y,ox-P.x),P.a))>1.1)continue;if(blockedLine(P.x,P.y,ox,oy,o))continue;if(d<bd){bd=d;best=o;}}
   if(!best)return;
+  if(best.k!=='st'){P.sta=Math.max(0,P.sta-2);}
   if(best.k==='tree'){const n=Math.min(best.amt,w.wood||1);best.amt-=n;give('wood',n);snd('chop');best.shake=0.2;for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#9a6a3a'});
     if(best.amt<=0){best.dead=true;best.fall=1.3;best.dust=0;best.fa=Math.atan2(best.y-P.y,best.x-P.x)+(Math.random()-0.5)*0.6;best.resp=gameT+600+Math.random()*900;best.gw=1;snd('fall');feed('🌲 Ağaç devrildi');}}
   else if(best.k==='rock'){const n=Math.min(best.amt,w.stone||1);best.amt-=n;give('stone',n);if(w.scrap&&Math.random()<w.scrap)give('scrap',1+(Math.random()*2|0));else if(Math.random()<0.08)give('scrap',1);snd('pick');for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#aaa'});
@@ -554,7 +555,7 @@ function update(dt){netTick(dt);
     const sprint=(m>0.92||keys.ShiftLeft)&&!P.exh&&m>0.1;P.spr=sprint;const hIn=houses.find(h=>P.x>h.x&&P.x<h.x+h.w&&P.y>h.y&&P.y<h.y+h.h)||null;const inH=!!hIn;
     const sp=(sprint?205:130)*(P.hp<25?0.8:1)*(P.exh?0.82:1);
     P.x+=mx*sp*dt;P.y+=my*sp*dt;P.moving=m>0.1;if(P.moving)P.walk+=dt*(sprint?14:10)*(P.exh?0.8:1);
-    P.sta=clamp(P.sta+(sprint?-16:10)*dt,0,100);
+    P.sta=clamp(P.sta+(sprint?-11:(gameT-(P.lastAct||-9)<0.9?0:11))*dt,0,100);
     P.touch=null;collide(P,false);
     if(P.moving)for(const o of query(P.x,P.y,60)){let ax=null;
       if(o.k==='hdoor'&&o.open)ax=(o.sd==='n'||o.sd==='s')?'x':'y';
