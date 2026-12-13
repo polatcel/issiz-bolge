@@ -70,6 +70,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 .big:active{transform:scale(.96)}
 .help{font-size:12px;text-align:left;background:#0006;border-radius:10px;padding:10px 14px;max-width:420px;line-height:1.6;margin-top:10px}
 .hidden{display:none!important}
+@media (orientation:landscape) and (max-height:600px){
+  #topR{display:grid;grid-template-columns:auto auto;column-gap:6px;row-gap:6px;justify-items:end;align-items:start}
+  #clock{grid-column:1/3;grid-row:1}
+  #mini{grid-column:2;grid-row:2;width:96px;height:96px}
+  #topR .rb{grid-column:1;grid-row:2;display:grid;grid-template-columns:repeat(3,40px);gap:5px}
+  #topR .cb{width:40px;height:40px;font-size:18px;border-radius:10px}
+  #bars{width:130px;gap:3px}
+  #quest{top:calc(env(safe-area-inset-top) + 76px);max-width:240px}
+  #actB{bottom:118px;right:150px}
+  #rlB{bottom:170px;right:40px}
+  #ammoT{bottom:226px}
+}
 #chatBar{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 66px);display:flex;gap:6px;z-index:12;width:min(360px,94vw)}
 #chatIn{flex:1;height:42px;border-radius:12px;border:1.5px solid #ffffff55;background:#000c;color:#fff;font-size:16px;padding:0 12px;user-select:text;-webkit-user-select:text}
 #chatBar button{height:42px;padding:0 14px;border-radius:12px;border:1.5px solid #9fb86a;background:#2a3a1e;color:#fff;font-weight:800;font-size:15px}
@@ -525,7 +537,7 @@ function respawn(){newPlayer();if(spawnBag){P.x=spawnBag.x;P.y=spawnBag.y+30;}el
 
 // ---------- update ----------
 const stickL={on:false,dx:0,dy:0},stickR={on:false,dx:0,dy:0};
-const atkPos=()=>[VW-80,VH-176];const movHome=()=>[92,VH-176];
+const LAND=()=>VW>VH&&VH<600;const atkPos=()=>[VW-80,VH-(LAND()?104:176)];const movHome=()=>[92,VH-(LAND()?104:176)];
 function autoTarget(){const w=curWeapon();
   if(w.t==='r'){const R=Math.min(w.rng,440);let best=null,bd=R;for(const z of zombies){if(z.dead)continue;const d=D2(z.x,z.y,P.x,P.y);if(d<bd){bd=d;best=z;}}if(!best)for(const d of deer){const dd=D2(d.x,d.y,P.x,P.y);if(dd<bd){bd=dd;best=d;}}return best;}
   const reach=w.rng+16;let best=null,bd=reach;for(const list of [zombies,deer])for(const z of list){if(z.dead||blockedLine(P.x,P.y,z.x,z.y))continue;const d=D2(z.x,z.y,P.x,P.y)-z.r;if(d<bd){bd=d;best=z;}}if(best)return best;
