@@ -1,0 +1,174 @@
+// Issız Bölge – online oda sunucusu (bağımlılıksız Node.js, WebSocket + oyun sayfası)
+'use strict';
+const http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path');
+const PORT = process.env.PORT || 8080, MAX = 10;
+const PAGE = path.join(__dirname, 'public', 'index.html');
+
+const srv = http.createServer((req, res) => {
+  const u = (req.url || '/').split('?')[0];
+  if (u === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok'); return; }
+  if (u === '/' || u === '/index.html') {
+    fs.readFile(PAGE, (err, buf) => {
+      if (err) { res.writeHead(500); res.end('index.html bulunamadı'); return; }
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); res.end(buf);
+    });
+    return;
+  }
+  if (u === '/rooms') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(roomList())); return; }
+  res.writeHead(404); res.end('bulunamadı');
+});
+
+// ---------- minimal WebSocket ----------
+srv.on('upgrade', (req, sock) => {
+  const key = req.headers['sec-websocket-key'];
+  if ((req.headers.upgrade || '').toLowerCase() !== 'websocket' || !key) { sock.destroy(); return; }
+  const acc = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+  sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + acc + '\r\n\r\n');
+  sock.setNoDelay(true);
+  onConn(new Conn(sock));
+});
+class Conn {
+  constructor(s) { this.s = s; this.buf = Buffer.alloc(0); this.open = true; this.frag = null;
+    s.on('data', d => this.data(d)); s.on('close', () => this.close()); s.on('error', () => this.close()); }
+  data(d) {
+    this.buf = Buffer.concat([this.buf, d]);
+    if (this.buf.length > (1 << 20)) { this.s.destroy(); return; }
+    while (this.buf.length >= 2) {
+      const b0 = this.buf[0], b1 = this.buf[1], fin = b0 & 0x80, op = b0 & 15;
+      let len = b1 & 127, off = 2;
+      if (!(b1 & 0x80)) { this.s.destroy(); return; }
+      if (len === 126) { if (this.buf.length < 4) return; len = this.buf.readUInt16BE(2); off = 4; }
+      else if (len === 127) { if (this.buf.length < 10) return; len = Number(this.buf.readBigUInt64BE(2)); off = 10; }
+      if (len > (1 << 20)) { this.s.destroy(); return; }
+      if (this.buf.length < off + 4 + len) return;
+      const mask = this.buf.subarray(off, off + 4), p = Buffer.from(this.buf.subarray(off + 4, off + 4 + len));
+      for (let i = 0; i < p.length; i++) p[i] ^= mask[i & 3];
+      this.buf = this.buf.subarray(off + 4 + len);
+      if (op === 8) { this.send(null, 8); this.s.end(); return; }
+      if (op === 9) { this.send(p, 10); continue; }
+      if (op === 10) continue;
+      if (op === 0) { if (!this.frag) continue; this.frag.push(p); if (fin) { const m = Buffer.concat(this.frag); this.frag = null; this.onmsg && this.onmsg(m.toString()); } continue; }
+      if (op === 1) { if (!fin) { this.frag = [p]; continue; } this.onmsg && this.onmsg(p.toString()); }
+    }
+  }
+  send(data, op = 1) {
+    if (!this.open || this.s.destroyed) return;
+    const p = data == null ? Buffer.alloc(0) : Buffer.isBuffer(data) ? data : Buffer.from(data);
+    let h;
+    if (p.length < 126) h = Buffer.from([0x80 | op, p.length]);
+    else if (p.length < 65536) { h = Buffer.alloc(4); h[0] = 0x80 | op; h[1] = 126; h.writeUInt16BE(p.length, 2); }
+    else { h = Buffer.alloc(10); h[0] = 0x80 | op; h[1] = 127; h.writeBigUInt64BE(BigInt(p.length), 2); }
+    try { this.s.write(Buffer.concat([h, p])); } catch (_) {}
+  }
+  json(o) { this.send(JSON.stringify(o)); }
+  busy() { return this.s.writableLength > 256 * 1024; }
+  close() { if (!this.open) return; this.open = false; try { this.s.destroy(); } catch (_) {} this.onclose && this.onclose(); }
+}
+
+// ---------- odalar ----------
+let nextId = 1, nextRoom = 1;
+const rooms = new Map(), clients = new Map();
+const ALLOWED = new Set(['fire', 'wallw', 'walls', 'door', 'box']);
+const clean = (s, n) => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+function newRoom(name) {
+  const id = 'r' + (nextRoom++);
+  const r = { id, name: name || ('Sunucu ' + id.slice(1)), seed: (Math.random() * 1e9) | 0, players: new Map(), host: null, structs: new Map(), teams: new Map(), empty: Date.now() };
+  rooms.set(id, r); return r;
+}
+function roomList() { return [...rooms.values()].map(r => ({ id: r.id, name: r.name, n: r.players.size, max: MAX })); }
+newRoom('Sunucu 1');
+
+function bc(r, o, except, lossy) {
+  const s = JSON.stringify(o);
+  for (const p of r.players.values()) { if (p === except) continue; if (lossy && p.busy()) continue; p.send(s); }
+}
+function onConn(c) {
+  c.id = 'p' + (nextId++); c.name = 'Oyuncu'; c.room = null; c.team = null; c.st = null; clients.set(c.id, c);
+  c.json({ t: 'welcome', id: c.id, now: Date.now() });
+  let cnt = 0, win = Date.now();
+  c.onmsg = txt => {
+    const now = Date.now(); if (now - win > 1000) { win = now; cnt = 0; } if (++cnt > 90) return;
+    let m; try { m = JSON.parse(txt); } catch (_) { return; }
+    if (m && typeof m.t === 'string') { try { handle(c, m); } catch (e) { console.error(e); } }
+  };
+  c.onclose = () => { leaveRoom(c); clients.delete(c.id); };
+}
+const num = v => { v = +v; return Number.isFinite(v) ? v : 0; };
+function sanSt(s) {
+  return { x: Math.round(num(s.x)), y: Math.round(num(s.y)), a: +num(s.a).toFixed(2), w: +num(s.w).toFixed(1), mv: s.mv ? 1 : 0, run: s.run ? 1 : 0,
+    it: typeof s.it === 'string' ? s.it.replace(/[^a-z]/g, '').slice(0, 10) : null, sw: s.sw ? 1 : 0, hp: Math.round(num(s.hp)), alive: s.alive ? 1 : 0 };
+}
+function handle(c, m) {
+  const r = c.room;
+  switch (m.t) {
+    case 'hello': c.name = clean(m.name, 14) || 'Oyuncu'; break;
+    case 'list': c.json({ t: 'rooms', rooms: roomList() }); break;
+    case 'join': {
+      if (r) leaveRoom(c);
+      let room = null;
+      if (m.create) { if (rooms.size >= 40) { c.json({ t: 'err', msg: 'Sunucu dolu, yeni oda açılamıyor' }); return; } room = newRoom(clean(m.create, 22)); }
+      else if (m.id) {
+        room = rooms.get(m.id);
+        if (!room) { c.json({ t: 'err', msg: 'Oda bulunamadı' }); return; }
+        if (room.players.size >= MAX) { c.json({ t: 'err', msg: 'Oda dolu (10/10)' }); return; }
+      } else room = [...rooms.values()].filter(x => x.players.size < MAX).sort((a, b) => b.players.size - a.players.size)[0] || newRoom();
+      joinRoom(c, room); break;
+    }
+    case 'st': if (r && m.s && typeof m.s === 'object') c.st = sanSt(m.s); break;
+    case 'z': if (r && r.host === c.id && Array.isArray(m.z)) bc(r, { t: 'z', z: m.z.slice(0, 120) }, c, true); break;
+    case 'hitz': if (r) { const h = r.players.get(r.host); if (h && h !== c) h.json({ t: 'hitz', id: num(m.id), dmg: Math.min(200, num(m.dmg)), a: num(m.a), from: c.id }); } break;
+    case 'zhit': if (r && r.host === c.id) { const p = r.players.get(m.to); if (p) p.json({ t: 'zhit', dmg: Math.min(60, num(m.dmg)) }); } break;
+    case 'zkill': if (r && r.host === c.id) { const p = r.players.get(m.to); if (p) p.json({ t: 'zkill', x: num(m.x), y: num(m.y) }); } break;
+    case 'build': if (r && m.s && ALLOWED.has(m.s.t) && r.structs.size < 4000) {
+      const s = { t: m.s.t, x: Math.round(num(m.s.x)), y: Math.round(num(m.s.y)), op: m.s.op ? 1 : 0 }, k = s.t + ':' + s.x + ':' + s.y;
+      if (!r.structs.has(k)) { r.structs.set(k, s); bc(r, { t: 'build', s }, c); } } break;
+    case 'unbuild': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y;
+      if (r.structs.delete(k)) bc(r, { t: 'unbuild', st: m.st, x, y }, c); } break;
+    case 'door': if (r) { const s = r.structs.get('door:' + Math.round(num(m.x)) + ':' + Math.round(num(m.y)));
+      if (s) { s.op = m.op ? 1 : 0; bc(r, { t: 'door', x: s.x, y: s.y, op: s.op }, c); } } break;
+    case 'invite': if (r) { const p = r.players.get(m.to); if (p && p !== c) p.json({ t: 'invite', from: c.id, name: c.name }); } break;
+    case 'accept': if (r) {
+      const p = r.players.get(m.from); if (!p || p === c) return;
+      let tm = p.team && r.teams.get(p.team);
+      if (!tm) { tm = { id: 't' + (nextId++), members: new Set([p.id]) }; r.teams.set(tm.id, tm); p.team = tm.id; }
+      if (tm.members.has(c.id) || tm.members.size >= MAX) return;
+      leaveTeam(c); tm.members.add(c.id); c.team = tm.id; sendTeam(r, tm); } break;
+    case 'leave': leaveTeam(c); break;
+    case 'call': if (r && c.team) { const tm = r.teams.get(c.team);
+      if (tm) for (const id of tm.members) { const p = r.players.get(id); if (p && p !== c) p.json({ t: 'call', from: c.id, name: c.name, x: num(m.x), y: num(m.y) }); } } break;
+  }
+}
+function joinRoom(c, room) {
+  c.room = room; room.players.set(c.id, c);
+  if (!room.host || !room.players.has(room.host)) room.host = c.id;
+  c.json({ t: 'joined', room: { id: room.id, name: room.name }, seed: room.seed, host: room.host, now: Date.now(),
+    players: [...room.players.values()].filter(p => p !== c).map(p => ({ id: p.id, name: p.name, st: p.st })), structs: [...room.structs.values()] });
+  bc(room, { t: 'pj', id: c.id, name: c.name }, c);
+}
+function sendTeam(r, tm) {
+  const members = [...tm.members].map(id => ({ id, name: (r.players.get(id) || {}).name || '?' }));
+  for (const id of tm.members) { const p = r.players.get(id); if (p) p.json({ t: 'team', team: { id: tm.id, members } }); }
+}
+function leaveTeam(c) {
+  const r = c.room; if (!r || !c.team) return;
+  const tm = r.teams.get(c.team); c.team = null; if (c.open) c.json({ t: 'team', team: null }); if (!tm) return;
+  tm.members.delete(c.id);
+  if (tm.members.size <= 1) { for (const id of tm.members) { const p = r.players.get(id); if (p) { p.team = null; p.json({ t: 'team', team: null }); } } r.teams.delete(tm.id); }
+  else sendTeam(r, tm);
+}
+function leaveRoom(c) {
+  const r = c.room; if (!r) return;
+  leaveTeam(c); r.players.delete(c.id); c.room = null;
+  bc(r, { t: 'pl', id: c.id, name: c.name });
+  if (r.host === c.id) { r.host = r.players.size ? [...r.players.keys()][0] : null; if (r.host) bc(r, { t: 'host', id: r.host }); }
+  if (!r.players.size) r.empty = Date.now();
+}
+// oyuncu konumlarını saniyede 10 kez yay
+setInterval(() => {
+  for (const r of rooms.values()) { if (!r.players.size) continue; const ps = {}; for (const p of r.players.values()) if (p.st) ps[p.id] = p.st; bc(r, { t: 'ps', p: ps }, null, true); }
+}, 100);
+// 30 dakika boş kalan odaları sil (Sunucu 1 kalır)
+setInterval(() => { const now = Date.now(); for (const r of [...rooms.values()]) if (!r.players.size && r.id !== 'r1' && now - r.empty > 30 * 60e3) rooms.delete(r.id); }, 60e3);
+// bağlantıyı canlı tut
+setInterval(() => { for (const c of clients.values()) c.send(null, 9); }, 25e3);
+srv.listen(PORT, () => console.log('Issız Bölge sunucusu çalışıyor, port ' + PORT));

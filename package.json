@@ -1,0 +1,9 @@
+{
+  "name": "issiz-bolge",
+  "version": "1.0.0",
+  "description": "Issız Bölge – online zombi hayatta kalma oyunu ve oda sunucusu",
+  "main": "server.js",
+  "scripts": { "start": "node server.js" },
+  "engines": { "node": ">=18" },
+  "license": "UNLICENSED"
+}
