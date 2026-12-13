@@ -140,7 +140,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
   🗺️ Mini haritaya dokun: büyük harita, kasabalar ve yollar<br>
   🔨 Çanta → Üretim: balta, yay, duvar, kapı, ateş, uyku tulumu<br>
   🌙 Gece zombiler daha tehlikeli — 🔦 fener ve 🔥 ateş işe yarar<br>
-  🛏️ Evdeki yatağa ✋ "Evim yap" dersen öldüğünde orada doğarsın • 💬 Online'da sohbet<br>
+  🔑 Bir evin içinde Ev Anahtarı'nı kullanırsan orası evin olur, öldüğünde orada doğarsın • 💬 Online'da sohbet<br>
   🎯 Yeni oyun ormanda başlar: görevleri izleyip bir eve yerleş<br>
   🔧 Kurduğun bir şeyi sökmek için üzerine basılı tut
   </div>
@@ -206,7 +206,8 @@ const IT={
  pistol:{n:'Tabanca',i:'🔫',st:1,w:{t:'r',dmg:32,rng:640,cd:0.28,ammo:'ammo',mag:12,spr:0.06,noise:650,rl:1.4}},
  rifle:{n:'Tüfek',i:'🎯',st:1,w:{t:'r',dmg:80,rng:980,cd:0.95,ammo:'ammo',mag:5,spr:0.012,noise:950,rl:2.2}},
  fire:{n:'Kamp Ateşi',i:'🔥',st:5,b:'fire',d:'Işık, sıcaklık, et pişirme'},wallw:{n:'Ahşap Duvar',i:'🟫',st:30,b:'wallw'},walls:{n:'Taş Duvar',i:'⬜',st:30,b:'walls'},
- door:{n:'Kapı',i:'🚪',st:5,b:'door',d:'Sen geçersin, zombiler geçemez'},box:{n:'Sandık',i:'📦',st:5,b:'box',d:'Eşya sakla'},bag:{n:'Uyku Tulumu',i:'🛏️',st:2,b:'bag',d:'Öldüğünde burada doğarsın'},
+ door:{n:'Kapı',i:'🚪',st:5,b:'door',d:'Sen geçersin, zombiler geçemez'},box:{n:'Sandık',i:'📦',st:5,b:'box',d:'Eşya sakla'},key:{n:'Ev Anahtarı',i:'🔑',st:1,use:{home:1},d:'Bir evin içindeyken Kullan: orası senin evin olur, öldüğünde orada doğarsın'},
+ bag:{n:'Uyku Tulumu',i:'🛏️',st:2,b:'bag',d:'Öldüğünde burada doğarsın'},
  hut:{n:'Basit Kulübe',i:'🛖',st:1,b:'hut',d:'Kapılı küçük ahşap kulübe (16 parça)'}
 };
 const FIST={t:'m',dmg:9,rng:38,cd:0.45,wood:1,stone:1};
@@ -214,7 +215,7 @@ const SD={fire:{hp:120,solid:0,sz:30},wallw:{hp:260,solid:1,sz:40},walls:{hp:650
 const RC=[
  {o:'axe',c:{wood:6,stone:3}},{o:'pick',c:{wood:6,stone:5}},{o:'spear',c:{wood:10}},{o:'bow',c:{wood:12,cloth:3}},
  {o:'arrow',n:5,c:{wood:2,stone:1}},{o:'band',c:{cloth:3}},{o:'ammo',n:6,c:{scrap:5}},
- {o:'fire',c:{wood:6,stone:4}},{o:'wallw',c:{wood:8}},{o:'walls',c:{stone:10,wood:2}},{o:'door',c:{wood:10,scrap:2}},{o:'box',c:{wood:15}},{o:'bag',c:{cloth:8}}
+ {o:'fire',c:{wood:6,stone:4}},{o:'key',c:{scrap:2,wood:2}},{o:'wallw',c:{wood:8}},{o:'walls',c:{stone:10,wood:2}},{o:'door',c:{wood:10,scrap:2}},{o:'box',c:{wood:15}},{o:'bag',c:{cloth:8}}
 ];
 const LT={
  cekmece:[['cloth',10,1,4],['band',5,1,2],['ammo',3,3,8],['lamp',1.5,1,1],['scrap',5,1,3],['can',2,1,1],['arrow',2,2,5]],
@@ -265,7 +266,7 @@ function query(x,y,r){const out=new Set();const x0=clamp(Math.floor((x-r)/CELL),
 
 const TOWN_N=['Kuzeyova','Taşlıdere','Karaçam','Akpınar','Sislivadi','Kurtbeli','Demirtepe','Çamyazı','Göldere','Yanıkköy','Soğukpınar','Eskihisar'];
 const FD={
- bed:{w:80,d:136,n:'Yatak'},wardrobe:{w:56,d:24,s:'dolap',n:'Elbise Dolabı'},dresser:{w:46,d:22,s:'cekmece',n:'Çekmece'},nightstand:{w:22,d:20,s:'komodin',n:'Komodin'},
+ bed:{w:54,d:94,n:'Yatak'},wardrobe:{w:56,d:24,s:'dolap',n:'Elbise Dolabı'},dresser:{w:46,d:22,s:'cekmece',n:'Çekmece'},nightstand:{w:22,d:20,s:'komodin',n:'Komodin'},
  fridge:{w:30,d:28,s:'fridge',n:'Buzdolabı'},counter:{w:76,d:24,s:'mutfak',n:'Mutfak Dolabı'},table:{w:52,d:38,n:'Masa',free:1},sofa:{w:70,d:28,n:'Kanepe'},
  shelf:{w:96,d:20,s:'raf',n:'Market Rafı'},toolbox:{w:42,d:22,s:'alet',n:'Alet Dolabı'},gunlocker:{w:42,d:22,s:'silah',n:'Silah Dolabı'},desk:{w:56,d:30,s:'masa',n:'Çalışma Masası'},crate:{w:34,d:34,s:'crate',n:'Askeri Sandık'}
 };
@@ -401,7 +402,7 @@ function forestSpawn(){for(let k=0;k<600;k++){const t=trees[Math.random()*trees.
 function newGame(){SAVEKEY='issiz_v2';
   seed=(Math.random()*1e9)|0;gen(seed);structs=[];zombies=[];deer=[];fx=[];spawnBag=null;gameT=DAY*0.06;qs=0;qb=0;qHut=false;homeH=null;day=1;stats={kills:0,deaths:0,best:0};
   newPlayer();inv=new Array(24).fill(null);hotSel=0;
-  give('berry',4,1);give('water',1,1);give('band',1,1);
+  give('berry',4,1);give('water',1,1);give('band',1,1);give('key',1,1);
   const [x,y]=cabinSpawn();P.x=x;P.y=y;
   start();setTimeout(()=>toast('🌲 Ormanda uyandın. Hava kararmadan kamp kur!'),2600);
 }
@@ -608,7 +609,7 @@ let near=null,respT=0;
 function fdist(c){const f=c.f;return D2(clamp(P.x,f.rx,f.rx+f.rw),clamp(P.y,f.ry,f.ry+f.rh),P.x,P.y);}
 function findInteract(){
   if(!P.alive)return null;let best=null,bd=75;
-  if(P.house)for(const f of P.house.furn){if(f.type!=='bed')continue;if(D2(clamp(P.x,f.rx,f.rx+f.rw),clamp(P.y,f.ry,f.ry+f.rh),P.x,P.y)<34)return {t:'bed',f,l:homeH===f.house?'Evin':'Evim yap',i:'🛏️'};}
+
   for(const d of hdoors){if(Math.abs(d.x-P.x)>70||Math.abs(d.y-P.y)>70)continue;if(D2(d.x,d.y,P.x,P.y)<52)return d.broken?{t:'hdoor',d,l:'Onar',i:'🔨'}:{t:'hdoor',d,l:d.open?'Kapat':'Aç',i:'🚪'};}
   for(const s of structs)if(!s.dead&&s.t==='door'&&D2(s.x,s.y,P.x,P.y)<58)return {t:'sdoor',s,l:s.open?'Kapat':'Aç',i:'🚪'};
   for(const c of containers){if(Math.abs(c.x-P.x)>120||Math.abs(c.y-P.y)>120)continue;const d=c.f?fdist(c)+20:D2(c.x,c.y,P.x,P.y);if(d<bd){bd=d;best=c.f?{t:'cont',c,l:c.searched?'Aç':'Ara',i:c.searched?'📂':'🔍'}:{t:'cont',c,l:c.kind==='box'?'Sandık':'Aç',i:{bag:'💼',box:'📦',body:'🎒',deer:'🦌'}[c.kind]||'📦'};}}
@@ -1076,7 +1077,7 @@ const QS=[
  {t:'🪨 Kayalara vurarak taş topla',c:()=>invCount('stone'),n:8},
  {t:'🪓 🎒 → Üretim: Taş Balta yap',c:()=>invCount('axe')?1:0,n:1},
  {t:'🏠 Yerleşmek için bir eve gir',c:()=>P.house?1:0,n:1,go:nearHouse},
- {t:'🛏️ Evdeki yatağa git, ✋ "Evim yap" de',c:()=>homeH?1:0,n:1},
+ {t:'🔑 Evin içinde çantadaki Ev Anahtarı\'nı kullan',c:()=>homeH?1:0,n:1},
  {t:'🔥 Evinin yanına kamp ateşi kur (🪵6 🪨4)',c:()=>homeH&&structs.some(s=>!s.dead&&s.t==='fire'&&D2(s.x,s.y,homeH.x+homeH.w/2,homeH.y+homeH.h/2)<320)?1:0,n:1,go:()=>homeH?{x:homeH.x+homeH.w/2,y:homeH.y+homeH.h/2,name:'Evin'}:null},
  {t:'🏘️ Yolları izleyip bir kasabaya git',c:()=>curTown&&!curTown.mil?1:0,n:1,go:nearTown},
  {t:'🔍 Evlerde dolap, çekmece ara',b:()=>stats.srch||0,c:()=>(stats.srch||0)-qb,n:5},
@@ -1111,7 +1112,9 @@ $('hot').addEventListener('click',e=>{const b=e.target.closest('.hs');if(!b)retu
   if(it&&IT[it.id].use){useItem(i);return;}
   if(it&&IT[it.id].b){hotSel=i;P.fist=false;placing={slot:i,id:it.id,wx:null};updPlaceUI();toast('Yer seçmek için ekrana dokun ya da nişan al');renderHot();return;}
   hotSel=i;P.fist=false;placing=null;updPlaceUI();P.rl=0;renderHot();});
-function useItem(i){const it=inv[i];if(!it)return;const u=IT[it.id].use;if(!u)return;
+function claimHome(){const h=P.house;if(!h||h.mil){toast('🔑 Önce yerleşmek istediğin bir evin içine gir');return;}if(homeH===h){toast('🏠 Burası zaten senin evin');return;}
+  const d=h.doors[0],o={n:[0,1],s:[0,-1],w:[1,0],e:[-1,0]}[d[2]];spawnBag={x:d[0]+o[0]*34,y:d[1]+o[1]*34-30};homeH=h;snd('craft');bigToast('🏠 Burası artık senin evin');feed('🔑 Öldüğünde evinde doğacaksın');save();}
+function useItem(i){const it=inv[i];if(!it)return;const u=IT[it.id].use;if(!u)return;if(u.home){claimHome();if(!$('invM').classList.contains('hidden'))closeInv();return;}
   if(u.food&&P.food>=99&&!u.hp&&!u.water){toast('Tokluk – şimdi yiyemezsin');return;}
   if(u.food)P.food=clamp(P.food+u.food,0,100);if(u.water)P.water=clamp(P.water+u.water,0,100);if(u.hp)P.hp=clamp(P.hp+u.hp,1,100);
   feed(IT[it.id].i+' '+IT[it.id].n+' kullanıldı');it.n--;if(it.n<=0)inv[i]=null;snd('craft');renderHot();if(!$('invM').classList.contains('hidden'))renderInv();}
@@ -1222,7 +1225,7 @@ function applySt(q,s,snap){q.tx=s.x;q.ty=s.y;if(snap){q.x=s.x;q.y=s.y;}q.a=s.a;q
 function startOnline(m){SAVEKEY='issiz_on_'+m.seed;let d=null;try{d=JSON.parse(localStorage.getItem(SAVEKEY));}catch(_){}
   seed=m.seed;gen(seed);structs=[];zombies=[];deer=[];fx=[];spawnBag=null;qHut=false;
   if(d&&d.P){gameT=d.gameT||0;day=d.day||1;stats=d.stats||{kills:0,deaths:0,best:0};qs=d.qs??0;qb=d.qb||0;homeH=d.home>=0?houses[d.home]||null:null;newPlayer();Object.assign(P,d.P);inv=d.inv||new Array(24).fill(null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;if(d.spawnBag)addStruct('bag',d.spawnBag.x,d.spawnBag.y);}
-  else{gameT=DAY*0.06;day=1;stats={kills:0,deaths:0,best:0};qs=0;qb=0;homeH=null;newPlayer();inv=new Array(24).fill(null);hotSel=0;give('berry',4,1);give('water',1,1);give('band',1,1);const [x,y]=cabinSpawn();P.x=x;P.y=y;}
+  else{gameT=DAY*0.06;day=1;stats={kills:0,deaths:0,best:0};qs=0;qb=0;homeH=null;newPlayer();inv=new Array(24).fill(null);hotSel=0;give('berry',4,1);give('water',1,1);give('band',1,1);give('key',1,1);const [x,y]=cabinSpawn();P.x=x;P.y=y;}
   for(const s of m.structs||[])addStruct(s.t,s.x,s.y,undefined,undefined,s.op);
   start();send({t:'wh',h:WH_HASH});}
 function onNet(m){switch(m.t){
