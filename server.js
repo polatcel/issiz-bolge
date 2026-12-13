@@ -134,6 +134,9 @@ function handle(c, m) {
       if (tm.members.has(c.id) || tm.members.size >= MAX) return;
       leaveTeam(c); tm.members.add(c.id); c.team = tm.id; sendTeam(r, tm); } break;
     case 'leave': leaveTeam(c); break;
+    case 'chat': if (r) { const msg = String(m.msg || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
+      if (!msg) return; const now = Date.now(); if (now - (c.lastChat || 0) < 700) return; c.lastChat = now;
+      bc(r, { t: 'chat', from: c.id, name: c.name, msg }, c); } break;
     case 'call': if (r && c.team) { const tm = r.teams.get(c.team);
       if (tm) for (const id of tm.members) { const p = r.players.get(id); if (p && p !== c) p.json({ t: 'call', from: c.id, name: c.name, x: num(m.x), y: num(m.y) }); } } break;
   }

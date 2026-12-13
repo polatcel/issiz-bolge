@@ -70,6 +70,13 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 .big:active{transform:scale(.96)}
 .help{font-size:12px;text-align:left;background:#0006;border-radius:10px;padding:10px 14px;max-width:420px;line-height:1.6;margin-top:10px}
 .hidden{display:none!important}
+#chatBar{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 66px);display:flex;gap:6px;z-index:12;width:min(360px,94vw)}
+#chatIn{flex:1;height:42px;border-radius:12px;border:1.5px solid #ffffff55;background:#000c;color:#fff;font-size:16px;padding:0 12px;user-select:text;-webkit-user-select:text}
+#chatBar button{height:42px;padding:0 14px;border-radius:12px;border:1.5px solid #9fb86a;background:#2a3a1e;color:#fff;font-weight:800;font-size:15px}
+#chatLog{left:8px;bottom:calc(env(safe-area-inset-bottom) + 262px);max-width:62vw;display:flex;flex-direction:column;gap:3px;pointer-events:none;font-size:12.5px;font-weight:700}
+#chatLog div{background:#000a;border-radius:8px;padding:3px 8px;text-shadow:0 1px 2px #000;animation:cfade 14s forwards}
+#chatLog b{color:#ffd54a}#chatLog .tm b{color:#8f8}
+@keyframes cfade{0%,85%{opacity:1}100%{opacity:0}}
 #onName{width:240px;height:46px;border-radius:12px;border:2px solid #9fb86a;background:#0009;color:#fff;font-size:16px;padding:0 12px;margin:6px 0;user-select:text;-webkit-user-select:text}
 .onstat{font-size:13px;opacity:.85;min-height:18px;max-width:320px;margin:2px 0 6px}
 .onlist{width:min(320px,90vw);max-height:30vh;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:4px 0 6px}
@@ -90,10 +97,12 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
   <div id="topR" class="hud">
     <div id="clock">Gün 1 • 08:00</div>
     <canvas id="mini" width="104" height="104"></canvas>
-    <div class="rb"><button class="cb hidden" id="teamB">👥</button><button class="cb" id="musB">🎵</button><button class="cb" id="pauseB">⏸</button><button class="cb" id="invB">🎒</button></div>
+    <div class="rb"><button class="cb hidden" id="chatB">💬</button><button class="cb hidden" id="teamB">👥</button><button class="cb" id="musB">🎵</button><button class="cb" id="pauseB">⏸</button><button class="cb" id="invB">🎒</button></div>
   </div>
   <div id="feed"></div>
   <div id="callBox" class="hud hidden"></div>
+  <div id="chatLog" class="hud"></div>
+  <div id="chatBar" class="hud hidden"><input id="chatIn" maxlength="100" placeholder="Mesaj yaz…" autocomplete="off" enterkeyhint="send"><button id="chatSend">➤</button><button id="chatX" style="border-color:#777;background:#222">✖</button></div>
   <div id="quest" class="hud hidden"></div>
   <div id="hot" class="hud"></div>
   <button id="actB" class="hud hidden"><span>✋</span><em id="actL" style="font-style:normal">Aç</em></button>
@@ -131,7 +140,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
   🗺️ Mini haritaya dokun: büyük harita, kasabalar ve yollar<br>
   🔨 Çanta → Üretim: balta, yay, duvar, kapı, ateş, uyku tulumu<br>
   🌙 Gece zombiler daha tehlikeli — 🔦 fener ve 🔥 ateş işe yarar<br>
-  🛏️ Uyku tulumu kurarsan öldüğünde orada doğarsın<br>
+  🛏️ Evdeki yatağa ✋ "Evim yap" dersen öldüğünde orada doğarsın • 💬 Online'da sohbet<br>
   🎯 Yeni oyun ormanda başlar: görevleri izleyip bir eve yerleş<br>
   🔧 Kurduğun bir şeyi sökmek için üzerine basılı tut
   </div>
@@ -390,7 +399,7 @@ function forestSpawn(){for(let k=0;k<600;k++){const t=trees[Math.random()*trees.
 function newGame(){SAVEKEY='issiz_v2';
   seed=(Math.random()*1e9)|0;gen(seed);structs=[];zombies=[];deer=[];fx=[];spawnBag=null;gameT=DAY*0.06;qs=0;qb=0;qHut=false;homeH=null;day=1;stats={kills:0,deaths:0,best:0};
   newPlayer();inv=new Array(24).fill(null);hotSel=0;
-  give('berry',4,1);give('water',1,1);give('band',1,1);give('bag',1,1);
+  give('berry',4,1);give('water',1,1);give('band',1,1);
   const [x,y]=cabinSpawn();P.x=x;P.y=y;
   start();setTimeout(()=>toast('🌲 Ormanda uyandın. Hava kararmadan kamp kur!'),2600);
 }
@@ -498,7 +507,7 @@ function reload(){const it=curItem();if(!it)return;const w=IT[it.id].w;if(!w||!w
 function hurtPlayer(v,src){if(!P.alive)return;P.hp-=v;hurtFx=0.5;snd('hurt');if(navigator.vibrate)navigator.vibrate(40);if(P.hp<=0)die(src);}
 function die(src){P.alive=false;P.deadAt=performance.now();P.hp=0;stats.deaths++;const items=inv.filter(Boolean);inv=new Array(24).fill(null);dropBag(P.x,P.y,items,'body');
   const daysSurv=Math.floor(gameT/DAY);
-  $('deadP').innerHTML=(src||'Bir zombi seni yakaladı.')+'<br>Eşyaların öldüğün yerde bir çantada 💼<br>'+(spawnBag?'🛏️ Uyku tulumunda doğacaksın.':'Rastgele bir kıyıda doğacaksın.')+`<br><br>Öldürülen zombi: ${stats.kills} • Ölüm: ${stats.deaths}`;
+  $('deadP').innerHTML=(src||'Bir zombi seni yakaladı.')+'<br>Eşyaların öldüğün yerde bir çantada 💼<br>'+(spawnBag?(homeH?'🏠 Evinde doğacaksın.':'🛏️ Uyku tulumunda doğacaksın.'):'Rastgele bir yerde doğacaksın.')+`<br><br>Öldürülen zombi: ${stats.kills} • Ölüm: ${stats.deaths}`;
   setTimeout(()=>{$('deadS').classList.remove('hidden');},2100);save();}
 function respawn(){newPlayer();if(spawnBag){P.x=spawnBag.x;P.y=spawnBag.y+30;}else{const [x,y]=randomSpawn();P.x=x;P.y=y;}
   give('berry',2,1);give('water',1,1);for(const z of zombies)if(D2(z.x,z.y,P.x,P.y)<450)z.dead=true;$('deadS').classList.add('hidden');wakeAt=performance.now();renderHot();save();}
@@ -581,7 +590,7 @@ function update(dt){netTick(dt);
   for(const b of bushes)if(b.b<3&&gameT>b.resp){b.b++;b.resp=gameT+90;}
   for(const d of hdoors)if(!d.broken&&d.hp<d.mhp&&gameT-d.hitT>20)d.hp=Math.min(d.mhp,d.hp+dt*2);
   if((respT+=dt)>2){respT=0;for(const c of containers)if(c.f&&c.searched&&!c.items.length){if(!c.resp)c.resp=gameT+600;else if(gameT>c.resp&&D2(c.x,c.y,P.x,P.y)>700){c.items=rollLoot(c.kind);c.resp=0;c.searched=false;}}}
-  containers=containers.filter(c=>!c.dead&&!((c.kind==='bag'||c.kind==='deer')&&(!c.items.length||gameT-c.t>(c.kind==='bag'?1500:600))));
+  containers=containers.filter(c=>!c.dead&&!((c.kind==='bag'||c.kind==='deer'||c.kind==='body')&&(!c.items.length||gameT-c.t>(c.kind==='deer'?600:c.kind==='body'?3600:1500))));
   // fx
   for(const f of fx){f.l-=dt;if(f.vx){f.x+=f.vx*dt;f.y+=f.vy*dt;f.vx*=0.9;f.vy*=0.9;}}fx=fx.filter(f=>f.l>0);
   for(const h of houses){if(Math.abs(h.x-P.x)>900||Math.abs(h.y-P.y)>900){h.ra=1;continue;}const ddx=Math.max(h.x-P.x,0,P.x-(h.x+h.w)),ddy=Math.max(h.y-P.y,0,P.y-(h.y+h.h));const nearH=P.alive&&Math.hypot(ddx,ddy)<70;h.ra+=((nearH?0:1)-h.ra)*Math.min(1,dt*5);}
@@ -597,6 +606,7 @@ let near=null,respT=0;
 function fdist(c){const f=c.f;return D2(clamp(P.x,f.rx,f.rx+f.rw),clamp(P.y,f.ry,f.ry+f.rh),P.x,P.y);}
 function findInteract(){
   if(!P.alive)return null;let best=null,bd=75;
+  if(P.house)for(const f of P.house.furn){if(f.type!=='bed')continue;if(D2(clamp(P.x,f.rx,f.rx+f.rw),clamp(P.y,f.ry,f.ry+f.rh),P.x,P.y)<34)return {t:'bed',f,l:homeH===f.house?'Evin':'Evim yap',i:'🛏️'};}
   for(const d of hdoors){if(Math.abs(d.x-P.x)>70||Math.abs(d.y-P.y)>70)continue;if(D2(d.x,d.y,P.x,P.y)<52)return d.broken?{t:'hdoor',d,l:'Onar',i:'🔨'}:{t:'hdoor',d,l:d.open?'Kapat':'Aç',i:'🚪'};}
   for(const s of structs)if(!s.dead&&s.t==='door'&&D2(s.x,s.y,P.x,P.y)<58)return {t:'sdoor',s,l:s.open?'Kapat':'Aç',i:'🚪'};
   for(const c of containers){if(Math.abs(c.x-P.x)>120||Math.abs(c.y-P.y)>120)continue;const d=c.f?fdist(c)+20:D2(c.x,c.y,P.x,P.y);if(d<bd){bd=d;best=c.f?{t:'cont',c,l:c.searched?'Aç':'Ara',i:c.searched?'📂':'🔍'}:{t:'cont',c,l:c.kind==='box'?'Sandık':'Aç',i:{bag:'💼',box:'📦',body:'🎒',deer:'🦌'}[c.kind]||'📦'};}}
@@ -610,6 +620,7 @@ function findInteract(){
 function interact(){
   const n=near;if(!n)return;
   if(n.t==='hdoor'){toggleDoor(n.d);return;}
+  if(n.t==='bed'){const h=n.f.house;if(homeH===h){toast('🏠 Burası zaten senin evin');return;}const d=h.doors[0],o={n:[0,1],s:[0,-1],w:[1,0],e:[-1,0]}[d[2]];spawnBag={x:d[0]+o[0]*34,y:d[1]+o[1]*34-30};homeH=h;snd('craft');bigToast('🏠 Burası artık senin evin');feed('🛏️ Öldüğünde evinde doğacaksın');save();return;}
   if(n.t==='sdoor'){const s=n.s;if(s.open){const b=doorBlocked(s);if(b){toast(b);return;}s.open=false;}else s.open=true;send({t:'door',x:s.x,y:s.y,op:s.open?1:0});snd('door');save();return;}
   if(n.t==='cont'){if(n.c.f&&!n.c.searched){if(!P.search){P.search={c:n.c,t:0,dur:n.c.kind==='crate'||n.c.kind==='silah'?1.8:1.2};snd('pick');}}else openInv('cont',n.c);}
   else if(n.t==='cook'){const k=invCount('meatr');invTake('meatr',k);give('meat',k);stats.cook=(stats.cook||0)+k;snd('craft');}
@@ -804,6 +815,7 @@ function draw(){
   if(NET.on){for(const c of NET.calls){if(!inV(c.x,c.y,80))continue;const k=(gameT*1.5)%1;g.strokeStyle=`rgba(255,213,74,${1-k})`;g.lineWidth=3;g.beginPath();g.arc(c.x,c.y,10+k*50,0,7);g.stroke();}
     for(const q of NET.players.values()){if(!q.alive||!inV(q.x,q.y,40))continue;dl.push({y:q.y,f:()=>drawRemote(q)});}}
   dl.sort((a,b)=>a.y-b.y);for(const d of dl)d.f();
+  if(P.say&&P.say.t>gameT&&P.alive)drawSay(P.x,P.y,P.say.msg);if(NET.on)for(const q of NET.players.values())if(q.say&&q.say.t>gameT&&q.alive&&inV(q.x,q.y,60))drawSay(q.x,q.y,q.say.msg);
   // dropped bags (above canopies so they never hide)
   for(const c of containers){if(!(c.kind==='bag'||c.kind==='body'||c.kind==='deer')||!inV(c.x,c.y,30))continue;const has=c.items.length;
     if(has&&c.kind!=='deer'){g.fillStyle='rgba(255,220,80,.18)';g.beginPath();g.arc(c.x,c.y,18,0,7);g.fill();g.strokeStyle='rgba(255,220,80,'+(0.45+Math.sin(gameT*5)*0.3)+')';g.lineWidth=2;g.beginPath();g.arc(c.x,c.y,17,0,7);g.stroke();}
@@ -1062,7 +1074,7 @@ const QS=[
  {t:'🪨 Kayalara vurarak taş topla',c:()=>invCount('stone'),n:8},
  {t:'🪓 🎒 → Üretim: Taş Balta yap',c:()=>invCount('axe')?1:0,n:1},
  {t:'🏠 Yerleşmek için bir eve gir',c:()=>P.house?1:0,n:1,go:nearHouse},
- {t:'🛏️ Uyku tulumunu evin içine kur – orası senin evin olur',c:()=>homeH?1:0,n:1},
+ {t:'🛏️ Evdeki yatağa git, ✋ "Evim yap" de',c:()=>homeH?1:0,n:1},
  {t:'🔥 Evinin yanına kamp ateşi kur (🪵6 🪨4)',c:()=>homeH&&structs.some(s=>!s.dead&&s.t==='fire'&&D2(s.x,s.y,homeH.x+homeH.w/2,homeH.y+homeH.h/2)<320)?1:0,n:1,go:()=>homeH?{x:homeH.x+homeH.w/2,y:homeH.y+homeH.h/2,name:'Evin'}:null},
  {t:'🏘️ Yolları izleyip bir kasabaya git',c:()=>curTown&&!curTown.mil?1:0,n:1,go:nearTown},
  {t:'🔍 Evlerde dolap, çekmece ara',b:()=>stats.srch||0,c:()=>(stats.srch||0)-qb,n:5},
@@ -1174,7 +1186,7 @@ function pup(e){if(hold&&hold.id===e.pointerId){if(performance.now()-hold.t0<800
   s.on=false;s.dx=0;s.dy=0;}
 cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
 function setGhostAt(sx,sy){const [ox,oy]=viewO();placing.wx=ox+sx/(Z*ZF);placing.wy=oy+sy/(Z*ZF*K);}
-addEventListener('keydown',e=>{keys[e.code]=true;if(!running)return;if(e.code==='KeyE')interact();if(e.code==='KeyR')reload();if(e.code==='Tab'||e.code==='KeyI'){e.preventDefault();$('invM').classList.contains('hidden')?openInv('inv'):closeInv();}
+addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT'){if(e.code==='Enter'&&e.target.id==='chatIn')sendChat();if(e.code==='Escape'&&e.target.id==='chatIn')closeChat();return;}if(e.code==='KeyT'&&NET.on&&running){e.preventDefault();openChat();return;}keys[e.code]=true;if(!running)return;if(e.code==='KeyE')interact();if(e.code==='KeyR')reload();if(e.code==='Tab'||e.code==='KeyI'){e.preventDefault();$('invM').classList.contains('hidden')?openInv('inv'):closeInv();}
   if(/^Digit[1-6]$/.test(e.code)){const b=$('hot').children[+e.code[5]-1];b&&b.click();}if(e.code==='Escape'){placing=null;updPlaceUI();}if(e.code==='Enter'&&placing)confirmPlace();});
 addEventListener('keyup',e=>{keys[e.code]=false;});
 
@@ -1208,7 +1220,7 @@ function applySt(q,s,snap){q.tx=s.x;q.ty=s.y;if(snap){q.x=s.x;q.y=s.y;}q.a=s.a;q
 function startOnline(m){SAVEKEY='issiz_on_'+m.seed;let d=null;try{d=JSON.parse(localStorage.getItem(SAVEKEY));}catch(_){}
   seed=m.seed;gen(seed);structs=[];zombies=[];deer=[];fx=[];spawnBag=null;qHut=false;
   if(d&&d.P){gameT=d.gameT||0;day=d.day||1;stats=d.stats||{kills:0,deaths:0,best:0};qs=d.qs??0;qb=d.qb||0;homeH=d.home>=0?houses[d.home]||null:null;newPlayer();Object.assign(P,d.P);inv=d.inv||new Array(24).fill(null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;if(d.spawnBag)addStruct('bag',d.spawnBag.x,d.spawnBag.y);}
-  else{gameT=DAY*0.06;day=1;stats={kills:0,deaths:0,best:0};qs=0;qb=0;homeH=null;newPlayer();inv=new Array(24).fill(null);hotSel=0;give('berry',4,1);give('water',1,1);give('band',1,1);give('bag',1,1);const [x,y]=cabinSpawn();P.x=x;P.y=y;}
+  else{gameT=DAY*0.06;day=1;stats={kills:0,deaths:0,best:0};qs=0;qb=0;homeH=null;newPlayer();inv=new Array(24).fill(null);hotSel=0;give('berry',4,1);give('water',1,1);give('band',1,1);const [x,y]=cabinSpawn();P.x=x;P.y=y;}
   for(const s of m.structs||[])addStruct(s.t,s.x,s.y,undefined,undefined,s.op);
   start();}
 function onNet(m){switch(m.t){
@@ -1231,6 +1243,7 @@ function onNet(m){switch(m.t){
   case 'door':{const o=structs.find(o=>!o.dead&&o.t==='door'&&o.x===m.x&&o.y===m.y);if(o)o.open=!!m.op;break;}
   case 'invite':NET.inv={from:m.from,name:m.name};$('invTxt').textContent='📨 '+m.name+' seni takımına çağırıyor';$('inviteM').classList.remove('hidden');snd('craft');break;
   case 'team':NET.team=m.team;updTeamUI();if(m.team)feed('👥 Takım: '+m.team.members.map(x=>x.name).join(', '));else feed('👥 Takım dağıldı');break;
+  case 'chat':{const q=NET.players.get(m.from);chatLine(m.name,m.msg,isMate(m.from));if(q)q.say={msg:m.msg,t:gameT+6};snd('pick');break;}
   case 'call':NET.calls=NET.calls.filter(c=>c.from!==m.from);NET.calls.push({from:m.from,name:m.name,x:m.x,y:m.y,t:gameT+40});bigToast('📣 '+m.name+' seni yanına çağırıyor!');snd('craft');break;
 }}
 function netZ(arr){const seen=new Set();for(const r of arr){const [id,x,y,a,type,hp,mhp,walk,atk,sh,ch]=r;seen.add(id);let z=zombies.find(o=>o.id===id);
@@ -1251,7 +1264,7 @@ function drawRemote(q){const tm=isMate(q.id),ci=[...q.id].reduce((s,c)=>s+c.char
   if(q.hp<100){g.fillStyle='#000a';g.fillRect(-14,6,28,3);g.fillStyle='#e5484d';g.fillRect(-14,6,28*Math.max(0,q.hp)/100,3);}g.restore();}
 function updCalls(){const el=$('callBox'),c=NET.on&&NET.calls[NET.calls.length-1];if(!c){el.classList.add('hidden');return;}
   const a=Math.atan2(c.y-P.y,c.x-P.x),ar=['→','↘','↓','↙','←','↖','↑','↗'][((Math.round(a/(Math.PI/4))%8)+8)%8];el.textContent='📣 '+c.name+' çağırıyor '+ar+' '+(D2(c.x,c.y,P.x,P.y)/1000).toFixed(1)+' km';el.classList.remove('hidden');}
-function updTeamUI(){$('teamB').classList.toggle('hidden',!NET.on);if(!$('teamM').classList.contains('hidden'))renderTeam();}
+function updTeamUI(){$('teamB').classList.toggle('hidden',!NET.on);$('chatB').classList.toggle('hidden',!NET.on);if(!NET.on)closeChat();if(!$('teamM').classList.contains('hidden'))renderTeam();}
 function renderTeam(){$('teamTitle').textContent='👥 '+(NET.room?NET.room.name:'Oda')+' • '+(NET.players.size+1)+'/10';const el=$('teamList');el.innerHTML='';
   const row=(ic,name,sub,btn)=>{const r=document.createElement('div');r.className='rc';const i=document.createElement('div');i.className='ic';i.textContent=ic;const tx=document.createElement('div');tx.className='tx';tx.textContent=name;const sm=document.createElement('small');sm.textContent=sub;tx.append(sm);r.append(i,tx);if(btn)r.append(btn);el.append(r);};
   row('🙂',NET.name+' (sen)',(NET.team?'Takımdasın • ':'')+(isHost()?'zombileri senin cihazın yönetiyor':''),null);
@@ -1259,6 +1272,14 @@ function renderTeam(){$('teamTitle').textContent='👥 '+(NET.room?NET.room.name
     row(tm?'👥':'👤',q.name,(tm?'Takım arkadaşın • ':'')+(q.alive?(D2(q.x,q.y,P.x,P.y)/1000).toFixed(1)+' km uzakta':'öldü'),b);}
   if(!NET.players.size){const p=document.createElement('div');p.style.cssText='opacity:.7;font-size:13px;padding:8px';p.textContent='Odada senden başka kimse yok. Oyunun linkini arkadaşlarına gönder, aynı odaya girsinler.';el.append(p);}
   $('callB').disabled=!NET.team;$('leaveB').disabled=!NET.team;}
+function chatLine(name,msg,tm){const el=$('chatLog'),d=document.createElement('div');if(tm)d.className='tm';const b=document.createElement('b');b.textContent=name+': ';d.append(b,document.createTextNode(msg));el.append(d);while(el.children.length>6)el.firstChild.remove();setTimeout(()=>d.remove(),14000);}
+function openChat(){if(!NET.on)return;$('chatBar').classList.remove('hidden');const i=$('chatIn');i.value='';setTimeout(()=>{try{i.focus();}catch(_){}},30);}
+function closeChat(){$('chatBar').classList.add('hidden');try{$('chatIn').blur();}catch(_){}}
+function sendChat(){const i=$('chatIn'),msg=(i.value||'').replace(/\s+/g,' ').trim().slice(0,100);if(!msg){closeChat();return;}send({t:'chat',msg});chatLine(NET.name||'Sen',msg,false);P.say={msg,t:gameT+6};i.value='';closeChat();}
+function drawSay(x,y,msg){g.save();g.translate(x,y-86/K);g.scale(1,1/K);g.font='bold 12px system-ui';g.textAlign='center';const t=msg.length>34?msg.slice(0,33)+'…':msg,w=g.measureText(t).width+14;g.fillStyle='#f4f1e6';g.strokeStyle='#000';g.lineWidth=1;g.beginPath();if(g.roundRect)g.roundRect(-w/2,-14,w,20,8);else g.rect(-w/2,-14,w,20);g.fill();g.stroke();g.beginPath();g.moveTo(-5,6);g.lineTo(0,12);g.lineTo(5,6);g.fill();g.fillStyle='#1a1a14';g.fillText(t,0,1);g.restore();}
+$('chatB').onclick=()=>{$('chatBar').classList.contains('hidden')?openChat():closeChat();};
+$('chatSend').onclick=sendChat;$('chatX').onclick=closeChat;
+$('chatBar').addEventListener('pointerdown',e=>e.stopPropagation());
 $('teamB').onclick=()=>{renderTeam();$('teamM').classList.remove('hidden');};
 $('teamX').onclick=()=>$('teamM').classList.add('hidden');
 $('teamM').addEventListener('click',e=>{if(e.target.id==='teamM')$('teamM').classList.add('hidden');});
