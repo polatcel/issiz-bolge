@@ -1689,7 +1689,7 @@ function useItem(i){const it=inv[i];if(!it)return;const u=IT[it.id].use;if(!u)re
   if(u.food&&P.food>=99&&!u.hp&&!u.water){toast('Tokluk – şimdi yiyemezsin');return;}
   if(u.food)P.food=clamp(P.food+u.food,0,100);if(u.water)P.water=clamp(P.water+u.water,0,100);if(u.hp)P.hp=clamp(P.hp+u.hp,1,100);
   if(it.id==='berry'&&Math.random()<0.35){give('seedb',1);}const lb=useLbl(it.id);feed(IT[it.id].i+' '+IT[it.id].n+(lb==='Ye'?' yendi':lb==='İç'?' içildi':' kullanıldı'));P.eatT=0.55;P.eatI=it.id;it.n--;if(it.n<=0){inv[i]=null;if(i<6)ghost[i]=it.id;}snd('craft');renderHot();updAct();if(!$('invM').classList.contains('hidden'))renderInv();}
-function updHud(){
+let hotSig='';function updHud(){{let sg=hotSel+(P&&P.fist?'f':'');for(let i=0;i<6;i++){const it=inv[i];sg+='|'+(it?it.id+':'+it.n+':'+(it.mag??'')+':'+(it.q??''):'');}if(sg!==hotSig){hotSig=sg;renderHot();updAct&&updAct();}}
   $('bHp').style.width=P.hp+'%';$('bFood').style.width=P.food+'%';$('bWater').style.width=P.water+'%';$('bSta').style.width=P.sta+'%';
   const h=hour(),hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10,cl=calOf(gDay()),wn=weatherNow();{const key=wn.k+isNight()+cl.d+cl.s+hh+mm+(curTown?curTown.name:'');if(key!==updHud.ck){updHud.ck=key;$('clock').innerHTML=`<i class="ic ei">${icSvg(isNight()&&wn.k==='sun'?'moon':WICN[wn.k])}</i> ${cl.d} ${AYLAR[cl.m].slice(0,3)} <i class="ic ei">${icSvg(MEVI[cl.s])}</i> • ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}${curTown?' • '+escH(curTown.name):''}`;}}
   updQuest();updCalls();near=findInteract();updAct();
