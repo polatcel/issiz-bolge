@@ -236,6 +236,7 @@ button,.hud,#hot,.hs,.sl{-webkit-user-select:none;user-select:none;-webkit-touch
   </div>
   <details class="notes" id="notes"><summary><i data-ic="scroll"></i> Son güncellemeler <span>v0.9 • 14 Aralık</span></summary>
     <ul>
+      <li>🏹 Yay: basılı tut, ger ve nişan al, bırakınca at; tam gerilmiş ok daha uzağa, daha isabetli ve daha sert gider</li>
       <li>🗑️ Kendi özel odalarında son giriş tarihi ve silme tuşu; içinde başkasının evi varsa oda ona geçer</li>
       <li>🧟 Zombiler daha az ama sese çok daha duyarlı: koşmak, odun kesmek, metale vurmak duyulur</li>
       <li>🚗 Kasabalarda hurda arabalar: vur, hurda topla (kazma daha çok verir, ses zombileri çeker)</li>
@@ -648,11 +649,12 @@ function attack(){
   if(w.t==='r'){
     if(w.mag){if(!it.mag){if(invCount(w.ammo))reload();else toFist('Mermi bitti 🔸 – yumruğa geçildi');return;}it.mag--;}
     else{if(!invCount(w.ammo)){toFist('Ok bitti 🪶 – yumruğa geçildi');return;}invTake(w.ammo,1);}
-    P.cd=w.cd;const a=P.a+(Math.random()-0.5)*w.spr*2*(P.moving?1.8:1);
-    const mx=P.x+Math.cos(P.a)*20,my=P.y+Math.sin(P.a)*20;const r=raycast(mx,my,a,w.rng);
+    const bk=w.ammo==='arrow'?(P.bowK??1):1;P.bowK=null;
+    P.cd=w.cd;const a=P.a+(Math.random()-0.5)*w.spr*2*(P.moving?1.8:1)*(2.8-1.8*bk);
+    const mx=P.x+Math.cos(P.a)*20,my=P.y+Math.sin(P.a)*20;const r=raycast(mx,my,a,w.rng*(0.55+0.45*bk));
     fx.push({t:'tr',x:mx,y:my,x2:mx+Math.cos(a)*r.t,y2:my+Math.sin(a)*r.t,l:w.ammo==='arrow'?0.25:0.08,m:w.ammo==='arrow'?0.25:0.08,arrow:w.ammo==='arrow'});
     if(w.ammo!=='arrow'){fx.push({t:'flash',x:mx,y:my,l:0.06,m:0.06});snd(it.id==='rifle'?'rifle':'shot');}else snd('bow');
-    if(r.hit){if(zombies.includes(r.hit))dmgZombie(r.hit,w.dmg,a);else if(deer.includes(r.hit))dmgDeer(r.hit,w.dmg,a);else if(r.hit.k==='st')hitStruct(r.hit,w.dmg*0.3);}
+    const dm=Math.round(w.dmg*(0.35+0.65*bk));if(r.hit){if(zombies.includes(r.hit))dmgZombie(r.hit,dm,a);else if(deer.includes(r.hit))dmgDeer(r.hit,dm,a);else if(r.hit.k==='st')hitStruct(r.hit,dm*0.3);}
     noise(P.x,P.y,w.noise);renderHot();
     if(w.mag&&!it.mag){if(invCount(w.ammo))reload();else toFist('Mermi bitti 🔸 – yumruğa geçildi');}
     else if(!w.mag&&!invCount(w.ammo))toFist('Ok bitti 🪶 – yumruğa geçildi');
@@ -708,7 +710,7 @@ function update(dt){netTick(dt);
     let m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m;m=1;}
     if(P.sta<=3&&!P.exh){P.exh=true;feed('😮‍💨 Nefes nefese kaldın');}if(P.exh&&P.sta>35)P.exh=false;
     const sprint=(m>0.92||keys.ShiftLeft)&&!P.exh&&m>0.1;P.spr=sprint;const hIn=houses.find(h=>P.x>h.x&&P.x<h.x+h.w&&P.y>h.y&&P.y<h.y+h.h)||null;const inH=!!hIn;
-    const sp=(sprint?205:130)*(P.hp<25?0.8:1)*(P.exh?0.82:1);
+    const sp=(sprint&&!P.drawing?205:130)*(P.hp<25?0.8:1)*(P.exh?0.82:1)*(P.drawing?0.55:1);
     P.x+=mx*sp*dt;P.y+=my*sp*dt;P.moving=m>0.1;if(sprint&&P.moving&&!P.inH&&(P.stepN=(P.stepN||0)-dt)<=0){P.stepN=0.6;noise(P.x,P.y,110);}if(P.moving)P.walk+=dt*(sprint?14:10)*(P.exh?0.8:1);
     P.sta=clamp(P.sta+(sprint?-11:(gameT-(P.lastAct||-9)<0.9?0:11))*dt,0,100);
     P.touch=null;collide(P,false);
@@ -724,8 +726,16 @@ function update(dt){netTick(dt);
     
     P.cd-=dt;P.swing=Math.max(0,P.swing-dt);if(P.eatT>0)P.eatT-=dt;
     if(P.rl>0){P.rl-=dt;if(P.rl<=0){const it=P.rlItem;if(it&&inv.includes(it)){const w=IT[it.id].w;const n=Math.min(w.mag-it.mag,invCount(w.ammo));invTake(w.ammo,n);it.mag+=n;renderHot();}}}
+    const isBow=curWeapon().ammo==='arrow';
+    if(isBow){// yay: basılı tut → ger ve nişan al, bırak → at
+      const holding=(stickR.on||mouseDown)&&P.alive&&!placing;
+      if(holding){if(!P.drawing){P.drawing=true;P.draw=0;}
+        if(stickR.on){const m=Math.hypot(stickR.dx,stickR.dy);if(m>0.3)P.a=Math.atan2(stickR.dy,stickR.dx);else{const t=autoTarget();if(t)P.a+=angDiff(Math.atan2(t.y-P.y,t.x-P.x),P.a)*Math.min(1,dt*12);}}
+        if(P.cd<=0&&invCount('arrow'))P.draw=Math.min(1,P.draw+dt/0.75);P.aimT=0.4;}
+      else if(P.drawing){P.drawing=false;if(P.draw>=0.25&&P.cd<=0){P.bowK=P.draw;attack();}else if(!invCount('arrow'))attack();else if(P.cd<=0&&gameT-(P.bowTip||-99)>6){P.bowTip=gameT;toast('🏹 Basılı tut ve gerdir, bırakınca ok atılır');}P.draw=0;}}
+    else{P.drawing=false;P.draw=0;
     if(stickR.on){const m=Math.hypot(stickR.dx,stickR.dy);if(m>0.3){P.a=Math.atan2(stickR.dy,stickR.dx);if(m>0.5&&P.rl<=0)attack();}else{const t=autoTarget();if(t)P.a=Math.atan2(t.y-P.y,t.x-P.x);if(P.rl<=0)attack();}}
-    else if(mouseDown&&P.rl<=0)attack();
+    else if(mouseDown&&P.rl<=0)attack();}
     const nearFire=structs.some(s=>!s.dead&&s.t==='fire'&&D2(s.x,s.y,P.x,P.y)<110);
     P.food-=dt*(sprint?0.2:0.13);P.water-=dt*(sprint?0.28:0.18);
     if(isNight()&&!nearFire&&!inH)P.food-=dt*0.05;
@@ -1039,6 +1049,11 @@ function draw(){
     g.restore();
     g.globalAlpha=1;}
   if(hold&&!hold.s.dead){const k=clamp((performance.now()-hold.t0)/800,0,1);g.strokeStyle='rgba(0,0,0,.55)';g.lineWidth=7;g.beginPath();g.arc(hold.s.x,hold.s.y,26,0,7);g.stroke();g.strokeStyle='#ff9a4a';g.lineWidth=4;g.beginPath();g.arc(hold.s.x,hold.s.y,26,-1.57,-1.57+6.283*k);g.stroke();spr('🔧',hold.s.x,hold.s.y,14);}
+  // yay nişan çizgisi
+  if(P.alive&&P.drawing){const w=curWeapon(),k=P.draw||0,L=w.rng*(0.55+0.45*k),sp=w.spr*(2.8-1.8*k)*(P.moving?1.8:1),x0=P.x+Math.cos(P.a)*24,y0=P.y+Math.sin(P.a)*24;
+    g.save();g.globalAlpha=0.25+0.5*k;g.fillStyle=k>=1?'rgba(255,220,120,.16)':'rgba(255,255,255,.08)';g.beginPath();g.moveTo(x0,y0);g.arc(P.x,P.y,L,P.a-sp,P.a+sp);g.closePath();g.fill();
+    g.strokeStyle=k>=1?'#ffd27a':'#fff';g.lineWidth=2;g.setLineDash([10,9]);g.beginPath();g.moveTo(x0,y0);g.lineTo(P.x+Math.cos(P.a)*L,P.y+Math.sin(P.a)*L);g.stroke();g.setLineDash([]);
+    g.beginPath();g.arc(P.x,P.y-30,13,-1.57,-1.57+6.283*k);g.strokeStyle=k>=1?'#ffd27a':'rgba(255,255,255,.8)';g.lineWidth=3;g.stroke();g.restore();}
   // ghost
   if(placing&&P.alive){const it=inv[placing.slot];if(it&&IT[it.id].b==='hut'){const [x,y]=ghostPos(),tl=hutTiles(x,y),okp=D2(x,y,P.x,P.y)<=320&&!hutOnRoad(x,y)&&tl.every(([tt,a,b])=>canPlaceAt(tt,a,b,1));for(const [tt,a,b] of tl){g.fillStyle=okp?(tt==='door'?'rgba(230,200,90,.45)':'rgba(90,230,90,.32)'):'rgba(240,60,60,.38)';g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=1.5;g.fillRect(a-20,b-20,40,40);g.strokeRect(a-20,b-20,40,40);}}
   else if(it){const t=IT[it.id].b,[x,y]=ghostPos(),h=SD[t].sz/2,okp=canPlaceAt(t,x,y);g.fillStyle=okp?'rgba(90,230,90,.35)':'rgba(240,60,60,.4)';g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=2;g.fillRect(x-h,y-h,h*2,h*2);g.strokeRect(x-h,y-h,h*2,h*2);spr(IT[it.id].i,x,y,22);}}
@@ -1071,7 +1086,7 @@ function draw(){
     if(P.rl>0){g.strokeStyle='#9cf';g.lineWidth=4;g.beginPath();g.arc(ax,ay,46,-1.57,-1.57+6.283*(1-P.rl/((wd&&wd.rl)||1)));g.stroke();}
     const kx=ax+(Rr.on?Rr.dx*40:0),ky=ay+(Rr.on?Rr.dy*40:0);g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.arc(kx,ky,28,0,7);g.fill();
     if(it&&wd&&IT[it.id].icon)g.drawImage(IT[it.id].icon,kx-24,ky-24,48,48);else spr(it&&wd?IT[it.id].i:'✊',kx,ky,30);
-    if(gameT<DAY*0.25){g.fillStyle='rgba(255,255,255,.5)';g.font='600 11px system-ui';g.textAlign='center';g.fillText('Yürü',lx,ly+74);g.fillText('Dokun: otomatik vur • Sürükle: nişan',ax-30,ay+70);g.textAlign='left';}
+    if(gameT<DAY*0.25){g.fillStyle='rgba(255,255,255,.5)';g.font='600 11px system-ui';g.textAlign='center';g.fillText('Yürü',lx,ly+74);g.fillText(curWeapon().ammo==='arrow'?'Basılı tut: ger • Bırak: at':'Dokun: otomatik vur • Sürükle: nişan',ax-30,ay+70);g.textAlign='left';}
   }
   eyesFx();
 }
@@ -1112,7 +1127,7 @@ function drawP2(){
     if(w.t==='m'){
       if(id==='spear'){const th=sw>0?Math.sin(sw*Math.PI)*14:0;Rh=[3+th,8];L=[13+th,-1];held={id,x:Rh[0],y:Rh[1],a:-0.2};}
       else{const a=sw>0?(sw<0.3?0.6+1.0*(sw/0.3):1.6-2.5*((sw-0.3)/0.7)):0.6+Math.sin(wk)*0.12*mv;const ha=a*0.8-0.25;Rh=[2+Math.cos(ha)*12,7+Math.sin(ha)*12];L=[Rh[0]-Math.cos(a)*6,Rh[1]-Math.sin(a)*6];held={id,x:Rh[0],y:Rh[1],a};}
-    }else if(id==='bow'){L=[17,-1];Rh=[P.cd>0.3?4:7,1];held={id,x:17,y:-1,a:0,hx:Rh[0],hy:Rh[1]};}
+    }else if(id==='bow'){L=[17,-1];Rh=[P.drawing?7-11*(P.draw||0):(P.cd>0.3?4:7),1];held={id,x:17,y:-1,a:0,hx:Rh[0],hy:Rh[1]};}
     else if(id==='rifle'){Rh=[6-kick,4];L=[18-kick,1];held={id,x:4-kick,y:3,a:0};}
     else{Rh=[13-kick,2];L=[12-kick,-1.5];held={id,x:13-kick,y:1.5,a:0};}
   }else if(sw>0){const k=Math.sin(sw*Math.PI);Rh=[5+k*14,10-k*6];}
