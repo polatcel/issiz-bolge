@@ -181,6 +181,16 @@ button,.hud,#hot,.hs,.sl{-webkit-user-select:none;user-select:none;-webkit-touch
 .rc button.arm{background:#7a5a1a!important;border-color:#ffd27a!important}
 .hs.flash{animation:hsf 1s ease}@keyframes hsf{0%,60%{box-shadow:0 0 0 3px #9fd86a,0 0 18px #9fd86a;transform:scale(1.08)}100%{box-shadow:none;transform:none}}
 .wsH{margin:10px 2px 4px;padding:6px 10px;border-radius:10px;background:#2a2014;border:1px solid #c8935a55;color:#ffd9a0;font-weight:800;font-size:13px}.wsH small{color:#c8a07a;font-weight:600}.wsH b{color:#9fd86a}
+
+.cineOv{background:radial-gradient(ellipse at 50% 60%,rgba(60,32,12,.82),rgba(6,4,2,.95) 75%)!important;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);justify-content:center}
+.deadOv{background:radial-gradient(ellipse at 50% 45%,rgba(90,20,14,.85),rgba(8,2,2,.96) 72%)!important}
+.ovBox{position:relative;z-index:2;display:flex;flex-direction:column;align-items:center;max-width:92vw;animation:mfade .6s ease both}
+.ovT{font-size:38px!important}.deadT{color:#f4c2b0!important;text-shadow:0 0 28px rgba(255,60,30,.55),0 3px 0 #2a0a0a!important;font-size:52px!important}
+.cineOv .big{background:linear-gradient(#3a2a18e6,#1e160ce6);border-color:#c8935a;box-shadow:0 0 18px rgba(255,120,40,.12)}.cineOv .big.ghost{background:#000a;border-color:#ffffff40}
+.deadOv .big{border-color:#e07a5a}
+.ovStats{display:flex;gap:8px;margin:0 0 14px;flex-wrap:wrap;justify-content:center}.ovStats span{padding:5px 10px;border-radius:10px;background:#0007;border:1px solid #c8935a44;color:#f3e6d0;font-size:12.5px;font-weight:700}
+#deadP{line-height:1.5;text-align:center}
+@media (orientation:landscape) and (max-height:600px){.ovT{font-size:28px!important}.deadT{font-size:36px!important}.ovStats{margin-bottom:6px}.cineOv .big.mb{margin:3px 0}}
 </style>
 </head>
 <body>
@@ -302,17 +312,24 @@ button,.hud,#hot,.hs,.sl{-webkit-user-select:none;user-select:none;-webkit-touch
   <h3 id="invTxt" style="justify-content:center;text-align:center"></h3>
   <div class="ia" style="justify-content:center"><button id="invYes">✔ Kabul et</button><button id="invNo">✖ Reddet</button></div>
 </div></div>
-<div id="pauseS" class="screen hidden">
-  <h1>Duraklatıldı</h1>
-  <p id="pauseInfo"></p>
-  <button class="big" id="resB">▶️ Devam</button>
-  <button class="big" id="menuB">🏠 Ana Menü (kaydedildi)</button>
+<div id="pauseS" class="screen hidden cineOv">
+  <div class="cineBar" style="top:0"></div><div class="cineBar" style="bottom:0"></div>
+  <div class="ovBox">
+    <h1 class="ttl ovT">DURAKLATILDI</h1>
+    <p class="tag" id="pauseInfo"></p>
+    <div class="ovStats" id="pauseStats"></div>
+    <button class="big mb" id="resB"><i data-ic="flame"></i><span><b>Devam Et</b><small>Kaldığın yerden sür</small></span></button>
+    <button class="big mb ghost" id="pHowB"><i data-ic="map"></i><span><b>Nasıl Oynanır</b></span></button>
+    <button class="big mb ghost" id="menuB"><i data-ic="camp"></i><span><b>Ana Menü</b><small>Oyun kaydedildi</small></span></button>
+  </div>
 </div>
-<div id="deadS" class="screen hidden" style="background:radial-gradient(circle at 50% 30%,#4a1414,#070303 75%)">
-  <div style="font-size:58px">💀</div>
-  <h1 style="color:#f0b0a0">ÖLDÜN</h1>
-  <p id="deadP"></p>
-  <button class="big" id="respB">🔁 Yeniden Doğ</button>
+<div id="deadS" class="screen hidden cineOv deadOv">
+  <div class="cineBar" style="top:0"></div><div class="cineBar" style="bottom:0"></div>
+  <div class="ovBox">
+    <h1 class="ttl ovT deadT">ÖLDÜN</h1>
+    <p class="tag" id="deadP"></p>
+    <button class="big mb" id="respB"><i data-ic="flame"></i><span><b>Yeniden Doğ</b><small>Ateş hâlâ yanıyor</small></span></button>
+  </div>
 </div>
 
 <script>
@@ -766,7 +783,7 @@ function hurtPlayer(v,src){if(!P.alive)return;P.hp-=v;hurtFx=0.5;snd('hurt');if(
 function die(src){P.alive=false;P.deadAt=performance.now();P.hp=0;stats.deaths++;const items=inv.filter(Boolean);inv=new Array(24).fill(null);const lost=[];for(let k=(Math.random()<0.5?1:2);k>0&&items.length;k--){lost.push(items.splice(Math.random()*items.length|0,1)[0]);}dropShared(P.x,P.y,items,'body');
   const daysSurv=Math.floor(gameT/DAY);
   $('deadP').innerHTML=(src||'Bir zombi seni yakaladı.')+'<br>Eşyaların öldüğün yerde bir çantada 💼'+(lost.length?'<br>Kaybolan: '+lost.map(o=>IT[o.id].i+' '+IT[o.id].n+(o.n>1?' ×'+o.n:'')).join(', '):'')+'<br>'+(spawnBag?(homeH?'🏠 Evinde doğacaksın.':'🛏️ Uyku tulumunda doğacaksın.'):'Rastgele bir yerde doğacaksın.')+`<br><br>Öldürülen zombi: ${stats.kills} • Ölüm: ${stats.deaths}`;
-  setTimeout(()=>{$('deadS').classList.remove('hidden');},2100);save();}
+  setTimeout(()=>{paintIcons($('deadS'));$('deadS').classList.remove('hidden');},2100);save();}
 function respawn(){newPlayer();if(spawnBag){P.x=spawnBag.x;P.y=spawnBag.y+30;}else{const [x,y]=randomSpawn();P.x=x;P.y=y;}
   give('berry',2,1);give('water',1,1);for(const z of zombies)if(D2(z.x,z.y,P.x,P.y)<450)z.dead=true;$('deadS').classList.add('hidden');wakeAt=performance.now();renderHot();save();}
 
@@ -1378,7 +1395,7 @@ function drawHuman(o){const sc=o.sc||1,c=o.col;g.save();g.translate(o.x,o.y);
     const bp=(gameT*(1.2+2*o.fat))%1;g.globalAlpha=(1-bp)*0.3*o.fat;g.fillStyle='#e8eef2';g.beginPath();g.arc(cx+fx*(9+bp*8),hy+2+fy*bp*4,2.2+bp*3.5,0,7);g.fill();g.globalAlpha=1;}
   g.restore();}
 function drawP3(){const it=curItem(),w=it&&IT[it.id].w,f=clamp((45-P.sta)/45,0,1)*(P.exh?1:0.75);
-  g.save();if(P.house){const h=P.house;g.beginPath();g.rect(h.x+12,h.y+12-70,h.w-24,h.h-24+70);for(const d of h.hd){if(d.sd==='n'||d.sd==='s')g.rect(d.rx,d.ry-110,d.rw,d.rh+150);else g.rect(d.rx-40,d.ry-70,d.rw+80,d.rh+70);}g.clip();}
+  g.save();if(P.house){const h=P.house;g.beginPath();g.rect(h.x+12,h.y+12,h.w-24,h.h-24);g.rect(P.x-11,P.y-64,22,66);for(const d of h.hd){if(d.sd==='n'||d.sd==='s')g.rect(d.rx,d.ry-110,d.rw,d.rh+150);else g.rect(d.rx-40,d.ry-70,d.rw+80,d.rh+70);}g.clip();}
   drawHuman({x:P.x,y:P.y,a:P.a,ph:P.walk,mv:P.moving?1:0,run:P.spr,col:{skin:'#d9b38c',top:'#5e6e3e',sleeve:'#4e5c34',pants:'#3c3a2e',boot:'#1c1812',hat:'#3e4a2a',pack:'#5a4a30'},hold:!w&&it&&IT[it.id].use?it.id:(P.eatT>0?P.eatI:null),eat:P.eatT>0?P.eatT/0.55:0,drw:P.drawing?P.draw:0,item:w?it.id:null,ranged:!!(w&&w.t==='r'),kick:!!(w&&w.t==='r'&&P.cd>w.cd-0.07),sw:P.swing>0?1-P.swing/0.2:0,hunch:f,fat:f});
   g.restore();}
 function drawZ3(z){const sc=z.r/13;drawHuman({x:z.x,y:z.y,a:z.a,ph:z.walk,mv:1,sc,col:{skin:z.type==='run'?'#a3ad86':'#8c9a72',top:ZSH[(z.sh||0)%ZSH.length],pants:['#3a3630','#2e3440','#4a3e2e'][(z.sh||0)%3],boot:'#22201a',hair:'#2a2a20',hat:(z.sh||0)%3===0?'#4a4038':null},zombie:1,atk:z.atk,flash:gameT-z.hitT<0.12});
@@ -1890,11 +1907,14 @@ $('soloX').onclick=()=>$('soloM').classList.add('hidden');
 $('soloCont').onclick=()=>{$('soloM').classList.add('hidden');setLast({mode:'off'});if(!load())newGame();};
 $('soloNew').onclick=()=>{const b=$('soloNew');if(!b.dataset.arm){b.dataset.arm=1;b.querySelector('b').textContent='Emin misin? Tekrar bas';return;}$('soloM').classList.add('hidden');soloStart();};
 $('contB').onclick=()=>{const L=getLast();if(L&&L.mode==='on'&&L.id){showOn(true);myName();renderRooms([]);NET.auto=L;netConnect();return;}setLast({mode:'off'});if(!load())newGame();};
-$('pauseB').onclick=()=>{paused=true;save();$('pauseInfo').innerHTML=`Gün ${day} • Öldürülen zombi: ${stats.kills} • Ölüm: ${stats.deaths}`;$('pauseS').classList.remove('hidden');};
+function showPause(){paused=true;save();const cl=calOf(gDay()),w=weatherNow();$('pauseInfo').textContent=`${MEV[cl.s].i} ${cl.d} ${AYLAR[cl.m]} • ${MEV[cl.s].n} • ${WAD[w.k]}`;
+  const cleared=nests.filter(n=>n.k==='t'&&n.inf<=0).length,tn=nests.filter(n=>n.k==='t').length;$('pauseStats').innerHTML=`<span>🗓️ ${day}. gün</span><span>🧟 ${stats.kills} zombi</span><span>💀 ${stats.deaths} ölüm</span><span>🏙️ ${cleared}/${tn} kasaba temiz</span>`;
+  paintIcons($('pauseS'));$('pauseS').classList.remove('hidden');}
+$('pauseB').onclick=showPause;$('pHowB').onclick=()=>$('howB').onclick();
 $('resB').onclick=()=>{paused=false;$('pauseS').classList.add('hidden');};
 $('menuB').onclick=()=>{save();netLeave();running=false;paused=false;$('pauseS').classList.add('hidden');$('hudAll').classList.add('hidden');showOn(false);updCont();$('startS').classList.remove('hidden');};
 $('respB').onclick=respawn;
-document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){save();if(!paused){paused=true;$('pauseInfo').textContent='Gün '+day;$('pauseS').classList.remove('hidden');}}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){save();if(!paused){showPause();}}});
 updCont();paintIcons();
 // iPhone Safari: çift dokunma ve iki parmakla yakınlaştırmayı engelle
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
