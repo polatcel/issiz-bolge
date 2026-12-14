@@ -741,10 +741,10 @@ function update(dt){netTick(dt);
     const isBow=curWeapon().ammo==='arrow';
     if(isBow){// yay: basılı tut → ger ve nişan al, bırak → at
       const holding=(stickR.on||mouseDown)&&P.alive&&!placing;
-      if(holding){if(!P.drawing){P.drawing=true;P.draw=0;}
+      if(holding){if(!P.drawing){P.drawing=true;P.draw=0;P.drawT=0;P.drawA0=P.a;}P.drawT+=dt;
         if(stickR.on){const m=Math.hypot(stickR.dx,stickR.dy);if(m>0.3)P.a=Math.atan2(stickR.dy,stickR.dx);else{const t=autoTarget();if(t)P.a+=angDiff(Math.atan2(t.y-P.y,t.x-P.x),P.a)*Math.min(1,dt*12);}}
         if(P.cd<=0&&invCount('arrow'))P.draw=Math.min(1,P.draw+dt/0.75);P.aimT=0.4;}
-      else if(P.drawing){P.drawing=false;if(P.draw>=0.25&&P.cd<=0){P.bowK=P.draw;attack();}else if(!invCount('arrow'))attack();else if(P.cd<=0&&gameT-(P.bowTip||-99)>6){P.bowTip=gameT;toast('🏹 Basılı tut ve gerdir, bırakınca ok atılır');}P.draw=0;}}
+      else if(P.drawing){P.drawing=false;const moved=stickR.moved;if(P.drawT<0.28&&!moved){if(P.cd<=0){P.a=P.drawA0;P.bowK=0.7;attack();}}else if(P.draw>=0.25&&P.cd<=0){P.bowK=P.draw;attack();}else if(!invCount('arrow'))attack();P.draw=0;}}
     else{P.drawing=false;P.draw=0;
     if(stickR.on){const m=Math.hypot(stickR.dx,stickR.dy);if(m>0.3){P.a=Math.atan2(stickR.dy,stickR.dx);if(m>0.5&&P.rl<=0)attack();}else{const t=autoTarget();if(t)P.a=Math.atan2(t.y-P.y,t.x-P.x);if(P.rl<=0)attack();}}
     else if(mouseDown&&P.rl<=0)attack();}
@@ -1098,7 +1098,7 @@ function draw(){
     if(P.rl>0){g.strokeStyle='#9cf';g.lineWidth=4;g.beginPath();g.arc(ax,ay,46,-1.57,-1.57+6.283*(1-P.rl/((wd&&wd.rl)||1)));g.stroke();}
     const kx=ax+(Rr.on?Rr.dx*40:0),ky=ay+(Rr.on?Rr.dy*40:0);g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.arc(kx,ky,28,0,7);g.fill();
     if(it&&wd&&IT[it.id].icon)g.drawImage(IT[it.id].icon,kx-24,ky-24,48,48);else spr(it&&wd?IT[it.id].i:'✊',kx,ky,30);
-    if(gameT<DAY*0.25){g.fillStyle='rgba(255,255,255,.5)';g.font='600 11px system-ui';g.textAlign='center';g.fillText('Yürü',lx,ly+74);g.fillText(curWeapon().ammo==='arrow'?'Basılı tut: ger • Bırak: at':'Dokun: otomatik vur • Sürükle: nişan',ax-30,ay+70);g.textAlign='left';}
+    if(gameT<DAY*0.25){g.fillStyle='rgba(255,255,255,.5)';g.font='600 11px system-ui';g.textAlign='center';g.fillText('Yürü',lx,ly+74);g.fillText(curWeapon().ammo==='arrow'?'Dokun: at • Basılı tut: nişan al':'Dokun: otomatik vur • Sürükle: nişan',ax-30,ay+70);g.textAlign='left';}
   }
   eyesFx();
 }
