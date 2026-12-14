@@ -1529,7 +1529,7 @@ function drawSprite(o,S){const sc=o.sc||1,fx=Math.cos(o.a),fy=Math.sin(o.a);g.sa
   g.scale(sc,sc/K);const row=Math.abs(fx)>Math.abs(fy)*0.9?(fx>0?2:1):(fy>0?0:3);
   const fr=o.mv?((Math.floor((o.ph||0)/(Math.PI/2))%4)+4)%4:0,H=o.zombie?56:54,s2=H/(S.fh-4),dw=S.fw*s2,dh=S.fh*s2,lx=o.atk?fx*5:0;
   const HA=[[7,-22],[-10,-25],[10,-25],[-7,-29]][row];let held=null,act=-1;const A=!o.zombie&&SPRS.act;
-  const AP=(c)=>{const q=ACT_HAND[row][c];return [(q[0]-A.fw/2)*s2,(q[1]-A.fh)*s2+2];};
+  const FL=c=>(row===0||row===3)&&c!==2&&c!==3,AP=(c)=>{const q=ACT_HAND[row][c];return [(q[0]-A.fw/2)*s2*(FL(c)?-1:1),(q[1]-A.fh)*s2+2];};
   if(!o.zombie){const sh=Math.max(0,o.sw||0),ab=Math.atan2(fy*0.5,fx),sx=row===1?-1:1;
     if(o.item&&!o.ranged){const base=[Math.atan2(-0.35,0.8),Math.atan2(-0.55,-1),Math.atan2(-0.55,1),Math.atan2(-0.9,0.45)][row];
       if(sh>0&&A){if(o.item==='spear'){act=sh<0.3||sh>0.8?0:1;const fa=row===0?Math.atan2(1,0.2):row===3?Math.atan2(-1,0.2):Math.atan2(act?-0.05:-0.25,sx);const [x,y]=AP(act);held={id:o.item,x,y,a:fa,m:sx<0,bk:1};}
@@ -1540,7 +1540,7 @@ function drawSprite(o,S){const sc=o.sc||1,fx=Math.cos(o.a),fy=Math.sin(o.a);g.sa
     else if(o.hold){const e=o.eat||0;if(e>0&&A){const u=IT[o.hold]&&IT[o.hold].use||{};act=(u.water&&!u.food)?5:4;const [x,y]=AP(act);held={food:o.hold,x,y,z:11};}else held={food:o.hold,x:HA[0],y:HA[1]+4};}}
   const dh2=()=>{if(!held)return;if(held.food){const z=held.z||15,ic=IT[held.food]&&IT[held.food].icon;if(ic)g.drawImage(ic,held.x-z/2,held.y-z/2,z,z);}else drawItem(held);};
   const bk=row===3||(held&&held.bk);if(bk)dh2();if(o.flash)g.globalAlpha=0.5;
-  if(act>=0){const aw=A.fw*s2,ah=A.fh*s2;g.drawImage(A.im,act*A.fw,row*A.fh,A.fw,A.fh,-aw/2,-ah+2,aw,ah);}
+  if(act>=0){const aw=A.fw*s2,ah=A.fh*s2;if(FL(act)){g.save();g.scale(-1,1);}g.drawImage(A.im,act*A.fw,row*A.fh,A.fw,A.fh,-aw/2,-ah+2,aw,ah);if(FL(act))g.restore();}
   else g.drawImage(S.im,fr*S.fw,row*S.fh,S.fw,S.fh,-dw/2+lx,-dh+2,dw,dh);
   g.globalAlpha=1;if(!bk)dh2();g.restore();}
 function drawHuman(o){{const S2=SPRS[o.zombie?'zed':'man'];if(S2){drawSprite(o,S2);return;}}const sc=o.sc||1,c=o.col;g.save();g.translate(o.x,o.y);
