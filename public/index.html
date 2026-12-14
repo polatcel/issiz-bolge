@@ -624,7 +624,7 @@ function invTake(id,n){for(let i=inv.length-1;i>=0&&n>0;i--){const s=inv[i];if(s
 function invAdd(it){
   const def=IT[it.id];let n=it.n;
   if(def.st>1)for(const s of inv){if(s&&s.id===it.id&&s.n<def.st){const t=Math.min(n,def.st-s.n);s.n+=t;n-=t;if(!n)break;}}
-  const rsv=k=>k<6&&(ghost[k]||lastHot[k]);while(n>0){let i=[0,1,2,3,4,5].findIndex(k=>!inv[k]&&(ghost[k]===it.id||lastHot[k]===it.id));if(i<0)i=inv.findIndex((v,k)=>!v&&!rsv(k));if(i<0)i=inv.indexOf(null);if(i<0)break;const t=Math.min(n,def.st);const o={id:it.id,n:t};if(it.mag!=null)o.mag=it.mag;else if(def.w&&def.w.mag)o.mag=0;if(def.cap){o.q=it.q!=null?it.q:0;if(it.dq)o.dq=1;}inv[i]=o;n-=t;}
+  const rsv=k=>k<6&&ghost[k];while(n>0){let i=[0,1,2,3,4,5].findIndex(k=>!inv[k]&&ghost[k]===it.id);if(i<0)i=inv.findIndex((v,k)=>!v&&!rsv(k));if(i<0)i=inv.indexOf(null);if(i<0)break;const t=Math.min(n,def.st);const o={id:it.id,n:t};if(it.mag!=null)o.mag=it.mag;else if(def.w&&def.w.mag)o.mag=0;if(def.cap){o.q=it.q!=null?it.q:0;if(it.dq)o.dq=1;}inv[i]=o;n-=t;}
   return n;
 }
 function give(id,n,silent){const left=invAdd({id,n});const got=n-left;if(got&&!silent)feed('+'+got+' '+IT[id].i+' '+IT[id].n);if(left){dropShared(P.x,P.y,[{id,n:left}]);toast('Çanta dolu – yere bırakıldı');}}
@@ -956,7 +956,7 @@ function confirmPlace(){if(!placing)return;const it=inv[placing.slot];if(!it||it
   if(!canPlaceAt(t,x,y)){toast('❌ Buraya koyulamaz');return;}
   if(t==='bag'){const old=structs.find(s=>!s.dead&&s.t==='bag');if(old){breakStructSilent(old);toast('Eski uyku tulumu kaldırıldı');}
     const hh=houses.find(h=>x>h.x&&x<h.x+h.w&&y>h.y&&y<h.y+h.h);if(hh){if(homeH!==hh){homeH=hh;setTimeout(()=>bigToast('🏠 Burası artık senin evin'),300);}}else homeH=null;}
-  addStruct(t,x,y);if(t!=='bag')send({t:'build',s:{t,x,y}});if(t==='walls')stats.walls=(stats.walls||0)+1;it.n--;if(it.n<=0){inv[placing.slot]=null;placing=null;}snd('craft');if(placing)placing.wx=null;updPlaceUI();renderHot();save();}
+  addStruct(t,x,y);if(t!=='bag')send({t:'build',s:{t,x,y}});if(t==='walls')stats.walls=(stats.walls||0)+1;it.n--;if(it.n<=0){if(placing.slot<6)ghost[placing.slot]=it.id;inv[placing.slot]=null;placing=null;}snd('craft');if(placing)placing.wx=null;updPlaceUI();renderHot();save();}
 function updPlaceUI(){$('placeBar').classList.toggle('hidden',!placing);}
 
 // ---------- drawing ----------
@@ -1611,10 +1611,10 @@ let toastT=0;function toast(m){const t=$('toast');t.innerHTML=deEmoji(escH(m));t
 let ghost=[null,null,null,null,null,null],lastHot=[];
 function resetGhost(){ghost=[null,null,null,null,null,null];lastHot=[];}
 function renderHot(){
-  for(let i=0;i<6;i++){const cur=inv[i]?inv[i].id:null;if(cur)ghost[i]=null;else if(lastHot[i])ghost[i]=lastHot[i];lastHot[i]=cur;}
+  for(let i=0;i<6;i++){if(inv[i]&&ghost[i]&&inv[i].id!==ghost[i])ghost[i]=null;if(inv[i]&&inv[i].id===ghost[i])ghost[i]=null;}
   const h=$('hot');let s='';
   for(let i=0;i<6;i++){const it=inv[i];const d=it&&IT[it.id];let sub='';if(it){if(d.w&&d.w.mag!=null)sub=it.mag+'/'+d.w.mag;else if(d.cap)sub=(it.q||0)+'/'+d.cap;else if(it.n>1)sub=it.n;}
-    const gh=!it&&ghost[i]&&IT[ghost[i]];
+    const gh=false;
     s+=`<button class="hs${i===hotSel&&!(P&&P.fist)?' on':''}" data-i="${i}"><b>${i+1}</b>${it?ico(it.id):gh?'<span class="gh">'+ico(ghost[i])+'</span>':''}<small>${sub}</small></button>`;}
   h.innerHTML=s+'<button class="hs bagb" data-bag="1"><i class="ic" style="width:30px;height:30px;color:#ff9a7a">'+icSvg('bag')+'</i></button>';updHudGun();
 }
@@ -1633,7 +1633,7 @@ function useLbl(id){const u=IT[id]&&IT[id].use;if(!u)return null;if(u.plant)retu
 function plantItem(i){const it=inv[i];const t=IT[it.id].use.plant==='t'?'plantt':'plantb';const x=Math.round(P.x+Math.cos(P.a)*34),y=Math.round(P.y+Math.sin(P.a)*34);
   const bad=waters.some(w=>D2(x,y,w.x,w.y)<w.r+10)||houses.some(h=>x>h.x-8&&x<h.x+h.w+8&&y>h.y-8&&y<h.y+h.h+8)||blockedAt(x,y,12)||onRoad(x,y,4)||structs.some(o=>!o.dead&&D2(o.x,o.y,x,y)<30)||bushes.some(b=>!b.gone&&D2(b.x,b.y,x,y)<26)||trees.some(o=>!o.gone&&!o.dead&&Math.abs(o.x-x)<34&&Math.abs(o.y-y)<34);
   if(bad){toast('🌱 Buraya ekilemez – boş bir toprak bul');return;}const pt=Math.round(cycT());addStruct(t,x,y,undefined,undefined,0,{pt});send({t:'build',s:{t,x,y,pt}});
-  it.n--;if(it.n<=0)inv[i]=null;snd('pick');feed(t==='plantt'?'🌱 Fidan dikildi – yaklaşık 4,5 saatte ağaç olur':'🌰 Çekirdek ekildi – yaklaşık 1,5 saatte yemiş verir');stats.plant=(stats.plant||0)+1;renderHot();updAct();save();}
+  it.n--;if(it.n<=0){inv[i]=null;if(i<6)ghost[i]=it.id;}snd('pick');feed(t==='plantt'?'🌱 Fidan dikildi – yaklaşık 4,5 saatte ağaç olur':'🌰 Çekirdek ekildi – yaklaşık 1,5 saatte yemiş verir');stats.plant=(stats.plant||0)+1;renderHot();updAct();save();}
 let plantT=0;function plantTick(){for(const s of structs){if(s.dead||(s.t!=='plantb'&&s.t!=='plantt')||s.grown)continue;if(plantK(s)<1)continue;s.grown=true;
   if(s.t==='plantb'){const b={x:s.x,y:s.y,b:2,resp:gameT+60,st:s};bushes.push(b);s.obj=b;}else{const o=circ({k:'tree',x:s.x,y:s.y,amt:60,cr:30+Math.random()*14,hue:Math.random(),resp:0,st:s},13);o.ti=-1;trees.push(o);gAdd(o);s.obj=o;}}}
 function heldUse(){const it=curItem();return it&&IT[it.id].use?it:null;}
@@ -1648,7 +1648,7 @@ function useItem(i){const it=inv[i];if(!it)return;const u=IT[it.id].use;if(!u)re
   if(IT[it.id].cap){if(!(it.q>0)){toast('🧴 Matara boş – göl ya da nehir kenarında doldur');return;}if(P.water>=99){toast('Susamadın');return;}P.water=Math.min(100,P.water+u.water);it.q--;if(it.dq){hurtPlayer(8,'Kirli su içtin.');toast('🤢 Matarandaki su kirli');}if(!it.q)it.dq=false;feed('🧴 Matarandan içtin ('+it.q+'/'+IT[it.id].cap+')');P.eatT=0.55;P.eatI=it.id;snd('craft');renderHot();updAct();if(!$('invM').classList.contains('hidden'))renderInv();return;}if(u.home){if(claimHome()){it.n--;if(it.n<=0)inv[i]=null;renderHot();}if(!$('invM').classList.contains('hidden'))closeInv();return;}
   if(u.food&&P.food>=99&&!u.hp&&!u.water){toast('Tokluk – şimdi yiyemezsin');return;}
   if(u.food)P.food=clamp(P.food+u.food,0,100);if(u.water)P.water=clamp(P.water+u.water,0,100);if(u.hp)P.hp=clamp(P.hp+u.hp,1,100);
-  if(it.id==='berry'&&Math.random()<0.35){give('seedb',1);}const lb=useLbl(it.id);feed(IT[it.id].i+' '+IT[it.id].n+(lb==='Ye'?' yendi':lb==='İç'?' içildi':' kullanıldı'));P.eatT=0.55;P.eatI=it.id;it.n--;if(it.n<=0)inv[i]=null;snd('craft');renderHot();updAct();if(!$('invM').classList.contains('hidden'))renderInv();}
+  if(it.id==='berry'&&Math.random()<0.35){give('seedb',1);}const lb=useLbl(it.id);feed(IT[it.id].i+' '+IT[it.id].n+(lb==='Ye'?' yendi':lb==='İç'?' içildi':' kullanıldı'));P.eatT=0.55;P.eatI=it.id;it.n--;if(it.n<=0){inv[i]=null;if(i<6)ghost[i]=it.id;}snd('craft');renderHot();updAct();if(!$('invM').classList.contains('hidden'))renderInv();}
 function updHud(){
   $('bHp').style.width=P.hp+'%';$('bFood').style.width=P.food+'%';$('bWater').style.width=P.water+'%';$('bSta').style.width=P.sta+'%';
   const h=hour(),hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10,cl=calOf(gDay()),wn=weatherNow();{const key=wn.k+isNight()+cl.d+cl.s+hh+mm+(curTown?curTown.name:'');if(key!==updHud.ck){updHud.ck=key;$('clock').innerHTML=`<i class="ic ei">${icSvg(isNight()&&wn.k==='sun'?'moon':WICN[wn.k])}</i> ${cl.d} ${AYLAR[cl.m].slice(0,3)} <i class="ic ei">${icSvg(MEVI[cl.s])}</i> • ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}${curTown?' • '+escH(curTown.name):''}`;}}
