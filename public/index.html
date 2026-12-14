@@ -1531,10 +1531,10 @@ function drawSprite(o,S){const sc=o.sc||1,fx=Math.cos(o.a),fy=Math.sin(o.a);g.sa
   const HA=[[7,-22],[-10,-25],[10,-25],[-7,-29]][row];let held=null,act=-1;const A=!o.zombie&&SPRS.act;
   const FL=c=>(row===0||row===3)&&c!==2&&c!==3,AP=(c)=>{const q=ACT_HAND[row][c];return [(q[0]-A.fw/2)*s2*(FL(c)?-1:1),(q[1]-A.fh)*s2+2];};
   if(!o.zombie){const sh=Math.max(0,o.sw||0),ab=Math.atan2(fy*0.5,fx),sx=row===1?-1:1;
-    if(o.item&&!o.ranged){const base=[o.item==='spear'?Math.atan2(-1,0.3):Math.atan2(-0.8,1),Math.atan2(-0.55,-1),Math.atan2(-0.55,1),Math.atan2(-0.9,0.45)][row];
+    if(o.item&&!o.ranged){const base=[o.item==='spear'?Math.atan2(1,0.5):Math.atan2(-0.8,1),Math.atan2(-0.55,-1),Math.atan2(-0.55,1),Math.atan2(-0.9,0.45)][row];
       if(sh>0&&A){if(o.item==='spear'){act=sh<0.3||sh>0.8?0:1;const fa=row===0?Math.atan2(1,0.2):row===3?Math.atan2(-1,0.2):Math.atan2(act?-0.05:-0.25,sx);const [x,y]=AP(act);held={id:o.item,x,y,a:fa,m:sx<0,bk:1};}
         else{act=sh<0.3?2:3;const ia=act===2?(row===0?Math.atan2(-1,0.2):row===3?Math.atan2(1,0.15):Math.atan2(-0.35,-sx)):(row===0?Math.atan2(1,0.2):row===3?Math.atan2(-1,0.15):Math.atan2(0.55,sx));const [x,y]=AP(act);held={id:o.item,x,y,a:ia,m:sx<0,bk:1};}}
-      else held={id:o.item,x:HA[0],y:HA[1],a:base,m:row===1,bk:1};}
+      else{const sd=row===0&&o.item==='spear',k=sd?11:0;held={id:o.item,x:HA[0]+Math.cos(base)*k,y:HA[1]+Math.sin(base)*k,a:base,m:row===1,bk:!sd};}}
     else if(!o.item&&!o.hold&&sh>0&&A){act=sh<0.3||sh>0.8?0:1;}
     else if(o.item){const k=o.kick?3:0;held={id:o.item,x:HA[0]-Math.cos(ab)*k,y:HA[1],a:ab};if(o.item==='bow'){const pl=8.5+10*(o.drw||0);held.hx=held.x-Math.cos(ab)*pl;held.hy=held.y-Math.sin(ab)*pl;}}
     else if(o.hold){const e=o.eat||0;if(e>0&&A){const u=IT[o.hold]&&IT[o.hold].use||{};act=(u.water&&!u.food)?5:4;const [x,y]=AP(act);held={food:o.hold,x,y,z:11};}else held={food:o.hold,x:HA[0],y:HA[1]+4};}}
