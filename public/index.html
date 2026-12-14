@@ -249,6 +249,7 @@ button,.hud,#hot,.hs,.sl{-webkit-user-select:none;user-select:none;-webkit-touch
     <ul>
       <li>🕒 Bir gün artık 3 saat: 2,5 saat gündüz, yarım saat gece. Takvim, mevsimler ve hava (güneş, bulut, yağmur, kışın kar). Saate dokun: ayrıntılar</li>
       <li>🧟 Kasabalar istila altında: temizle! Her gün 60 zombi (20 gündüz, 40 gece) harita dışından gelip üslerine saldırır</li>
+      <li>🔁 Akın zombileri yönetici çıkınca diğer oyuncuya geçer; sunucu boşken temizlenen bölgelere yavaşça geri yerleşirler</li>
       <li>🌱 Yemişten çekirdek, ağaçtan fidan düşer: ek, kendiliğinden büyüsün</li>
       <li>🛠️ Atölye: tabanca, tüfek, mermi (barut gerekir), demir çit. Hurda artık arabalardan ve hurdalıklardan</li>
       <li>🌊 Zombi gölde boğulursa su kirlenir; 3,5 gün temiz kalınca arınır. Ölünce 1-2 eşya kaybolur</li>
@@ -563,8 +564,8 @@ function drawCar(c){if(c.junk){drawJunk(c);return;}const ca=Math.cos(c.a),sa=Mat
   if(c.shake>0){c.shake-=0.016;}}
 // ---------- zombi yuvaları: istila altındaki kasabalar + vahşi bölgeler ----------
 let nests=[],waveI=null,nestT=0;
-function initNests(){nests=[];towns.forEach((t,i)=>nests.push({k:'t',i,x:t.x,y:t.y,r:t.r,inf:t.mil?24:t.big?30:18,t}));
-  const r=mulberry((seed^0x5EED2)>>>0);for(let gx=0;gx<5;gx++)for(let gy=0;gy<5;gy++){const x=1000+gx*2000+(r()-0.5)*800,y=1000+gy*2000+(r()-0.5)*800;if(towns.some(t=>D2(t.x,t.y,x,y)<t.r+900))continue;nests.push({k:'w',i:nests.length,x,y,r:700,inf:3+(r()*3|0)});}}
+function initNests(){nests=[];towns.forEach((t,i)=>{const v=t.mil?24:t.big?30:18;nests.push({k:'t',i,x:t.x,y:t.y,r:t.r,inf:v,mx:v,t});});
+  const r=mulberry((seed^0x5EED2)>>>0);for(let gx=0;gx<5;gx++)for(let gy=0;gy<5;gy++){const x=1000+gx*2000+(r()-0.5)*800,y=1000+gy*2000+(r()-0.5)*800;if(towns.some(t=>D2(t.x,t.y,x,y)<t.r+900))continue;const v=3+(r()*3|0);nests.push({k:'w',i:nests.length,x,y,r:700,inf:v,mx:v});}}
 const allP=()=>{const a=[];if(P&&P.alive)a.push(P);if(NET.on)for(const q of NET.players.values())if(q.alive)a.push(q);return a;};
 function mkZ(x,y,type,ex){const d=ZD[type],hm=d.hp*(1+Math.min(20,day-1)*0.04);const z={id:++ZID,x,y,type,hp:hm,mhp:hm,r:d.r,a:Math.random()*6.28,st:'wander',tx:x,ty:y,wt:0,cd:0,px:x,py:y,blk:0,hitT:-9,walk:Math.random()*9,sh:Math.random()*7|0,dumb:Math.random()<0.22};Object.assign(z,ex||{});zombies.push(z);return z;}
 function nestTick(){const ps=allP();for(const n of nests){if(n.inf<=0)continue;const near=ps.some(q=>D2(q.x,q.y,n.x,n.y)<n.r+900),far=!ps.some(q=>D2(q.x,q.y,n.x,n.y)<n.r+1700);
@@ -573,12 +574,13 @@ function nestTick(){const ps=allP();for(const n of nests){if(n.inf<=0)continue;c
   for(let k=0,sp=0;k<14&&sp<3;k++){let x,y;if(n.k==="t"){const hs=houses.filter(h=>D2(h.x+h.w/2,h.y+h.h/2,n.x,n.y)<n.r);const h=hs.length?hs[Math.random()*hs.length|0]:null;if(h){x=h.x+h.w/2+(Math.random()-0.5)*(h.w+160);y=h.y+h.h/2+(Math.random()-0.5)*(h.h+160);}else{x=n.x+(Math.random()-0.5)*n.r;y=n.y+(Math.random()-0.5)*n.r;}}
     else{const a=Math.random()*6.283,d=Math.random()*n.r;x=n.x+Math.cos(a)*d;y=n.y+Math.sin(a)*d;}
     if(x<40||y<40||x>W-40||y>H-40||blockedAt(x,y,16)||ps.some(q=>D2(q.x,q.y,x,y)<480))continue;mkZ(x,y,Math.random()<0.28?'run':'z',{nest:n});break;}}}
-function nestKill(z){const n=z.nest;if(!n||n.inf<=0)return;n.inf--;if(NET.on)send({t:'ninf',i:nests.indexOf(n),n:n.inf});if(n.inf<=0&&n.k==='t'){bigToast('🏙️ '+n.t.name+' zombilerden temizlendi!');feed('🏙️ '+n.t.name+' temizlendi');}}
+function deficitNest(z){let b=null,bd=1e12;for(const n of nests){if(n.inf>=n.mx)continue;const d=D2(n.x,n.y,z.x,z.y);if(d<bd){bd=d;b=n;}}return b;}
+function nestKill(z){const n=z.nest;if(!n||n.inf<=0)return;n.inf--;if(NET.on)send({t:'ninf',i:nests.indexOf(n),n:n.inf,mx:n.mx});if(n.inf<=0&&n.k==='t'){bigToast('🏙️ '+n.t.name+' zombilerden temizlendi!');feed('🏙️ '+n.t.name+' temizlendi');}}
 // günde 60 zombi harita dışından gelir: 20'si gündüz, 40'ı gece
 function waveIdx(t){const d=Math.floor(t/DAY),f=t%DAY,dl=DAY*DAYF;return f<dl?d*60+Math.floor(f/(dl/20)):d*60+20+Math.floor((f-dl)/((DAY-dl)/40));}
 const BARR=new Set(['wallw','walls','wallm','door']);
 function pickGoal(){const bs=structs.filter(s=>!s.dead&&(BARR.has(s.t)||s.t==='fire'||s.t==='box'||s.t==='bag'));const hs=[];if(NET.on&&NET.homes)for(const i of NET.homes.keys())if(houses[i])hs.push(houses[i]);else if(homeH)hs.push(homeH);
-  if(!NET.on&&homeH)hs.push(homeH);const c=[...bs.map(s=>({x:s.x,y:s.y})),...hs.map(h=>({x:h.x+h.w/2,y:h.y+h.h/2}))];if(c.length&&Math.random()<0.85)return c[Math.random()*c.length|0];const ps=allP();if(ps.length){const q=ps[Math.random()*ps.length|0];return {x:q.x,y:q.y};}return {x:W/2,y:H/2};}
+  if(!NET.on&&homeH)hs.push(homeH);const c=[...bs.map(s=>({x:s.x,y:s.y})),...hs.map(h=>({x:h.x+h.w/2,y:h.y+h.h/2}))];if(c.length&&Math.random()<0.85)return c[Math.random()*c.length|0];const ps=allP();if(ps.length){const q=ps[Math.random()*ps.length|0];return {x:q.x,y:q.y};}const dn=deficitNest({x:W/2,y:H/2});if(dn)return {x:dn.x,y:dn.y,nest:nests.indexOf(dn)};return {x:W/2,y:H/2};}
 function spawnWave(){if(zombies.filter(z=>z.wave).length>=70)return;const g0=pickGoal(),side=Math.random()*4|0,al=(v)=>clamp(v+(Math.random()-0.5)*3000,60,W-60);let x,y;
   if(side===0){x=al(g0.x);y=25;}else if(side===1){x=W-25;y=al(g0.y);}else if(side===2){x=al(g0.x);y=H-25;}else{x=25;y=al(g0.y);}
   for(let k=0;k<6&&(blockedAt(x,y,16)||waters.some(w=>D2(x,y,w.x,w.y)<w.r+30));k++){if(side%2===0)x=al(g0.x);else y=al(g0.y);}
@@ -634,14 +636,14 @@ function start(){
   for(let i=0;i<12;i++)spawnDeer();
   camX=P.x;camY=P.y;running=true;paused=false;wakeAt=performance.now();renderHot();save();
 }
-function save(){if(!P||!running)return;try{localStorage.setItem(SAVEKEY,JSON.stringify({seed,gameT,day,P:{x:P.x,y:P.y,hp:P.hp,food:P.food,water:P.water},inv,hotSel,stats,spawnBag,qs,qb,qh:qHut,home:homeH?houses.indexOf(homeH):-1,cs:containers.filter(c=>c.mod&&c.f&&c.house).map(c=>[stashKey(c),cleanItems(c.items)]),ninf:nests.map(n=>n.inf),lakes:waters.map(w=>w.dirtyT||0),cut:[trees.filter(t=>t.gone).map(t=>t.ti),bushes.filter(b=>b.gone).map(b=>b.bi),cars.filter(c=>c.amt<=0).map(c=>c.ci)],stash:homeH?homeH.furn.map((f,i)=>f.c&&f.c.items.length?[i,f.c.items]:null).filter(Boolean):[],hd:hdoors.map((d,i)=>(!d.open||d.broken||d.hp<d.mhp)?[i,d.open?1:0,Math.round(d.hp),d.broken?1:0]:null).filter(Boolean),
+function save(){if(!P||!running)return;try{localStorage.setItem(SAVEKEY,JSON.stringify({seed,gameT,day,P:{x:P.x,y:P.y,hp:P.hp,food:P.food,water:P.water},inv,hotSel,stats,spawnBag,qs,qb,qh:qHut,home:homeH?houses.indexOf(homeH):-1,cs:containers.filter(c=>c.mod&&c.f&&c.house).map(c=>[stashKey(c),cleanItems(c.items)]),ninf:nests.map(n=>n.inf),svT:Date.now(),lakes:waters.map(w=>w.dirtyT||0),cut:[trees.filter(t=>t.gone).map(t=>t.ti),bushes.filter(b=>b.gone).map(b=>b.bi),cars.filter(c=>c.amt<=0).map(c=>c.ci)],stash:homeH?homeH.furn.map((f,i)=>f.c&&f.c.items.length?[i,f.c.items]:null).filter(Boolean):[],hd:hdoors.map((d,i)=>(!d.open||d.broken||d.hp<d.mhp)?[i,d.open?1:0,Math.round(d.hp),d.broken?1:0]:null).filter(Boolean),
   structs:structs.filter(s=>!s.dead).map(s=>({t:s.t,x:s.x,y:s.y,hp:s.hp,items:s.items||null,op:s.open?1:0,pt:s.pt||0}))}));}catch(_){}}
 function load(){SAVEKEY='issiz_v2';let d;try{d=JSON.parse(localStorage.getItem('issiz_v2'));}catch(_){return false;}if(!d)return false;
   seed=d.seed;gen(seed);structs=[];zombies=[];deer=[];fx=[];gameT=d.gameT;day=d.day;stats=d.stats||{kills:0,deaths:0,best:0};spawnBag=d.spawnBag;qs=d.qs??99;qb=d.qb||0;qHut=!!d.qh;homeH=d.home>=0?houses[d.home]||null:null;
   newPlayer();Object.assign(P,d.P);inv=d.inv;while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;
   for(const s of d.structs)if(SD[s.t])addStruct(s.t,s.x,s.y,s.hp,s.items,s.op,{pt:s.pt});
   if(d.hd)for(const [i,o,hp,b] of d.hd){const dr=hdoors[i];if(dr){dr.open=!!o;dr.hp=hp;dr.broken=!!b;}}
-  if(d.ninf)d.ninf.forEach((v,i)=>{if(nests[i])nests[i].inf=v;});if(d.lakes)d.lakes.forEach((v,i)=>{if(waters[i]&&v)waters[i].dirtyT=v;});
+  if(d.ninf)d.ninf.forEach((v,i)=>{if(nests[i])nests[i].inf=v;});{const k=Math.floor((Date.now()-(d.svT||Date.now()))/1800e3);for(let j=0;j<k;j++){const dn=nests.filter(n=>n.inf<n.mx);if(!dn.length)break;dn[Math.random()*dn.length|0].inf++;}}if(d.lakes)d.lakes.forEach((v,i)=>{if(waters[i]&&v)waters[i].dirtyT=v;});
   if(d.cut){for(const i of d.cut[0]||[])applyCut('t',i);for(const i of d.cut[1]||[])applyCut('b',i);for(const i of d.cut[2]||[])applyCut('c',i);}
   for(const [k,items] of d.cs||[]){const [hi,fi]=String(k).split(':').map(Number);const h=houses[hi],f=h&&h.furn[fi];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(items));f.c.searched=true;f.c.mod=true;}}
   if(homeH){for(const f of homeH.furn)if(f.c)f.c.searched=true;for(const [i,it] of d.stash||[]){const f=homeH.furn[i];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(it));}}}
@@ -831,9 +833,10 @@ function update(dt){netTick(dt);
     if(z.st==='chase'){tx=T.x;ty=T.y;const ph=T===P?P.house:null;if(ph&&ph.hd.length&&!(z.x>ph.x&&z.x<ph.x+ph.w&&z.y>ph.y&&z.y<ph.y+ph.h)){const dr=ph.hd[0],o=DOFF[dr.sd],qx=dr.x+o[0]*50,qy=dr.y+o[1]*50;if(D2(z.x,z.y,dr.x,dr.y)>70&&D2(z.x,z.y,qx,qy)>40){tx=qx;ty=qy;}else{tx=dr.x;ty=dr.y;}}spd=d.run*nf;}
     else if(z.st==='alert'){tx=z.tx;ty=z.ty;spd=d.run*0.7*nf;if(D2(z.x,z.y,tx,ty)<30)z.st=z.wave?'march':'wander';}
     else if(z.wave&&z.goal){// üsse yürü: önce hedefe, varınca en yakın engeli yık
-      if(z.st!=='raid'&&D2(z.x,z.y,z.goal.x,z.goal.y)<110){z.st='raid';}
+      if(z.goal.nest!=null){const n=nests[z.goal.nest];if(n&&D2(z.x,z.y,n.x,n.y)<n.r*0.7){z.dead=true;if(n.inf<n.mx){n.inf++;if(NET.on)send({t:'ninf',i:z.goal.nest,n:n.inf,mx:n.mx});}continue;}}
+      else if(z.st!=='raid'&&D2(z.x,z.y,z.goal.x,z.goal.y)<110){z.st='raid';}
       if(z.st==='raid'){let bs=null,bd=260;for(const s2 of structs){if(s2.dead||!SD[s2.t].solid)continue;const dd=D2(z.x,z.y,s2.x,s2.y);if(dd<bd){bd=dd;bs=s2;}}
-        if(bs){tx=bs.x;ty=bs.y;}else{const ps=allP();let q=null,qd=2600;for(const p2 of ps){const dd=D2(z.x,z.y,p2.x,p2.y);if(dd<qd){qd=dd;q=p2;}}if(q){z.goal={x:q.x,y:q.y};z.st='march';}else{z.wave=0;z.st='wander';}tx=z.x;ty=z.y;}}
+        if(bs){tx=bs.x;ty=bs.y;}else{const ps=allP();let q=null,qd=2600;for(const p2 of ps){const dd=D2(z.x,z.y,p2.x,p2.y);if(dd<qd){qd=dd;q=p2;}}if(q){z.goal={x:q.x,y:q.y};z.st='march';}else{const dn=deficitNest(z);if(dn){z.goal={x:dn.x,y:dn.y,nest:nests.indexOf(dn)};z.st='march';}else{z.wave=0;z.st='wander';}}tx=z.x;ty=z.y;}}
       else{tx=z.goal.x;ty=z.goal.y;}spd=d.spd*0.9*nf;}
     else{z.wt-=dt;if(z.wt<=0){z.wt=2+Math.random()*5;let nx=z.x+(Math.random()-0.5)*260,ny=z.y+(Math.random()-0.5)*260;const n=z.nest;if(n&&D2(nx,ny,n.x,n.y)>n.r+200){nx=n.x+(Math.random()-0.5)*n.r;ny=n.y+(Math.random()-0.5)*n.r;}z.tx=nx;z.ty=ny;}tx=z.tx;ty=z.ty;spd=d.spd*0.6*nf;if(D2(z.x,z.y,tx,ty)<10)spd=0;}
     if(z.st==='chase'&&dp<z.r+21&&!blockedLine(z.x,z.y,T.x,T.y)){spd=0;if(z.cd<=0){z.cd=1.05/nf;z.atk=0.25;if(T===P)hurtPlayer(d.dmg,'Bir zombi seni parçaladı.');else send({t:'zhit',to:T.id,dmg:d.dmg});}}
@@ -1675,7 +1678,7 @@ function myName(){NET.name=($('onName').value||'').trim().slice(0,14)||'Oyuncu';
 function netJoin(o){myName();if(!NET.ws||NET.ws.readyState!==1){onStat('Önce sunucuya bağlanmalısın…');netConnect();return;}sendRaw({t:'hello',name:NET.name,uid:UID});sendRaw(Object.assign({t:'join'},o));onStat('Odaya giriliyor…');}
 function remoteFrom(p){const q={id:p.id,name:p.name||'Oyuncu',x:0,y:0,tx:0,ty:0,a:0,w:0,mv:0,run:0,it:null,hp:100,alive:1,swT:0,lastSw:0,has:false};if(p.st){applySt(q,p.st,true);q.has=true;}return q;}
 function applySt(q,s,snap){q.tx=s.x;q.ty=s.y;if(snap){q.x=s.x;q.y=s.y;}q.a=s.a;q.w=s.w;q.mv=s.mv;q.run=s.run;q.it=s.it;q.hp=s.hp;q.alive=s.alive;if(s.sw&&!q.lastSw)q.swT=0.2;q.lastSw=s.sw;}
-function applyRoomState(m){for(const [i,n] of m.ninf||[]){if(nests[i])nests[i].inf=n;}for(const [i,t] of m.lakes||[]){if(waters[i])waters[i].dirtyT=t;}for(const c of m.cut||[])applyCut(c[0],+c.slice(1));NET.homes=new Map((m.homes||[]).map(([i,uid,name])=>[i,{uid,name}]));
+function applyRoomState(m){if(m.wz&&m.wz.length)setTimeout(()=>onNet&&onNet({t:'wz',list:m.wz}),50);for(const [i,n] of m.ninf||[]){if(nests[i])nests[i].inf=n;}for(const [i,t] of m.lakes||[]){if(waters[i])waters[i].dirtyT=t;}for(const c of m.cut||[])applyCut(c[0],+c.slice(1));NET.homes=new Map((m.homes||[]).map(([i,uid,name])=>[i,{uid,name}]));
   for(const [i,op,br] of m.hdoors||[]){const d=hdoors[i];if(d){d.open=!!op;d.broken=!!br;if(!br&&d.hp<=0)d.hp=d.mhp;}}
   for(const [k,items] of m.stash||[]){const [hi,fi]=String(k).split(':').map(Number);const h=houses[hi],f=h&&h.furn[fi];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(items));f.c.searched=true;f.c.srv=true;}}
   for(const [i,v] of NET.homes)if(v.uid===UID){homeH=houses[i]||homeH;}}
@@ -1700,6 +1703,8 @@ function onNet(m){switch(m.t){
     ZID=0;$('privM').classList.add('hidden');setLast({mode:'on',id:m.room.id,seed:m.seed,name:m.room.name,code:m.room.code||null});startOnline(m);setTimeout(()=>bigToast((m.room.priv?'🔒 '+m.room.name+' • Kod: '+m.room.code:'🌐 '+m.room.name)+' • '+(NET.players.size+1)+'/10'),400);updTeamUI();break;}
   case 'pj':NET.players.set(m.id,remoteFrom(m));feed('👤 '+m.name+' odaya katıldı');updTeamUI();break;
   case 'pl':NET.players.delete(m.id);feed('👋 '+m.name+' ayrıldı');updTeamUI();break;
+  case 'wz':{if(!isHost())break;for(const a of m.list||[]){const [id,x,y,type,hp,mhp,gx,gy,gn,raid,dumb]=a;if(!ZD[type])continue;let z=zombies.find(o=>o.id===id);const goal={x:gx,y:gy};if(gn>=0)goal.nest=gn;
+    if(z){Object.assign(z,{wave:1,goal,st:raid?'raid':'march',dumb:!!dumb,nx:null});}else{z=mkZ(x,y,type,{wave:1,goal,st:raid?'raid':'march',dumb:!!dumb});z.id=id;z.hp=hp;z.mhp=mhp;}ZID=Math.max(ZID,id);}break;}
   case 'host':NET.host=m.id;if(m.id===NET.id){for(const z of zombies){z.st=z.ch?'chase':'wander';z.wt=0;z.cd=0;z.px=z.x;z.py=z.y;z.blk=0;z.tx=z.x;z.ty=z.y;z.nx=null;ZID=Math.max(ZID,z.id||0);}feed('🧠 Zombileri artık senin cihazın yönetiyor');}break;
   case 'ps':for(const id in m.p){if(id===NET.id)continue;const q=NET.players.get(id);if(!q)continue;applySt(q,m.p[id],!q.has);q.has=true;}break;
   case 'z':if(!isHost())netZ(m.z);break;
@@ -1736,6 +1741,7 @@ function netTick(dt){if(!NET.on)return;
   if(!isHost()){const k2=Math.min(1,dt*10);for(const z of zombies){if(z.nx==null)continue;z.x+=(z.nx-z.x)*k2;z.y+=(z.ny-z.y)*k2;}}
   NET.calls=NET.calls.filter(c=>c.t>gameT);
   if((NET.sT+=dt)>0.1){NET.sT=0;const it=curItem(),w=it&&IT[it.id].w;send({t:'st',s:{x:Math.round(P.x),y:Math.round(P.y),a:+P.a.toFixed(2),w:+P.walk.toFixed(1),mv:P.moving?1:0,run:P.spr?1:0,it:it&&(w||IT[it.id].use)?it.id:null,sw:P.swing>0?1:0,hp:Math.round(P.hp),alive:P.alive?1:0}});}
+  if(isHost()&&(NET.wzT=(NET.wzT||0)+dt)>3){NET.wzT=0;send({t:'wz',list:zombies.filter(z=>!z.dead&&z.wave).slice(0,80).map(z=>[z.id,Math.round(z.x),Math.round(z.y),z.type,Math.round(z.hp),Math.round(z.mhp),Math.round(z.goal?z.goal.x:z.x),Math.round(z.goal?z.goal.y:z.y),z.goal&&z.goal.nest!=null?z.goal.nest:-1,z.st==='raid'?1:0,z.dumb?1:0])});}
   if(isHost()&&(NET.zT+=dt)>0.12){NET.zT=0;const rp=[...NET.players.values()];send({t:'z',z:zombies.filter(z=>!z.dead&&rp.some(q=>Math.abs(q.x-z.x)<1500&&Math.abs(q.y-z.y)<1500)).map(z=>[z.id,Math.round(z.x),Math.round(z.y),+(+z.a).toFixed(2),z.type,Math.round(z.hp),Math.round(z.mhp),+(+z.walk).toFixed(1),z.atk>0?1:0,z.sh,z.st==='chase'?1:0])});}}
 const RCOL=['#5a6a8a','#8a5a4a','#6a5a8a','#4a7a7a','#8a7a4a','#7a4a6a'];
 function drawRemote(q){const tm=isMate(q.id),ci=[...q.id].reduce((s,c)=>s+c.charCodeAt(0),0)%RCOL.length,w=q.it&&IT[q.it]&&IT[q.it].w;

@@ -75,7 +75,7 @@ function newCode() { for (;;) { let k = ''; for (let i = 0; i < 4; i++) k += COD
 function newRoom(name, seed, id, priv) {
   if (priv && !id) id = 'p' + newCode();
   if (!id) { let n = 2; while (rooms.has('r' + n)) n++; id = 'r' + n; }
-  const r = { id, priv: !!priv || id[0] === 'p', code: id[0] === 'p' ? id.slice(1) : null, last: Date.now(), name: name || ('Sunucu ' + id.slice(1)), seed: seed != null ? (seed | 0) : ((Math.random() * 1e9) | 0), players: new Map(), host: null, structs: new Map(), drops: new Map(), homes: new Map(), hdoors: new Map(), stash: new Map(), cut: new Set(), ninf: new Map(), lakes: new Map(), teams: new Map(), empty: Date.now() };
+  const r = { id, priv: !!priv || id[0] === 'p', code: id[0] === 'p' ? id.slice(1) : null, last: Date.now(), name: name || ('Sunucu ' + id.slice(1)), seed: seed != null ? (seed | 0) : ((Math.random() * 1e9) | 0), players: new Map(), host: null, structs: new Map(), drops: new Map(), homes: new Map(), hdoors: new Map(), stash: new Map(), cut: new Set(), ninf: new Map(), lakes: new Map(), wz: [], settleT: Date.now(), teams: new Map(), empty: Date.now() };
   rooms.set(id, r); dirty = true; return r;
 }
 // ---------- kalıcı kayıt (Upstash Redis varsa orada, yoksa dosyada) ----------
@@ -90,7 +90,7 @@ async function loadStore() {
 }
 async function saveStore() {
   if (!dirty) return; dirty = false;
-  const data = { v: 2, rooms: [...rooms.values()].map(r => ({ id: r.id, name: r.name, seed: r.seed, priv: r.priv, last: r.last, owner: r.owner || null, visits: [...(r.visits || new Map())], structs: [...r.structs.values()], drops: [...r.drops.values()], homes: homesList(r), hdoors: [...r.hdoors.values()], stash: [...r.stash], cut: [...r.cut], ninf: [...r.ninf], lakes: [...r.lakes] })) };
+  const data = { v: 2, rooms: [...rooms.values()].map(r => ({ id: r.id, name: r.name, seed: r.seed, priv: r.priv, last: r.last, owner: r.owner || null, visits: [...(r.visits || new Map())], structs: [...r.structs.values()], drops: [...r.drops.values()], homes: homesList(r), hdoors: [...r.hdoors.values()], stash: [...r.stash], cut: [...r.cut], ninf: [...r.ninf], lakes: [...r.lakes], wz: r.wz || [], settleT: r.settleT || Date.now() })) };
   const body = JSON.stringify(data);
   try {
     if (UP_URL && UP_TOK) { await fetch(UP_URL.replace(/\/$/, '') + '/set/issiz_rooms', { method: 'POST', headers: { Authorization: 'Bearer ' + UP_TOK }, body }); }
@@ -170,7 +170,9 @@ function handle(c, m) {
     }
     case 'st': if (r && m.s && typeof m.s === 'object') c.st = sanSt(m.s); break;
     case 'z': if (r && r.host === c.id && Array.isArray(m.z)) bc(r, { t: 'z', z: m.z.slice(0, 120) }, c, true); break;
-    case 'ninf': if (r) { const i = Math.floor(num(m.i)), n = Math.floor(num(m.n)); if (i < 0 || i > 200 || n < 0 || n > 100) return; r.ninf.set(i, n); dirty = true; bc(r, { t: 'ninf', i, n }, c); } break;
+    case 'ninf': if (r) { const i = Math.floor(num(m.i)), n = Math.floor(num(m.n)), mx = Math.max(n, Math.min(100, Math.floor(num(m.mx)) || n)); if (i < 0 || i > 200 || n < 0 || n > 100) return; r.ninf.set(i, [n, mx]); dirty = true; bc(r, { t: 'ninf', i, n }, c); } break;
+    // akın zombileri: yönetici her birkaç saniyede listeyi bildirir; yönetici değişince yenisine devredilir
+    case 'wz': if (r && r.host === c.id && Array.isArray(m.list)) { r.wz = m.list.slice(0, 80).filter(a => Array.isArray(a) && a.length <= 12).map(a => a.map(v => typeof v === 'number' ? v : String(v).slice(0, 8))); } break;
     case 'lake': if (r) { const i = Math.floor(num(m.i)), t2 = Math.floor(num(m.t2)); if (i < 0 || i > 2000) return; r.lakes.set(i, t2); dirty = true; bc(r, { t: 'lake', i, t2 }, c); } break;
     case 'nz': if (r) { const h = r.players.get(r.host); if (h && h !== c && (!c.nzT || Date.now() - c.nzT > 150)) { c.nzT = Date.now(); h.json({ t: 'nz', x: num(m.x), y: num(m.y), r: Math.min(1000, num(m.r)) }); } } break;
     case 'hitz': if (r) { const h = r.players.get(r.host); if (h && h !== c) h.json({ t: 'hitz', id: num(m.id), dmg: Math.min(200, num(m.dmg)), a: num(m.a), from: c.id }); } break;
@@ -234,11 +236,12 @@ function cleanItems(a) { return (Array.isArray(a) ? a : []).slice(0, 30).map(it 
   const o = { id: String(it && it.id || '').replace(/[^a-z]/g, '').slice(0, 10), n: Math.max(0, Math.min(9999, Math.floor(num(it && it.n)))) };
   if (it && it.mag != null) o.mag = Math.max(0, Math.min(99, Math.floor(num(it.mag)))); if (it && it.q != null) o.q = Math.max(0, Math.min(9, Math.floor(num(it.q)))); return o; }).filter(o => o.id && o.n > 0); }
 function joinRoom(c, room) {
+  settleCatch(room);
   c.room = room; room.last = Date.now(); dirty = true; if (!room.visits) room.visits = new Map(); if (c.uid) room.visits.set(c.uid, Date.now());
   for (const v of room.homes.values()) if (v.uid === c.uid && c.name) v.name = c.name; room.players.set(c.id, c);
   if (!room.host || !room.players.has(room.host)) room.host = c.id;
   c.json({ t: 'joined', room: { id: room.id, name: room.name, priv: room.priv, code: room.code }, seed: room.seed, host: room.host, now: Date.now(),
-    players: [...room.players.values()].filter(p => p !== c).map(p => ({ id: p.id, name: p.name, st: p.st })), structs: [...room.structs.values()], drops: [...room.drops.values()], homes: homesList(room), hdoors: [...room.hdoors.values()], stash: [...room.stash], cut: [...room.cut], ninf: [...room.ninf], lakes: [...room.lakes] });
+    players: [...room.players.values()].filter(p => p !== c).map(p => ({ id: p.id, name: p.name, st: p.st })), structs: [...room.structs.values()], drops: [...room.drops.values()], homes: homesList(room), hdoors: [...room.hdoors.values()], stash: [...room.stash], cut: [...room.cut], ninf: [...room.ninf].map(([i, v]) => [i, Array.isArray(v) ? v[0] : v]), wz: room.host === c.id ? room.wz : [], lakes: [...room.lakes] });
   bc(room, { t: 'pj', id: c.id, name: c.name }, c);
 }
 function sendTeam(r, tm) {
@@ -256,7 +259,8 @@ function leaveRoom(c) {
   const r = c.room; if (!r) return;
   leaveTeam(c); r.players.delete(c.id); c.room = null;
   bc(r, { t: 'pl', id: c.id, name: c.name });
-  if (r.host === c.id) { r.host = r.players.size ? [...r.players.keys()][0] : null; if (r.host) bc(r, { t: 'host', id: r.host }); }
+  if (r.host === c.id) { r.host = r.players.size ? [...r.players.keys()][0] : null; if (r.host) { bc(r, { t: 'host', id: r.host }); const h = r.players.get(r.host); if (h && r.wz.length) h.json({ t: 'wz', list: r.wz }); } }
+  if (!r.players.size) { settleWz(r); r.settleT = Date.now(); dirty = true; }
   r.last = Date.now();
   if (!r.players.size) r.empty = Date.now();
 }
@@ -272,6 +276,13 @@ function sweep() { const now = Date.now(); for (const r of [...rooms.values()]) 
   const del = r.priv ? (now - r.last > (r.homes.size ? 60 : 7) * DAYMS) : (!r.homes.size && now - r.empty > 30 * 60e3);
   if (del) { rooms.delete(r.id); dirty = true; } } }
 setInterval(sweep, 60e3);
+// sunucu boşken: yoldaki akın zombileri temizlenmiş bölgelere geri yerleşir; ayrıca her 30 dakikada bir zombi (günlük akının onda biri) gelip boş kalan bölgeye yerleşir
+const SETTLE_MS = 1800e3;
+function deficit(r) { return [...r.ninf].filter(([i, v]) => Array.isArray(v) && v[0] < v[1]); }
+function settleOne(r) { const d = deficit(r); if (!d.length) return false; const [i, v] = d[(Math.random() * d.length) | 0]; v[0]++; r.ninf.set(i, v); dirty = true; return true; }
+function settleWz(r) { for (const z of r.wz || []) if (!settleOne(r)) break; r.wz = []; }
+function settleCatch(r) { if (r.players.size) { r.settleT = Date.now(); return; } const k = Math.floor((Date.now() - (r.settleT || Date.now())) / SETTLE_MS); if (k <= 0) return; settleWz(r); for (let i = 0; i < k; i++) if (!settleOne(r)) break; r.settleT += k * SETTLE_MS; dirty = true; }
+setInterval(() => { for (const r of rooms.values()) settleCatch(r); }, 60e3);
 // bağlantıyı canlı tut
 setInterval(() => { for (const c of clients.values()) c.send(null, 9); }, 25e3);
 setInterval(saveStore, 10e3);
@@ -292,6 +303,8 @@ process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
     for (const k of x.cut || []) r.cut.add(k);
     for (const [i, n] of x.ninf || []) r.ninf.set(i, n);
     for (const [i, t] of x.lakes || []) r.lakes.set(i, t);
+    r.wz = Array.isArray(x.wz) ? x.wz.slice(0, 80) : []; r.settleT = x.settleT || Date.now();
+    for (const [i, v] of r.ninf) if (!Array.isArray(v)) r.ninf.set(i, [v, v]);
     if (r.priv && !r.owner) { const f = r.homes.values().next().value; r.owner = f ? f.uid : null; }
     const n = r.priv ? 0 : parseInt(String(r.id).slice(1)); if (n >= nextRoom) nextRoom = n + 1;
     for (const g of r.drops.values()) { const k = parseInt(String(g.id).slice(1)); if (k >= nextId) nextId = k + 1; }
