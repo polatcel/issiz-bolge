@@ -164,6 +164,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 .howNav button.go{width:auto;padding:0 16px;font-size:16px}
 .howDots{display:flex;gap:7px}.howDots i{width:8px;height:8px;border-radius:5px;background:#ffffff30;transition:.25s}.howDots i.on{width:22px;background:#ffb35a;box-shadow:0 0 6px #ff9a3a}
 @media (orientation:landscape) and (max-height:600px){.howSheet{max-width:640px;width:min(640px,94vw)}.howSl{display:grid;grid-template-columns:52% 1fr;gap:14px;align-items:center}.howSl h4{margin-top:0}}
+
+*{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+#c,html,body{touch-action:none}
+button,.hud,#hot,.hs,.sl{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 </style>
 </head>
 <body>
@@ -1724,6 +1728,10 @@ $('menuB').onclick=()=>{save();netLeave();running=false;paused=false;$('pauseS')
 $('respB').onclick=respawn;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){save();if(!paused){paused=true;$('pauseInfo').textContent='Gün '+day;$('pauseS').classList.remove('hidden');}}});
 updCont();paintIcons();
+// iPhone Safari: çift dokunma ve iki parmakla yakınlaştırmayı engelle
+['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
+document.addEventListener('dblclick',e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault();},{passive:false});
+document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 window.__g={get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr},get waters(){return waters},get cars(){return cars},get ghost(){return ghost},renderHot,useItem,craftAt:(o)=>{const r=RC.find(x=>x.o===o);return r},invTake};
 requestAnimationFrame(frame);
 })();
