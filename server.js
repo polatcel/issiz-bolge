@@ -14,7 +14,7 @@ const srv = http.createServer((req, res) => {
     });
     return;
   }
-  if (u === '/rooms') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(roomList())); return; }
+  if (u === '/rooms') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(roomList().filter(r => !r.priv))); return; }
   res.writeHead(404); res.end('bulunamadı');
 });
 
@@ -70,9 +70,12 @@ let nextId = 1, nextRoom = 1;
 const rooms = new Map(), clients = new Map();
 const ALLOWED = new Set(['fire', 'wallw', 'walls', 'door', 'box']);
 const clean = (s, n) => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
-function newRoom(name, seed, id) {
-  id = id || ('r' + (nextRoom++));
-  const r = { id, name: name || ('Sunucu ' + id.slice(1)), seed: seed != null ? (seed | 0) : ((Math.random() * 1e9) | 0), players: new Map(), host: null, structs: new Map(), drops: new Map(), homes: new Map(), hdoors: new Map(), stash: new Map(), cut: new Set(), teams: new Map(), empty: Date.now() };
+const CODE_CH = 'ABCDEFGHJKLMNPRSTUVYZ';
+function newCode() { for (;;) { let k = ''; for (let i = 0; i < 4; i++) k += CODE_CH[(Math.random() * CODE_CH.length) | 0]; if (!rooms.has('p' + k)) return k; } }
+function newRoom(name, seed, id, priv) {
+  if (priv && !id) id = 'p' + newCode();
+  if (!id) { let n = 2; while (rooms.has('r' + n)) n++; id = 'r' + n; }
+  const r = { id, priv: !!priv || id[0] === 'p', code: id[0] === 'p' ? id.slice(1) : null, last: Date.now(), name: name || ('Sunucu ' + id.slice(1)), seed: seed != null ? (seed | 0) : ((Math.random() * 1e9) | 0), players: new Map(), host: null, structs: new Map(), drops: new Map(), homes: new Map(), hdoors: new Map(), stash: new Map(), cut: new Set(), teams: new Map(), empty: Date.now() };
   rooms.set(id, r); dirty = true; return r;
 }
 // ---------- kalıcı kayıt (Upstash Redis varsa orada, yoksa dosyada) ----------
@@ -87,14 +90,29 @@ async function loadStore() {
 }
 async function saveStore() {
   if (!dirty) return; dirty = false;
-  const data = { v: 1, rooms: [...rooms.values()].map(r => ({ id: r.id, name: r.name, seed: r.seed, structs: [...r.structs.values()], drops: [...r.drops.values()], homes: homesList(r), hdoors: [...r.hdoors.values()], stash: [...r.stash], cut: [...r.cut] })) };
+  const data = { v: 2, rooms: [...rooms.values()].map(r => ({ id: r.id, name: r.name, seed: r.seed, priv: r.priv, last: r.last, structs: [...r.structs.values()], drops: [...r.drops.values()], homes: homesList(r), hdoors: [...r.hdoors.values()], stash: [...r.stash], cut: [...r.cut] })) };
   const body = JSON.stringify(data);
   try {
     if (UP_URL && UP_TOK) { await fetch(UP_URL.replace(/\/$/, '') + '/set/issiz_rooms', { method: 'POST', headers: { Authorization: 'Bearer ' + UP_TOK }, body }); }
     else { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, body); }
   } catch (e) { dirty = true; console.log('kayıt yazılamadı:', e.message); }
 }
-function roomList() { return [...rooms.values()].map(r => ({ id: r.id, name: r.name, n: r.players.size, max: MAX })); }
+const isOff = r => !r.priv;
+function hasHome(r, uid) { if (!uid) return false; for (const v of r.homes.values()) if (v.uid === uid) return true; return false; }
+// resmi sunucuların hepsi doluysa yenisini aç
+function ensureSpace() { const off = [...rooms.values()].filter(isOff); if (!off.some(r => r.players.size < MAX)) return newRoom(); return null; }
+function roomList(uid) {
+  ensureSpace();
+  const off = [...rooms.values()].filter(isOff).sort((a, b) => (parseInt(a.id.slice(1)) || 0) - (parseInt(b.id.slice(1)) || 0));
+  const firstFree = off.find(r => r.players.size < MAX);
+  const out = [];
+  for (const r of rooms.values()) {
+    const home = hasHome(r, uid);
+    const show = r.priv ? home : (r.id === 'r1' || r.players.size > 0 || home || r === firstFree);
+    if (show) out.push({ id: r.id, name: r.name, n: r.players.size, max: MAX, home, priv: r.priv, code: r.priv && home ? r.code : null });
+  }
+  return out.sort((a, b) => (b.home - a.home) || (a.priv - b.priv) || (parseInt(a.id.slice(1)) || 0) - (parseInt(b.id.slice(1)) || 0));
+}
 
 
 function bc(r, o, except, lossy) {
@@ -121,17 +139,23 @@ function handle(c, m) {
   const r = c.room;
   switch (m.t) {
     case 'hello': c.name = clean(m.name, 14) || 'Oyuncu'; if (m.uid) c.uid = String(m.uid).replace(/[^a-z0-9]/gi, '').slice(0, 32); break;
-    case 'list': c.json({ t: 'rooms', rooms: roomList() }); break;
+    case 'list': c.json({ t: 'rooms', rooms: roomList(c.uid) }); break;
     case 'join': {
       if (r) leaveRoom(c);
       let room = null;
-      if (m.create) { if (rooms.size >= 40) { c.json({ t: 'err', msg: 'Sunucu dolu, yeni oda açılamıyor' }); return; } room = newRoom(clean(m.create, 22)); }
+      if (m.priv) { if ([...rooms.values()].filter(x => x.priv).length >= 300) { c.json({ t: 'err', msg: 'Şu an yeni özel oda açılamıyor' }); return; } room = newRoom(clean(m.priv, 22) || 'Özel oda', null, null, true); }
+      else if (m.code != null) {
+        const k = String(m.code).toUpperCase().replace(/[^A-Z]/g, '').slice(0, 4);
+        room = rooms.get('p' + k);
+        if (!room) { c.json({ t: 'err', msg: 'Bu kodla bir oda yok: ' + (k || '?') }); return; }
+        if (room.players.size >= MAX) { c.json({ t: 'err', msg: 'Oda dolu (10/10)' }); return; }
+      }
       else if (m.id) {
         room = rooms.get(m.id);
-        if (!room && m.seed != null) room = [...rooms.values()].find(x => x.seed === (m.seed | 0)) || newRoom(clean(m.rname, 22) || null, m.seed);
+        if (!room && m.seed != null) room = [...rooms.values()].find(x => x.seed === (m.seed | 0)) || newRoom(clean(m.rname, 22) || null, m.seed, /^p[A-Z]{4}$/.test(String(m.id)) ? String(m.id) : null);
         if (!room) { c.json({ t: 'err', msg: 'Oda bulunamadı' }); return; }
         if (room.players.size >= MAX) { c.json({ t: 'err', msg: 'Oda dolu (10/10)' }); return; }
-      } else room = [...rooms.values()].filter(x => x.players.size < MAX).sort((a, b) => b.players.size - a.players.size)[0] || newRoom();
+      } else room = [...rooms.values()].filter(x => isOff(x) && x.players.size < MAX).sort((a, b) => b.players.size - a.players.size)[0] || newRoom();
       joinRoom(c, room); break;
     }
     case 'st': if (r && m.s && typeof m.s === 'object') c.st = sanSt(m.s); break;
@@ -186,10 +210,10 @@ function cleanItems(a) { return (Array.isArray(a) ? a : []).slice(0, 30).map(it 
   const o = { id: String(it && it.id || '').replace(/[^a-z]/g, '').slice(0, 10), n: Math.max(0, Math.min(9999, Math.floor(num(it && it.n)))) };
   if (it && it.mag != null) o.mag = Math.max(0, Math.min(99, Math.floor(num(it.mag)))); return o; }).filter(o => o.id && o.n > 0); }
 function joinRoom(c, room) {
-  c.room = room;
+  c.room = room; room.last = Date.now(); dirty = true;
   for (const v of room.homes.values()) if (v.uid === c.uid && c.name) v.name = c.name; room.players.set(c.id, c);
   if (!room.host || !room.players.has(room.host)) room.host = c.id;
-  c.json({ t: 'joined', room: { id: room.id, name: room.name }, seed: room.seed, host: room.host, now: Date.now(),
+  c.json({ t: 'joined', room: { id: room.id, name: room.name, priv: room.priv, code: room.code }, seed: room.seed, host: room.host, now: Date.now(),
     players: [...room.players.values()].filter(p => p !== c).map(p => ({ id: p.id, name: p.name, st: p.st })), structs: [...room.structs.values()], drops: [...room.drops.values()], homes: homesList(room), hdoors: [...room.hdoors.values()], stash: [...room.stash], cut: [...room.cut] });
   bc(room, { t: 'pj', id: c.id, name: c.name }, c);
 }
@@ -209,6 +233,7 @@ function leaveRoom(c) {
   leaveTeam(c); r.players.delete(c.id); c.room = null;
   bc(r, { t: 'pl', id: c.id, name: c.name });
   if (r.host === c.id) { r.host = r.players.size ? [...r.players.keys()][0] : null; if (r.host) bc(r, { t: 'host', id: r.host }); }
+  r.last = Date.now();
   if (!r.players.size) r.empty = Date.now();
 }
 // oyuncu konumlarını saniyede 10 kez yay
@@ -217,8 +242,12 @@ setInterval(() => {
 }, 100);
 // yerdeki eşyalar 60 dakika sonra kaybolur
 setInterval(() => { const now = Date.now(); for (const r of rooms.values()) for (const [id, g] of r.drops) if (now - g.t > 60 * 60e3) r.drops.delete(id); }, 60e3);
-// 30 dakika boş kalan odaları sil (Sunucu 1 kalır)
-setInterval(() => { const now = Date.now(); for (const r of [...rooms.values()]) if (!r.players.size && r.id !== 'r1' && !r.structs.size && !r.homes.size && now - r.empty > 30 * 60e3) { rooms.delete(r.id); dirty = true; } }, 60e3);
+// temizlik: resmi ek sunucu boş + evsizse 30 dk sonra kapanır; özel oda evsizse 7 gün, evliyse 60 gün girilmezse kapanır
+const DAYMS = 864e5;
+function sweep() { const now = Date.now(); for (const r of [...rooms.values()]) { if (r.players.size || r.id === 'r1') continue;
+  const del = r.priv ? (now - r.last > (r.homes.size ? 60 : 7) * DAYMS) : (!r.homes.size && now - r.empty > 30 * 60e3);
+  if (del) { rooms.delete(r.id); dirty = true; } } }
+setInterval(sweep, 60e3);
 // bağlantıyı canlı tut
 setInterval(() => { for (const c of clients.values()) c.send(null, 9); }, 25e3);
 setInterval(saveStore, 10e3);
@@ -227,19 +256,22 @@ process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
 (async () => {
   const d = await loadStore();
   if (d && Array.isArray(d.rooms)) for (const x of d.rooms) {
-    const r = newRoom(x.name, x.seed, x.id);
+    // eski sürümde oyuncuların açtığı odalar: evi olan özel odaya dönüşür, evsiz olanlar kapanır
+    let id = x.id, priv = !!x.priv;
+    if (d.v !== 2 && id !== 'r1' && !/^Sunucu \d+$/.test(x.name || '')) { if (!(x.homes || []).length) continue; priv = true; id = 'p' + newCode(); }
+    const r = newRoom(x.name, x.seed, id, priv); if (x.last) r.last = x.last;
     for (const s of x.structs || []) r.structs.set(s.t + ':' + s.x + ':' + s.y, s);
     for (const g of x.drops || []) r.drops.set(g.id, g);
     for (const [i, uid, name] of x.homes || []) r.homes.set(i, { uid, name });
     for (const d of x.hdoors || []) r.hdoors.set(d[0], d);
     for (const [k, v] of x.stash || []) r.stash.set(k, v);
     for (const k of x.cut || []) r.cut.add(k);
-    const n = parseInt(String(x.id).slice(1)); if (n >= nextRoom) nextRoom = n + 1;
+    const n = r.priv ? 0 : parseInt(String(r.id).slice(1)); if (n >= nextRoom) nextRoom = n + 1;
     for (const g of r.drops.values()) { const k = parseInt(String(g.id).slice(1)); if (k >= nextId) nextId = k + 1; }
   }
   if (!rooms.has('r1')) newRoom('Sunucu 1', 20261213, 'r1');
   if (nextRoom < 2) nextRoom = 2;
-  dirty = false;
+  dirty = d && d.v !== 2; sweep();
   console.log('Odalar yüklendi:', rooms.size, UP_URL ? '(Upstash)' : '(dosya)');
   srv.listen(PORT, () => console.log('Issız Bölge sunucusu çalışıyor, port ' + PORT));
 })();

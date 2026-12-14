@@ -81,7 +81,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 .notes summary{cursor:pointer;font-weight:800;font-size:13px;list-style:none}.notes summary span{opacity:.6;font-weight:600;font-size:11px;margin-left:4px}
 .notes ul{margin:6px 0 2px;padding-left:16px}.notes li{margin:2px 0}
 .howtxt{font-size:14px;line-height:1.5;text-align:left}.howtxt h4{margin:12px 0 2px;font-size:15px}.howtxt p{margin:0;opacity:.9}
-#howM{z-index:25}
+#howM,#soloM,#privM{z-index:25}
 .ii{width:82%;height:82%;object-fit:contain;pointer-events:none}
 @keyframes mfade{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 @media (orientation:landscape) and (max-height:600px){.menuBox{align-items:flex-start;margin-left:6vw;margin-top:calc(6vh + 8px)}.ttl{font-size:36px!important}.tag{margin-bottom:6px!important}.cine .big{padding:9px;margin:4px 0;font-size:15px}.notes{left:auto;right:12px}}
@@ -107,14 +107,43 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 #chatLog div{background:#000a;border-radius:8px;padding:3px 8px;text-shadow:0 1px 2px #000;animation:cfade 14s forwards}
 #chatLog b{color:#ffd54a}#chatLog .tm b{color:#8f8}
 @keyframes cfade{0%,85%{opacity:1}100%{opacity:0}}
-#onName{width:240px;height:46px;border-radius:12px;border:2px solid #9fb86a;background:#0009;color:#fff;font-size:16px;padding:0 12px;margin:6px 0;user-select:text;-webkit-user-select:text}
+#onName{width:100%;height:46px;border-radius:12px;border:2px solid #9fb86a;background:#0009;color:#fff;font-size:16px;padding:0 12px;margin:6px 0;user-select:text;-webkit-user-select:text}
 .onstat{font-size:13px;opacity:.85;min-height:18px;max-width:320px;margin:2px 0 6px}
 .onlist{width:min(320px,90vw);max-height:30vh;overflow:auto;display:flex;flex-direction:column;gap:6px;margin:4px 0 6px}
-.room{display:flex;justify-content:space-between;align-items:center;height:46px;padding:0 14px;border-radius:10px;border:1.5px solid #ffffff40;background:#1a221ae8;color:#fff;font-size:15px;font-weight:700}
+.room{display:flex;gap:10px;align-items:center;min-height:50px;padding:6px 12px;border-radius:12px;border:1.5px solid #c8935a55;background:linear-gradient(#2a1e12dd,#140e08dd);color:#f3e6d0;font-size:15px;font-weight:700;text-align:left}
+.room .rn{flex:1;display:flex;flex-direction:column;line-height:1.15}.room .rn small{font-weight:600;font-size:11px;color:#d9b27a;opacity:.85}
+.room .ic{width:26px;height:26px;flex:0 0 26px}.room.home{border-color:#e8a55a;box-shadow:0 0 14px rgba(255,140,50,.18) inset}
+.pips{display:flex;gap:2px;align-items:flex-end;height:16px}.pips i{width:4px;height:9px;border-radius:2px;background:#ffffff22}.pips i.on{background:#ffb35a;height:14px;box-shadow:0 0 5px #ff9a3a}
+.pc{font-size:11px;color:#d9b27a;text-align:right;margin-top:2px}
 .room:disabled{opacity:.5}
 #netBan{left:50%;top:calc(env(safe-area-inset-top) + 46px);transform:translateX(-50%);background:#7a1a14ee;border:1.5px solid #ff8a7a;border-radius:12px;padding:7px 14px;font-size:13px;font-weight:800;z-index:9;pointer-events:none;white-space:nowrap;animation:nb 1.4s ease-in-out infinite}
 @keyframes nb{50%{opacity:.7}}
 #callBox{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 150px);background:#3a2a0cdd;border:1px solid #ffd54a;border-radius:10px;padding:5px 9px;font-size:12px;font-weight:800;pointer-events:none}
+
+.ic{display:inline-block;width:24px;height:24px;flex:0 0 24px;color:#ffc27a;filter:drop-shadow(0 0 4px rgba(255,140,40,.45))}
+.ic svg{width:100%;height:100%;overflow:visible}
+.big.mb{display:flex;align-items:center;gap:12px;text-align:left;width:262px;padding:10px 16px}
+.big.mb span{display:flex;flex-direction:column;line-height:1.15}.big.mb b{font-size:17px}.big.mb small{font-size:11.5px;font-weight:600;color:#e5c08e;opacity:.85;margin-top:2px}
+.big.mb .ic{width:30px;height:30px;flex:0 0 30px}
+.big.ghost .ic{color:#e9dcc6;filter:none;opacity:.9}
+.onBox{width:min(340px,92vw)}
+.onHead{display:flex;gap:12px;align-items:center;margin-bottom:6px;align-self:stretch}
+.onHead h2{margin:0;font-size:26px;letter-spacing:4px;color:#f3e6d0;text-shadow:0 0 18px rgba(255,140,50,.35)}.onHead p{margin:2px 0 0;font-size:12px;color:#d9b27a}
+.icBig{width:46px!important;height:46px!important;flex:0 0 46px!important}
+.nmL{display:flex;align-items:center;gap:8px;align-self:stretch;border:2px solid #c8935a88;border-radius:12px;background:#000a;padding:0 10px;margin:4px 0}
+.nmL #onName{border:0;background:transparent;margin:0;padding:0 2px;height:44px}
+.onBox .onlist{width:100%}.onBox .big.mb{width:100%;margin:5px 0}
+.cineSheet{background:linear-gradient(#24190fee,#120c07f5)!important;border:1.5px solid #c8935a77}
+.cineSheet .big.mb{width:100%;background:linear-gradient(#3a2a18,#1e160c);border-color:#c8935a}.cineSheet .big.mb.ghost{background:#0008;border-color:#ffffff40}
+.h3i{display:flex;align-items:center;gap:8px}
+.sTxt{font-size:13px;color:#e5cfa8;margin:2px 0 8px}
+.codeRow{display:flex;gap:8px;margin-top:10px}
+.codeRow input{flex:1;min-width:0;height:50px;border-radius:12px;border:2px solid #c8935a;background:#000b;color:#ffd9a0;font-size:24px;font-weight:900;letter-spacing:10px;text-align:center;text-transform:uppercase;user-select:text;-webkit-user-select:text}
+.codeRow button{display:flex;align-items:center;gap:6px;padding:0 16px;border-radius:12px;border:2px solid #c8935a;background:linear-gradient(#3a2a18,#1e160c);color:#fff;font-weight:800;font-size:16px}
+.codeRow .ic{width:22px;height:22px}
+.codeTag{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:7px;border:1px dashed #e8a55a;color:#ffd9a0;letter-spacing:3px;font-weight:900}
+.onMode .notes{display:none}.notes summary .ic{width:18px;height:18px;vertical-align:-4px}
+@media (orientation:landscape) and (max-height:600px){.big.mb{padding:6px 12px;width:240px}.big.mb small{display:none}.big.mb .ic{width:24px;height:24px;flex-basis:24px}.onBox{margin:8px auto 0!important;width:min(700px,94vw);display:grid!important;grid-template-columns:1fr 230px;column-gap:16px;align-items:start;grid-auto-flow:row dense}.onBox>*{grid-column:1}.onBox>.big.mb{grid-column:2;margin:4px 0}#onQuick{grid-row:1}#onPriv{grid-row:2}#onBack{grid-row:3}.onBox .onlist{max-height:52vh!important}.onBox .onlist{max-height:34vh}.onHead p{display:none}.onHead h2{font-size:20px}.icBig{width:34px!important;height:34px!important;flex-basis:34px!important}}
 </style>
 </head>
 <body>
@@ -160,16 +189,27 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 <div id="startS" class="screen cine">
   <canvas id="menuBg"></canvas>
   <div class="cineBar" style="top:0"></div><div class="cineBar" style="bottom:0"></div>
-  <div class="menuBox">
+  <div class="menuBox" id="mainBox">
     <h1 class="ttl">ISSIZ BÖLGE</h1>
     <p class="tag">Salgından sonra geriye kalan son bölge.<br>Ateş sönmeden sabaha çık.</p>
-    <button class="big hidden" id="contB">▶️ Devam Et</button>
-    <button class="big" id="newB">🆕 Yeni Oyun</button>
-    <button class="big" id="onB">🌐 Online Oyna</button>
-    <button class="big ghost" id="howB">📖 Nasıl Oynanır</button>
+    <button class="big mb hidden" id="contB"><i data-ic="flame"></i><span><b>Devam Et</b><small id="contSub"></small></span></button>
+    <button class="big mb" id="onB"><i data-ic="radio"></i><span><b>Online Oyna</b><small>10 kişilik sunucular</small></span></button>
+    <button class="big mb" id="newB"><i data-ic="lantern"></i><span><b>Tek Kişilik</b><small>Bölgede yalnızsın</small></span></button>
+    <button class="big mb ghost" id="howB"><i data-ic="map"></i><span><b>Nasıl Oynanır</b></span></button>
   </div>
-  <details class="notes" id="notes"><summary>📜 Son güncellemeler <span>v0.9 • 14 Aralık</span></summary>
+  <div class="menuBox onBox hidden" id="onS">
+    <div class="onHead"><i data-ic="radio" class="icBig"></i><div><h2>ONLINE</h2><p>Sunucuya bağlan, hayatta kalanlarla buluş.</p></div></div>
+    <label class="nmL"><i data-ic="man"></i><input id="onName" maxlength="14" placeholder="Oyuncu adın" autocomplete="off"></label>
+    <div id="onStat" class="onstat"></div>
+    <div id="onList" class="onlist"></div>
+    <button class="big mb" id="onQuick"><i data-ic="steps"></i><span><b>Hızlı Katıl</b><small>Boş yeri olan sunucuya gir</small></span></button>
+    <button class="big mb" id="onPriv"><i data-ic="key"></i><span><b>Arkadaşlarla Oyna</b><small>Kodlu özel oda</small></span></button>
+    <button class="big mb ghost" id="onBack"><i data-ic="back"></i><span><b>Geri</b></span></button>
+  </div>
+  <details class="notes" id="notes"><summary><i data-ic="scroll"></i> Son güncellemeler <span>v0.9 • 14 Aralık</span></summary>
     <ul>
+      <li>📻 Sunucular artık kendiliğinden açılıp kapanıyor, arkadaşlarınla kodlu özel oda kurabilirsin</li>
+      <li>🪵 Ahşap duvar bahçe çiti oldu, çitin yanındaki kapı bahçe kapısı</li>
       <li>🌐 Online: 10 kişilik odalar, takım kurma, takımı çağırma ve sohbet</li>
       <li>🏠 Ev Anahtarı ile ev sahiplen: dolaplar depo olur, kapalı kapı kilitlenir</li>
       <li>🔁 Sunucudan düşünce otomatik yeniden bağlanma, veriler sunucuda saklanır</li>
@@ -198,17 +238,18 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
     <p>Sol üstteki görevler seni adım adım yönlendirir: önce odun ve taş topla, balta yap, bir eve yerleş, sonra kasabaları keşfet.</p>
   </div>
 </div></div>
-<div id="onS" class="screen hidden">
-  <div style="font-size:46px">🌐</div>
-  <h1 style="font-size:30px">ONLINE</h1>
-  <p>10 kişilik odalar. Takım kur, takım arkadaşlarını yanına çağır.</p>
-  <input id="onName" maxlength="14" placeholder="Oyuncu adın" autocomplete="off">
-  <div id="onStat" class="onstat"></div>
-  <div id="onList" class="onlist"></div>
-  <button class="big" id="onQuick">⚡ Hızlı Katıl</button>
-  <button class="big" id="onNew">➕ Yeni Oda Kur</button>
-  <button class="big" id="onBack" style="background:#2a2a2a;border-color:#777">↩ Geri</button>
-</div>
+<div id="soloM" class="modal hidden"><div class="sheet cineSheet">
+  <h3><span class="h3i"><i data-ic="lantern"></i> Tek Kişilik</span><button class="x" id="soloX">✖</button></h3>
+  <p class="sTxt" id="soloInfo"></p>
+  <button class="big mb" id="soloCont"><i data-ic="flame"></i><span><b>Kaldığın yerden</b><small id="soloSub"></small></span></button>
+  <button class="big mb ghost" id="soloNew"><i data-ic="sprout"></i><span><b>Yeni oyun</b><small>Eski kayıt silinir</small></span></button>
+</div></div>
+<div id="privM" class="modal hidden"><div class="sheet cineSheet">
+  <h3><span class="h3i"><i data-ic="key"></i> Arkadaşlarla Oyna</span><button class="x" id="privX">✖</button></h3>
+  <p class="sTxt">Özel oda listede görünmez. Kodu arkadaşına ver, o da kodla girsin.</p>
+  <button class="big mb" id="privNew"><i data-ic="lock"></i><span><b>Özel oda kur</b><small>Sana 4 harfli bir kod verilir</small></span></button>
+  <div class="codeRow"><input id="privCode" maxlength="4" placeholder="KOD" autocomplete="off" autocapitalize="characters"><button id="privJoin"><i data-ic="steps"></i> Katıl</button></div>
+</div></div>
 <div id="teamM" class="modal hidden"><div class="sheet">
   <h3><span id="teamTitle">👥 Oda</span><button class="x" id="teamX">✖</button></h3>
   <div id="teamList"></div>
@@ -1317,10 +1358,29 @@ function pickC(){const c=[P];if(NET.on)for(const q of NET.players.values())if(q.
 const SRV=(()=>{try{const q=new URLSearchParams(location.search).get('server');if(q)return q;}catch(_){}const h=location.hostname||'';
   if(/^https?:$/.test(location.protocol)&&h&&!/claude|anthropic|usercontent|github\.io/.test(h))return (location.protocol==='https:'?'wss://':'ws://')+location.host;
   return 'wss://issiz-bolge.onrender.com';})();
+// ---------- el çizimi menü simgeleri ----------
+const ICN={
+ flame:'<path d="M12 21.5c-4 0-6.6-2.6-6.6-6.1 0-3.3 2.3-5 3.4-7.6.4 1.6 1.2 2.6 2.1 3 0-3.6 1.5-6.7 4.3-8.3-.6 2.6.2 4.4 1.6 6.3 1.3 1.8 2.3 3.6 2.3 6 .1 3.9-2.9 6.7-7.1 6.7z" fill="currentColor" fill-opacity=".22"/><path d="M12 21.3c-1.8 0-3-1.3-3-3 0-1.9 1.6-2.7 2.1-4.6 1 .9 1.4 1.9 1.5 3 .9-.6 1.5-1.4 1.7-2.4 1 1.2 1.5 2.4 1.5 3.6 0 2-1.5 3.4-3.8 3.4z" fill="currentColor" fill-opacity=".55"/><path d="M5.4 22.4l13.4-1.2M7 23.2l9.8-2.6" stroke-width="1.4"/>',
+ radio:'<path d="M8.2 9.3l-1.6-6.6M8.3 4.5l-2.8.7"/><rect x="5.6" y="9.2" width="10.2" height="13" rx="2.2" transform="rotate(-3 10.7 15.7)" fill="currentColor" fill-opacity=".2"/><path d="M8 12.6h5.6M8.1 14.6h5.5M8.2 16.6h5.4" stroke-width="1.3"/><circle cx="10.9" cy="19.6" r=".9" fill="currentColor"/><path d="M18.2 8.6c1.3 1.1 1.9 2.4 1.9 4M19.8 6.2c2 1.6 3 3.8 2.9 6.6" stroke-width="1.4"/>',
+ lantern:'<path d="M9.5 4.2c.5-1.8 4.6-1.9 5.1 0M8.4 6.4h7.3l-.6-2.2H9z"/><path d="M8.6 6.6c-1.4 3.2-1.4 8.6-.1 11.8h7.8c1.3-3.2 1.3-8.6-.1-11.8z" fill="currentColor" fill-opacity=".18"/><path d="M12 10.6c-1.3 1.6-1.3 3.4 0 4.6 1.4-1.2 1.4-3 0-4.6z" fill="currentColor" fill-opacity=".8"/><path d="M7.4 18.6h9.3l-.4 2.4H7.8z" fill="currentColor" fill-opacity=".35"/><path d="M12 2.6V1.3"/>',
+ map:'<path d="M3.3 5.6l5.4-2 6.4 2.5 5.7-2.1-.4 14.8-5.5 2.1-6.4-2.5-5.4 2z" fill="currentColor" fill-opacity=".16"/><path d="M8.7 3.7l-.2 14.6M15.1 6.1l.1 14.7" stroke-width="1.2" stroke-opacity=".7"/><path d="M5.4 14.4c1.6-.8 2.5-2.7 4.4-2.4 1.9.3 1.8 2.5 3.6 2.2" stroke-dasharray="1.6 1.8" stroke-width="1.3"/><path d="M15.4 10.4l2.6 2.6M18 10.4l-2.6 2.6" stroke-width="1.8"/>',
+ man:'<circle cx="12" cy="6.4" r="3.1" fill="currentColor" fill-opacity=".25"/><path d="M5.2 21.2c.5-4.5 3.1-7.4 6.8-7.4s6.3 2.9 6.9 7.4" fill="currentColor" fill-opacity=".18"/>',
+ steps:'<path d="M6.3 14.8c-1.6-.2-2.6-1.8-2.4-4.2.2-2.6 1.4-4.4 3-4.2 1.5.2 2.1 2.3 1.8 4.6-.3 2.5-1 3.9-2.4 3.8z" fill="currentColor" fill-opacity=".35"/><path d="M5 17.2c.2-.9 2.7-.6 2.6.4-.1 1.2-2.9 1-2.6-.4z" fill="currentColor"/><path d="M16.3 10.9c-1.6-.2-2.6-1.8-2.4-4.2.2-2.6 1.4-4.4 3-4.2 1.5.2 2.1 2.3 1.8 4.6-.3 2.5-1 3.9-2.4 3.8z" fill="currentColor" fill-opacity=".6"/><path d="M15 13.3c.2-.9 2.7-.6 2.6.4-.1 1.2-2.9 1-2.6-.4z" fill="currentColor"/><path d="M13 21.3l4.6-2.2M20.4 17.6l1.2-.6" stroke-width="1.4"/>',
+ key:'<circle cx="7.4" cy="12.3" r="4.4" fill="currentColor" fill-opacity=".2"/><circle cx="6.6" cy="12.3" r="1.3"/><path d="M11.7 11.6l10-.3M18.2 11.4l.1 3.1M20.8 11.3l.2 2.1M15.6 11.5v1.8"/>',
+ lock:'<path d="M7.8 10.4V7.6c0-2.8 1.9-4.6 4.3-4.6s4.1 1.8 4.1 4.6v2.8"/><path d="M5.3 10.4l13.6-.3.4 10.4-14.2.4z" fill="currentColor" fill-opacity=".25"/><path d="M12.2 14.1v3"/><circle cx="12.2" cy="14" r="1.1" fill="currentColor"/>',
+ back:'<path d="M9.4 5.4L4 10.6l5.6 4.9"/><path d="M4.4 10.6c6.5-.4 11.2.3 13.6 2.6 2 2 2.3 4.6 1.4 7.3"/>',
+ scroll:'<path d="M6.4 4.4h11.2c1.2 0 2 .9 2 2v.8h-2.6M6.4 4.4c-1.3 0-2 1-2 2.1v.7h2.1M6.5 4.6v14.2c0 1.2.8 2 2 2h10.6c-.9-.5-1.4-1.2-1.4-2.2V6.4" fill="currentColor" fill-opacity=".14"/><path d="M9.3 9.2h5.6M9.3 12h5.1M9.3 14.8h3.8" stroke-width="1.2"/>',
+ sprout:'<path d="M12 21.4v-8.6"/><path d="M12 13.3c-.3-3.6-2.8-5.6-6.8-5.4.1 3.9 2.8 5.8 6.8 5.4z" fill="currentColor" fill-opacity=".35"/><path d="M12.1 11.2c.4-3.8 3.1-5.9 7.1-5.6-.2 4-3 6.1-7.1 5.6z" fill="currentColor" fill-opacity=".6"/><path d="M6.6 21.6c3-.8 7.4-.9 10.8 0"/>',
+ home:'<path d="M3.4 11.6L12 4.4l8.7 7.1"/><path d="M5.6 10.2v10.4h12.9V10.1" fill="currentColor" fill-opacity=".22"/><path d="M10.2 20.6v-5.2h3.7v5.2"/><path d="M16.2 7.5V3.8h2.1v5.4"/><path d="M17.4 2.6c-.8-.8.6-1.4-.2-2.3" stroke-width="1.1" stroke-opacity=".7"/>',
+ camp:'<path d="M2.6 20.6L10.4 5.2l9.3 15.4z" fill="currentColor" fill-opacity=".2"/><path d="M10.4 5.2l-.6 15.4M8.6 2.8l1.8 2.4 1.6-2.2"/><path d="M14.2 20.6c.9-1.6 2.6-2.6 4.6-2.6"/>'
+};
+function icSvg(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(ICN[n]||'')+'</svg>';}
+function paintIcons(root){for(const el of (root||document).querySelectorAll('i[data-ic]')){if(el.dataset.done)continue;el.classList.add('ic');el.innerHTML=icSvg(el.dataset.ic);el.dataset.done=1;}}
+function icEl(n,cls){const i=document.createElement('i');i.className='ic'+(cls?' '+cls:'');i.innerHTML=icSvg(n);return i;}
 function onStat(t){$('onStat').textContent=t;}
-function netConnect(){if(NET.ws&&NET.ws.readyState<=1){sendRaw({t:'list'});return;}onStat('Sunucuya bağlanılıyor… (sunucu uyuyorsa 1 dakika sürebilir)');let ws;
+function netConnect(){if(NET.ws&&NET.ws.readyState<=1){if(NET.ws.readyState===1&&NET.auto){const q=NET.auto;NET.auto=null;sendRaw({t:'hello',name:NET.name,uid:UID});sendRaw({t:'join',id:q.id,seed:q.seed,rname:q.name});}else sendRaw({t:'list'});return;}onStat('Sunucuya bağlanılıyor… (sunucu uyuyorsa 1 dakika sürebilir)');let ws;
   try{ws=new WebSocket(SRV);}catch(_){onStat('Bağlanılamadı. Online oyun, oyunun kendi sitesinde çalışır.');return;}NET.ws=ws;
-  ws.onopen=()=>{NET.rcN=0;sendRaw({t:'hello',name:NET.name,uid:UID});if(NET.dropped&&NET.want){sendRaw({t:'join',id:NET.want.id,seed:NET.want.seed,rname:NET.want.name});$('netBan').textContent='🔄 Sunucu geldi – odaya dönülüyor…';}else{sendRaw({t:'list'});onStat('Bağlandı ✔ Bir oda seç ya da hızlı katıl.');}};
+  ws.onopen=()=>{NET.rcN=0;sendRaw({t:'hello',name:NET.name,uid:UID});if(NET.dropped&&NET.want){sendRaw({t:'join',id:NET.want.id,seed:NET.want.seed,rname:NET.want.name});$('netBan').textContent='🔄 Sunucu geldi – odaya dönülüyor…';}else if(NET.auto){const a=NET.auto;NET.auto=null;sendRaw({t:'join',id:a.id,seed:a.seed,rname:a.name});onStat('Kaldığın sunucuya dönülüyor…');}else{sendRaw({t:'list'});onStat('Bağlandı ✔ Bir sunucu seç ya da hızlı katıl.');}};
   ws.onmessage=e=>{let m;try{m=JSON.parse(e.data);}catch(_){return;}try{onNet(m);}catch(err){console.error(err);}};
   ws.onerror=()=>onStat('Sunucuya bağlanılamadı. Online oyun, oyunun kendi sitesinde çalışır.');
   ws.onclose=()=>{const was=NET.on;NET.on=false;NET.players.clear();NET.team=null;NET.calls=[];if(NET.ws===ws)NET.ws=null;
@@ -1329,8 +1389,14 @@ function netConnect(){if(NET.ws&&NET.ws.readyState<=1){sendRaw({t:'list'});retur
       clearTimeout(NET.rcT);NET.rcN++;NET.rcT=setTimeout(()=>{if(NET.dropped)netConnect();},Math.min(15000,1500*NET.rcN));}
     updTeamUI();};}
 function netLeave(){const was=NET.on||NET.dropped;clearTimeout(NET.rcT);NET.dropped=false;NET.want=null;$('netBan').classList.add('hidden');NET.on=false;NET.players.clear();NET.team=null;NET.calls=[];try{NET.ws&&NET.ws.close();}catch(_){}NET.ws=null;if(was)SAVEKEY='issiz_v2';updTeamUI();}
-function renderRooms(rs){const el=$('onList');el.innerHTML='';if(!rs.length){el.textContent='Henüz oda yok – yeni oda kur.';return;}
-  for(const r of rs){const b=document.createElement('button');b.className='room';b.disabled=r.n>=r.max;const nm=document.createElement('span');nm.textContent=r.name;const ct=document.createElement('b');ct.textContent='👥 '+r.n+'/'+r.max;b.append(nm,ct);b.onclick=()=>netJoin({id:r.id});el.append(b);}}
+function renderRooms(rs){const el=$('onList');el.innerHTML='';if(!rs.length){el.textContent='Sunucu listesi alınıyor…';return;}
+  for(const r of rs){const b=document.createElement('button');b.className='room'+(r.home?' home':'');b.disabled=r.n>=r.max;
+    b.append(icEl(r.home?'home':r.priv?'lock':'camp'));
+    const nm=document.createElement('span');nm.className='rn';const t=document.createElement('span');t.textContent=r.name;nm.append(t);
+    const sub=document.createElement('small');sub.textContent=r.home?(r.priv?'Evin burada • kod '+(r.code||''):'Evin burada'):r.priv?'Özel oda':r.n>=r.max?'Dolu':r.n?'Hayatta kalanlar var':'Boş – ilk sen gir';nm.append(sub);b.append(nm);
+    const right=document.createElement('span');const pp=document.createElement('span');pp.className='pips';for(let k=0;k<r.max;k++){const q=document.createElement('i');if(k<r.n)q.className='on';pp.append(q);}
+    const pc=document.createElement('div');pc.className='pc';pc.textContent=r.n+'/'+r.max;right.append(pp,pc);b.append(right);
+    b.onclick=()=>netJoin({id:r.id});el.append(b);}}
 function myName(){NET.name=($('onName').value||'').trim().slice(0,14)||'Oyuncu';try{localStorage.setItem('issiz_name',NET.name);}catch(_){}return NET.name;}
 function netJoin(o){myName();if(!NET.ws||NET.ws.readyState!==1){onStat('Önce sunucuya bağlanmalısın…');netConnect();return;}sendRaw({t:'hello',name:NET.name,uid:UID});sendRaw(Object.assign({t:'join'},o));onStat('Odaya giriliyor…');}
 function remoteFrom(p){const q={id:p.id,name:p.name||'Oyuncu',x:0,y:0,tx:0,ty:0,a:0,w:0,mv:0,run:0,it:null,hp:100,alive:1,swT:0,lastSw:0,has:false};if(p.st){applySt(q,p.st,true);q.has=true;}return q;}
@@ -1350,14 +1416,14 @@ function startOnline(m){SAVEKEY='issiz_on_'+m.seed;let d=null;try{d=JSON.parse(l
 function onNet(m){switch(m.t){
   case 'welcome':NET.id=m.id;NET.off=m.now-Date.now();break;
   case 'rooms':renderRooms(m.rooms||[]);break;
-  case 'err':onStat('⚠️ '+m.msg);toast('⚠️ '+m.msg);break;
+  case 'err':onStat('⚠️ '+m.msg);toast('⚠️ '+m.msg);sendRaw({t:'list'});break;
   case 'joined':{const resume=NET.dropped&&running&&m.seed===seed;NET.dropped=false;NET.rcN=0;$('netBan').classList.add('hidden');
     NET.on=true;NET.room=m.room;NET.host=m.host;NET.want={id:m.room.id,seed:m.seed,name:m.room.name};NET.players.clear();NET.team=null;NET.calls=[];NET.off=m.now-Date.now();
     for(const p of m.players)NET.players.set(p.id,remoteFrom(p));
     if(resume){for(const t of m.structs||[])if(!structs.some(o=>!o.dead&&o.t===t.t&&o.x===t.x&&o.y===t.y))addStruct(t.t,t.x,t.y,undefined,undefined,t.op);
       const ids=new Set((m.drops||[]).map(g=>g.id));for(const c of containers)if(c.gid&&!ids.has(c.gid))c.dead=true;for(const g of m.drops||[])addGround(g);
       applyRoomState(m);if(!isHost())zombies=[];send({t:'wh',h:WH_HASH});bigToast('✅ Sunucuya yeniden bağlandın');updTeamUI();break;}
-    ZID=0;$('onS').classList.add('hidden');startOnline(m);setTimeout(()=>bigToast('🌐 '+m.room.name+' • '+(NET.players.size+1)+'/10'),400);updTeamUI();break;}
+    ZID=0;$('privM').classList.add('hidden');setLast({mode:'on',id:m.room.id,seed:m.seed,name:m.room.name,code:m.room.code||null});startOnline(m);setTimeout(()=>bigToast((m.room.priv?'🔒 '+m.room.name+' • Kod: '+m.room.code:'🌐 '+m.room.name)+' • '+(NET.players.size+1)+'/10'),400);updTeamUI();break;}
   case 'pj':NET.players.set(m.id,remoteFrom(m));feed('👤 '+m.name+' odaya katıldı');updTeamUI();break;
   case 'pl':NET.players.delete(m.id);feed('👋 '+m.name+' ayrıldı');updTeamUI();break;
   case 'host':NET.host=m.id;if(m.id===NET.id){for(const z of zombies){z.st=z.ch?'chase':'wander';z.wt=0;z.cd=0;z.px=z.x;z.py=z.y;z.blk=0;z.tx=z.x;z.ty=z.y;z.nx=null;ZID=Math.max(ZID,z.id||0);}feed('🧠 Zombileri artık senin cihazın yönetiyor');}break;
@@ -1400,7 +1466,7 @@ function drawRemote(q){const tm=isMate(q.id),ci=[...q.id].reduce((s,c)=>s+c.char
 function updCalls(){const el=$('callBox'),c=NET.on&&NET.calls[NET.calls.length-1];if(!c){el.classList.add('hidden');return;}
   const a=Math.atan2(c.y-P.y,c.x-P.x),ar=['→','↘','↓','↙','←','↖','↑','↗'][((Math.round(a/(Math.PI/4))%8)+8)%8];el.textContent='📣 '+c.name+' çağırıyor '+ar+' '+(D2(c.x,c.y,P.x,P.y)/1000).toFixed(1)+' km';el.classList.remove('hidden');}
 function updTeamUI(){$('teamB').classList.toggle('hidden',!NET.on);$('chatB').classList.toggle('hidden',!NET.on);if(!NET.on)closeChat();if(!$('teamM').classList.contains('hidden'))renderTeam();}
-function renderTeam(){$('teamTitle').textContent='👥 '+(NET.room?NET.room.name:'Oda')+' • '+(NET.players.size+1)+'/10';const el=$('teamList');el.innerHTML='';
+function renderTeam(){$('teamTitle').innerHTML='';$('teamTitle').append('👥 '+(NET.room?NET.room.name:'Oda')+' • '+(NET.players.size+1)+'/10');if(NET.room&&NET.room.code){const c=document.createElement('span');c.className='codeTag';c.textContent=NET.room.code;$('teamTitle').append(c);}const el=$('teamList');el.innerHTML='';
   const row=(ic,name,sub,btn)=>{const r=document.createElement('div');r.className='rc';const i=document.createElement('div');i.className='ic';i.textContent=ic;const tx=document.createElement('div');tx.className='tx';tx.textContent=name;const sm=document.createElement('small');sm.textContent=sub;tx.append(sm);r.append(i,tx);if(btn)r.append(btn);el.append(r);};
   row('🙂',NET.name+' (sen)',(NET.team?'Takımdasın • ':'')+(isHost()?'zombileri senin cihazın yönetiyor':''),null);
   for(const q of NET.players.values()){const tm=isMate(q.id);let b=null;if(!tm){b=document.createElement('button');b.textContent='Takıma çağır';b.onclick=()=>{send({t:'invite',to:q.id});toast('📨 Davet gönderildi: '+q.name);b.disabled=true;};}
@@ -1423,11 +1489,16 @@ $('leaveB').onclick=()=>{send({t:'leave'});$('teamM').classList.add('hidden');};
 $('invYes').onclick=()=>{if(NET.inv)send({t:'accept',from:NET.inv.from});NET.inv=null;$('inviteM').classList.add('hidden');};
 $('invNo').onclick=()=>{NET.inv=null;$('inviteM').classList.add('hidden');};
 try{$('onName').value=localStorage.getItem('issiz_name')||'';}catch(_){}
-$('onB').onclick=()=>{$('startS').classList.add('hidden');$('onS').classList.remove('hidden');myName();netConnect();};
-$('onBack').onclick=()=>{netLeave();$('onS').classList.add('hidden');$('startS').classList.remove('hidden');};
+function showOn(v){$('startS').classList.toggle('onMode',v);$('mainBox').classList.toggle('hidden',v);$('onS').classList.toggle('hidden',!v);}
+$('onB').onclick=()=>{showOn(true);myName();renderRooms([]);netConnect();};
+$('onBack').onclick=()=>{NET.auto=null;netLeave();showOn(false);};
 $('onQuick').onclick=()=>netJoin({});
-$('onNew').onclick=()=>netJoin({create:myName()+' odası'});
-setInterval(()=>{if(!$('onS').classList.contains('hidden'))sendRaw({t:'list'});},4000);
+$('onPriv').onclick=()=>{$('privM').classList.remove('hidden');};
+$('privX').onclick=()=>$('privM').classList.add('hidden');
+$('privNew').onclick=()=>netJoin({priv:myName()+' odası'});
+$('privCode').oninput=e=>{e.target.value=e.target.value.toUpperCase().replace(/[^A-Z]/g,'').slice(0,4);};
+$('privJoin').onclick=()=>{const k=$('privCode').value.trim();if(k.length<4){toast('4 harfli kodu yaz');return;}netJoin({code:k});};
+setInterval(()=>{if(!$('onS').classList.contains('hidden')&&!$('startS').classList.contains('hidden'))sendRaw({t:'list'});},4000);
 
 // ---------- cinematic menu ----------
 const mb=$('menuBg'),mx=mb.getContext('2d');let emb=[];const mT0=performance.now();
@@ -1464,14 +1535,23 @@ let last=performance.now(),hudT=0,miniT=0;
 function frame(t){const dt=Math.min(0.05,(t-last)/1000);last=t;
   if(running){const modal=!$('invM').classList.contains('hidden')||!$('mapM').classList.contains('hidden');if(!paused)update(modal?dt*0.35:dt);draw();if((hudT+=dt)>0.15){hudT=0;updHud();}if((miniT+=dt)>0.4){miniT=0;drawMini();}}
   requestAnimationFrame(frame);}
-let newArm=0;$('newB').onclick=()=>{if(hasSave()&&!newArm){newArm=1;$('newB').textContent='⚠️ Kayıt silinsin mi? Tekrar bas';setTimeout(()=>{newArm=0;$('newB').textContent='🆕 Yeni Oyun';},3000);return;}newArm=0;$('newB').textContent='🆕 Yeni Oyun';newGame();};
-$('contB').onclick=()=>{if(!load())newGame();};
+function getLast(){try{return JSON.parse(localStorage.getItem('issiz_last'))||null;}catch(_){return null;}}
+function setLast(o){try{localStorage.setItem('issiz_last',JSON.stringify(o));}catch(_){}updCont();}
+function offInfo(){try{const d=JSON.parse(localStorage.getItem('issiz_v2'));return d?('Gün '+(d.day||1)):'';}catch(_){return '';}}
+function updCont(){const L=getLast();let ok=false,sub='';if(L&&L.mode==='on'&&L.id){ok=true;sub=L.code?'Özel oda • kod '+L.code:L.name+' • online';}else if(hasSave()){ok=true;sub='Tek kişilik • '+offInfo();}
+  $('contB').classList.toggle('hidden',!ok);$('contSub').textContent=sub;}
+function soloStart(){setLast({mode:'off'});newGame();}
+$('newB').onclick=()=>{if(!hasSave()){soloStart();return;}$('soloSub').textContent=offInfo()+' – kayıtlı oyun';$('soloInfo').textContent='Kayıtlı bir tek kişilik oyunun var.';$('soloNew').querySelector('b').textContent='Yeni oyun';$('soloNew').dataset.arm='';$('soloM').classList.remove('hidden');};
+$('soloX').onclick=()=>$('soloM').classList.add('hidden');
+$('soloCont').onclick=()=>{$('soloM').classList.add('hidden');setLast({mode:'off'});if(!load())newGame();};
+$('soloNew').onclick=()=>{const b=$('soloNew');if(!b.dataset.arm){b.dataset.arm=1;b.querySelector('b').textContent='Emin misin? Tekrar bas';return;}$('soloM').classList.add('hidden');soloStart();};
+$('contB').onclick=()=>{const L=getLast();if(L&&L.mode==='on'&&L.id){showOn(true);myName();renderRooms([]);NET.auto=L;netConnect();return;}setLast({mode:'off'});if(!load())newGame();};
 $('pauseB').onclick=()=>{paused=true;save();$('pauseInfo').innerHTML=`Gün ${day} • Öldürülen zombi: ${stats.kills} • Ölüm: ${stats.deaths}`;$('pauseS').classList.remove('hidden');};
 $('resB').onclick=()=>{paused=false;$('pauseS').classList.add('hidden');};
-$('menuB').onclick=()=>{save();netLeave();running=false;paused=false;$('pauseS').classList.add('hidden');$('hudAll').classList.add('hidden');$('contB').classList.toggle('hidden',!hasSave());$('startS').classList.remove('hidden');};
+$('menuB').onclick=()=>{save();netLeave();running=false;paused=false;$('pauseS').classList.add('hidden');$('hudAll').classList.add('hidden');showOn(false);updCont();$('startS').classList.remove('hidden');};
 $('respB').onclick=respawn;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){save();if(!paused){paused=true;$('pauseInfo').textContent='Gün '+day;$('pauseS').classList.remove('hidden');}}});
-$('contB').classList.toggle('hidden',!hasSave());
+updCont();paintIcons();
 window.__g={get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct};
 requestAnimationFrame(frame);
 })();
