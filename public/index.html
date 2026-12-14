@@ -988,6 +988,16 @@ function drawSprout(s){const k=plantK(s),x=s.x,y=s.y;g.fillStyle='#4a3a22';g.beg
   const lf=(lx,ly,a,sz)=>{g.save();g.translate(lx,ly);g.rotate(a);g.fillStyle='#4f9a32';g.beginPath();g.ellipse(sz*0.6,0,sz*0.6,sz*0.28,0,0,7);g.fill();g.restore();};
   const n=2+Math.floor(k*5);for(let i=0;i<n;i++){const t=i/n;lf(0,-hgt*(0.35+0.65*t),(i%2?-1:1)*(0.5+t*0.6)+(i%2?Math.PI:0),5+k*7);}
   if(s.t==='plantt'&&k>0.5){g.fillStyle='rgba(60,120,40,.85)';g.beginPath();g.arc(0,-hgt,6+k*10,0,7);g.fill();}g.restore();}
+function drawCarcass(c){const a=((c.x*7.13+c.y*3.7)%6.283),full=c.items.length>0,fl=(c.x+c.y)%2<1?1:-1;g.save();g.translate(c.x,c.y);
+  g.fillStyle='rgba(110,10,10,.45)';g.beginPath();g.ellipse(4,3,20,11,a,0,7);g.fill();g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(3,4,18,9,a,0,7);g.fill();
+  g.scale(1,1/K*0.75);g.rotate(a);const body=full?'#8a5a2e':'#5e4028',hd=full?'#a06c3a':'#6e4c30';
+  g.strokeStyle='#4a2a10';g.lineWidth=2.6;g.lineCap='round';for(const [x0,y0,x1,y1] of [[-9,3*fl,-14,14*fl],[-6,4*fl,-2,15*fl],[8,4*fl,6,15*fl],[10,3*fl,16,13*fl]]){g.beginPath();g.moveTo(x0,y0);g.lineTo(x1,y1);g.stroke();}
+  g.fillStyle=body;g.beginPath();g.ellipse(0,0,16,9,0,0,7);g.fill();g.fillStyle='rgba(255,240,210,.25)';g.beginPath();g.ellipse(0,-3*fl,12,3.5,0,0,7);g.fill();
+  g.fillStyle=hd;g.beginPath();g.ellipse(18,-3*fl,7,4.6,0.3*fl,0,7);g.fill();g.fillStyle='#222';g.beginPath();g.arc(20,-4*fl,1,0,7);g.fill();
+  g.strokeStyle='#d8c8a0';g.lineWidth=1.8;g.beginPath();g.moveTo(15,-6*fl);g.lineTo(11,-13*fl);g.lineTo(8,-15*fl);g.moveTo(12,-11*fl);g.lineTo(14,-16*fl);g.stroke();
+  g.fillStyle='#eee';g.beginPath();g.arc(-15,0,2.6,0,7);g.fill();
+  if(!full){g.strokeStyle='rgba(220,200,180,.7)';g.lineWidth=1;for(let k=-8;k<=8;k+=4){g.beginPath();g.moveTo(k,-6);g.lineTo(k+1,6);g.stroke();}}
+  g.restore();if(full){g.strokeStyle='rgba(255,220,80,'+(0.35+Math.sin(gameT*5)*0.25)+')';g.lineWidth=2;g.beginPath();g.ellipse(c.x,c.y,24,15,0,0,7);g.stroke();}}
 function solidFace(s,h,ht){if(!ht)return;g.fillStyle=s.t==='walls'?'#5e5e5a':s.t==='box'?'#5a3a1a':'#4e3218';g.fillRect(s.x-h,s.y+h-ht/K,h*2,ht/K);}
 const CH=400,CS=1.25,chunks=new Map();
 function chunk(cx,cy){const key=cx+','+cy;let c=chunks.get(key);if(c){chunks.delete(key);chunks.set(key,c);return c;}
@@ -1092,6 +1102,7 @@ function draw(){
     if(s.t==='fire'){dl.push({y:s.y,f:()=>drawFire(s)});}
     else if(s.t==='plantb'||s.t==='plantt'){if(!s.grown)dl.push({y:s.y,f:()=>drawSprout(s)});}
     else if(s.t==='bag'){g.fillStyle='#2a5a8a';g.fillRect(s.x-12,s.y-17,24,34);g.fillStyle='#d8d0b0';g.fillRect(s.x-10,s.y-15,20,8);}}
+  for(const c of containers){if(c.kind!=='deer'||c.dead||!inV(c.x,c.y,40))continue;dl.push({y:c.y,f:()=>drawCarcass(c)});}
   for(const c of containers){if(c.f||c.kind==='box'||c.kind==='bag'||c.kind==='body'||c.kind==='deer'||!inV(c.x,c.y,30))continue;const ic={cab:'🗄️',fridge:'🧊',crate:'🧰',bag:'💼',body:'🎒',deer:'🦌'}[c.kind];g.globalAlpha=c.items.length?1:0.4;spr(ic,c.x,c.y,c.kind==='deer'?24:22);g.globalAlpha=1;
     if(c.items.length&&(c.kind==='bag'||c.kind==='body')){g.strokeStyle='rgba(255,220,80,'+(0.4+Math.sin(gameT*5)*0.3)+')';g.lineWidth=2;g.beginPath();g.arc(c.x,c.y,16,0,7);g.stroke();}}
   // rocks
@@ -1147,7 +1158,7 @@ function draw(){
   dl.sort((a,b)=>a.y-b.y);for(const d of dl)d.f();
   if(P.say&&P.say.t>gameT&&P.alive)drawSay(P.x,P.y,P.say.msg);if(NET.on)for(const q of NET.players.values())if(q.say&&q.say.t>gameT&&q.alive&&inV(q.x,q.y,60))drawSay(q.x,q.y,q.say.msg);
   // dropped bags (above canopies so they never hide)
-  for(const c of containers){if(!(c.kind==='bag'||c.kind==='body'||c.kind==='deer')||!inV(c.x,c.y,30))continue;const has=c.items.length;
+  for(const c of containers){if(!(c.kind==='bag'||c.kind==='body')||!inV(c.x,c.y,30))continue;const has=c.items.length;
     if(has&&c.kind!=='deer'){g.fillStyle='rgba(255,220,80,.18)';g.beginPath();g.arc(c.x,c.y,18,0,7);g.fill();g.strokeStyle='rgba(255,220,80,'+(0.45+Math.sin(gameT*5)*0.3)+')';g.lineWidth=2;g.beginPath();g.arc(c.x,c.y,17,0,7);g.stroke();}
     g.globalAlpha=has?1:0.4;sprW({bag:'💼',body:'🎒',deer:'🦌'}[c.kind],c.x,c.y+6,c.kind==='deer'?24:22);g.globalAlpha=1;}
   // roofs
@@ -1921,7 +1932,7 @@ updCont();paintIcons();
 document.addEventListener('dblclick',e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault();},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 $('clock').style.pointerEvents='auto';$('clock').addEventListener('click',()=>{const cl=calOf(gDay()),w=weatherNow(),L=lakeLevel();toast(`${MEV[cl.s].i} ${cl.d} ${AYLAR[cl.m]} • ${MEV[cl.s].n} • ${WAD[w.k]} • Göller ${L>1.02?'dolu':L<0.8?'çekilmiş':'normal'} • Hayatta kalma: ${day}. gün`);});
-window.__g={get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr},get waters(){return waters},get cars(){return cars},get nests(){return nests},get structs(){return structs},get waters2(){return waters},weatherAt,cycT,mkZ:(x,y,t,e)=>mkZ(x,y,t,e),plantTick:()=>plantTick(),get bushes2(){return bushes},waveTick:()=>waveTick(),spawnWave:()=>spawnWave(),get waveI(){return waveI},get ghost(){return ghost},renderHot,useItem,craftAt:(o)=>{const r=RC.find(x=>x.o===o);return r},invTake};
+window.__g={get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr},get waters(){return waters},get cars(){return cars},get nests(){return nests},get structs(){return structs},dropBag:(x,y,i,k)=>dropBag(x,y,i,k),get waters2(){return waters},weatherAt,cycT,mkZ:(x,y,t,e)=>mkZ(x,y,t,e),plantTick:()=>plantTick(),get bushes2(){return bushes},waveTick:()=>waveTick(),spawnWave:()=>spawnWave(),get waveI(){return waveI},get ghost(){return ghost},renderHot,useItem,craftAt:(o)=>{const r=RC.find(x=>x.o===o);return r},invTake};
 requestAnimationFrame(frame);
 })();
 </script>
