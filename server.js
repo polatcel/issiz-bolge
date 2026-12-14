@@ -210,7 +210,7 @@ function handle(c, m) {
         if (need > 0) fail.push({ id: t.id, n: need }); }
       const items = cur.filter(o => o.n > 0); r.stash.set(k, items); dirty = true;
       bc(r, { t: 'stash', k, items }); if (fail.length) c.json({ t: 'cfail', fail }); } break;
-    case 'cut': if (r) { const k = m.k === 'b' ? 'b' : 't', i = Math.floor(num(m.i)); if (i < 0 || i > 100000 || r.cut.size > 60000) return;
+    case 'cut': if (r) { const k = m.k === 'b' ? 'b' : m.k === 'c' ? 'c' : 't', i = Math.floor(num(m.i)); if (i < 0 || i > 100000 || r.cut.size > 60000) return;
       const key = k + i; if (!r.cut.has(key)) { r.cut.add(key); dirty = true; bc(r, { t: 'cut', k, i }, c); } } break;
     case 'call': if (r && c.team) { const tm = r.teams.get(c.team);
       if (tm) for (const id of tm.members) { const p = r.players.get(id); if (p && p !== c) p.json({ t: 'call', from: c.id, name: c.name, x: num(m.x), y: num(m.y) }); } } break;
