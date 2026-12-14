@@ -168,6 +168,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 *{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
 #c,html,body{touch-action:none}
 button,.hud,#hot,.hs,.sl{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.room .seen{color:#9fd86a;opacity:.8}
+.rdel{display:flex;align-items:center;gap:4px;padding:6px;margin-left:2px;border-radius:9px;border:1px solid #ffffff22;font-size:12px;color:#ffb0a0}
+.rdel .ic{width:20px;height:20px;flex-basis:20px;color:#e8907a;filter:none}.rdel.arm{background:#7a2a1a;border-color:#ff8a6a;color:#fff}
 </style>
 </head>
 <body>
@@ -233,6 +236,8 @@ button,.hud,#hot,.hs,.sl{-webkit-user-select:none;user-select:none;-webkit-touch
   </div>
   <details class="notes" id="notes"><summary><i data-ic="scroll"></i> Son güncellemeler <span>v0.9 • 14 Aralık</span></summary>
     <ul>
+      <li>🗑️ Kendi özel odalarında son giriş tarihi ve silme tuşu; içinde başkasının evi varsa oda ona geçer</li>
+      <li>🧟 Zombiler daha az ama sese çok daha duyarlı: koşmak, odun kesmek, metale vurmak duyulur</li>
       <li>🚗 Kasabalarda hurda arabalar: vur, hurda topla (kazma daha çok verir, ses zombileri çeker)</li>
       <li>🔫 Tüfek, tabanca, sopa ve yay yeniden çizildi</li>
       <li>📖 Nasıl Oynanır artık 6 adımlı resimli tanıtım</li>
@@ -569,7 +574,7 @@ function newGame(){SAVEKEY='issiz_v2';
 function start(){
   ['startS','pauseS','deadS'].forEach(i=>$(i).classList.add('hidden'));$('hudAll').classList.remove('hidden');
   try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();AC.resume();}catch(_){}startMusic();
-  for(let i=0;i<(qs<TUT?0:14);i++)spawnZombie(true);for(let i=0;i<12;i++)spawnDeer();
+  for(let i=0;i<(qs<TUT?0:8);i++)spawnZombie(true);for(let i=0;i<12;i++)spawnDeer();
   camX=P.x;camY=P.y;running=true;paused=false;wakeAt=performance.now();renderHot();save();
 }
 function save(){if(!P||!running)return;try{localStorage.setItem(SAVEKEY,JSON.stringify({seed,gameT,day,P:{x:P.x,y:P.y,hp:P.hp,food:P.food,water:P.water},inv,hotSel,stats,spawnBag,qs,qb,qh:qHut,home:homeH?houses.indexOf(homeH):-1,cs:containers.filter(c=>c.mod&&c.f&&c.house).map(c=>[stashKey(c),cleanItems(c.items)]),cut:[trees.filter(t=>t.gone).map(t=>t.ti),bushes.filter(b=>b.gone).map(b=>b.bi),cars.filter(c=>c.amt<=0).map(c=>c.ci)],stash:homeH?homeH.furn.map((f,i)=>f.c&&f.c.items.length?[i,f.c.items]:null).filter(Boolean):[],hd:hdoors.map((d,i)=>(!d.open||d.broken||d.hp<d.mhp)?[i,d.open?1:0,Math.round(d.hp),d.broken?1:0]:null).filter(Boolean),
@@ -634,7 +639,7 @@ function raycast(x,y,a,range){
 function curItem(){return P&&P.fist?null:inv[hotSel];}
 function toFist(m){P.fist=true;P.rl=0;P.cd=0.25;placing=null;updPlaceUI();toast(m);renderHot();}
 function curWeapon(){const it=curItem();return it&&IT[it.id].w?IT[it.id].w:FIST;}
-function noise(x,y,rad){for(const z of zombies){if(z.st!=='chase'&&D2(x,y,z.x,z.y)<rad){z.st='alert';z.tx=x+(Math.random()-0.5)*80;z.ty=y+(Math.random()-0.5)*80;}}}
+function noise(x,y,rad,remote){rad*=1.6;if(NET.on&&!isHost()){if(!remote)send({t:'nz',x:x|0,y:y|0,r:rad/1.6|0});return;}for(const z of zombies){if(z.st!=='chase'&&D2(x,y,z.x,z.y)<rad){z.st='alert';z.tx=x+(Math.random()-0.5)*80;z.ty=y+(Math.random()-0.5)*80;}}}
 function dmgZombie(z,v,a,from){if(NET.on&&!isHost()){send({t:'hitz',id:z.id,dmg:v,a});z.hitT=gameT;fx.push({t:'blood',x:z.x+(Math.random()-.5)*14,y:z.y+(Math.random()-.5)*14,r:3+Math.random()*6,l:30,m:30});for(let i=0;i<5;i++)fx.push({t:'chip',x:z.x,y:z.y,vx:Math.cos(a+(Math.random()-0.5))*120,vy:Math.sin(a+(Math.random()-0.5))*120,l:0.4,m:0.4,c:'#5a7a2a'});return;}z.hp-=v;if(Math.random()<.6)fx.push({t:'blood',x:z.x+(Math.random()-.5)*14,y:z.y+(Math.random()-.5)*14,r:3+Math.random()*6,l:30,m:30});z.hitT=gameT;z.st='chase';z.x+=Math.cos(a)*6;z.y+=Math.sin(a)*6;for(let i=0;i<5;i++)fx.push({t:'chip',x:z.x,y:z.y,vx:Math.cos(a+(Math.random()-0.5))*120,vy:Math.sin(a+(Math.random()-0.5))*120,l:0.4,m:0.4,c:'#5a7a2a'});
   if(z.hp<=0&&!z.dead){z.dead=true;fx.push({t:'corpse',x:z.x,y:z.y,a:z.a,l:25,m:25,r:z.r});if(from)send({t:'zkill',to:from,x:Math.round(z.x),y:Math.round(z.y)});else{stats.kills++;feed('🧟 Zombi öldürüldü');if(Math.random()<0.38)dropBag(z.x,z.y,rollLoot('zed'),'bag');}}}
 function dmgDeer(d,v,a){d.hp-=v;d.flee=6;d.a=a;fx.push({t:'chip',x:d.x,y:d.y,vx:Math.cos(a)*100,vy:Math.sin(a)*100,l:0.4,m:0.4,c:'#a33'});if(d.hp<=0&&!d.dead){d.dead=true;stats.deer=(stats.deer||0)+1;dropBag(d.x,d.y,[{id:'meatr',n:3},{id:'cloth',n:2}],'deer');feed('🦌 Geyik avlandı');}}
@@ -664,7 +669,7 @@ function attack(){
     if(bb){bb.hits=(bb.hits||0)+1;snd('chop');P.sta=Math.max(0,P.sta-2);for(let i=0;i<6;i++)fx.push({t:'chip',x:bb.x,y:bb.y,vx:(Math.random()-0.5)*150,vy:(Math.random()-0.5)*150,l:0.45,m:0.45,c:i%2?'#356a2c':'#24481f'});
       if(bb.hits>=2){bb.gone=true;if(bb.b>0)give('berry',bb.b*2);give('wood',1);feed('🌿 Çalı kesildi');markCut('b',bb.bi);}return;}}
   if(!best)return;
-  if(best.k!=='st'){P.sta=Math.max(0,P.sta-2);}
+  if(best.k!=='st'){P.sta=Math.max(0,P.sta-2);if(best.k!=='car')noise(P.x,P.y,100);}
   if(best.k==='tree'){const n=Math.min(best.amt,w.wood||1);best.amt-=n;give('wood',n);snd('chop');best.shake=0.2;for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#9a6a3a'});
     if(best.amt<=0){best.dead=true;best.gone=true;markCut('t',best.ti);best.fall=1.3;best.dust=0;best.fa=Math.atan2(best.y-P.y,best.x-P.x)+(Math.random()-0.5)*0.6;best.resp=gameT+600+Math.random()*900;best.gw=1;snd('fall');feed('🌲 Ağaç devrildi');}}
   else if(best.k==='rock'){const n=Math.min(best.amt,w.stone||1);best.amt-=n;give('stone',n);if(w.scrap&&Math.random()<w.scrap)give('scrap',1+(Math.random()*2|0));else if(Math.random()<0.08)give('scrap',1);snd('pick');for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#aaa'});
@@ -704,7 +709,7 @@ function update(dt){netTick(dt);
     if(P.sta<=3&&!P.exh){P.exh=true;feed('😮‍💨 Nefes nefese kaldın');}if(P.exh&&P.sta>35)P.exh=false;
     const sprint=(m>0.92||keys.ShiftLeft)&&!P.exh&&m>0.1;P.spr=sprint;const hIn=houses.find(h=>P.x>h.x&&P.x<h.x+h.w&&P.y>h.y&&P.y<h.y+h.h)||null;const inH=!!hIn;
     const sp=(sprint?205:130)*(P.hp<25?0.8:1)*(P.exh?0.82:1);
-    P.x+=mx*sp*dt;P.y+=my*sp*dt;P.moving=m>0.1;if(P.moving)P.walk+=dt*(sprint?14:10)*(P.exh?0.8:1);
+    P.x+=mx*sp*dt;P.y+=my*sp*dt;P.moving=m>0.1;if(sprint&&P.moving&&!P.inH&&(P.stepN=(P.stepN||0)-dt)<=0){P.stepN=0.6;noise(P.x,P.y,110);}if(P.moving)P.walk+=dt*(sprint?14:10)*(P.exh?0.8:1);
     P.sta=clamp(P.sta+(sprint?-11:(gameT-(P.lastAct||-9)<0.9?0:11))*dt,0,100);
     P.touch=null;collide(P,false);
     if(P.moving)for(const o of query(P.x,P.y,60)){let ax=null;
@@ -750,7 +755,7 @@ function update(dt){netTick(dt);
   // zombie separation
   for(let i=0;i<zombies.length;i++){const a=zombies[i];if(a.dead)continue;for(let j=i+1;j<zombies.length;j++){const b=zombies[j];if(b.dead)continue;const dx=b.x-a.x,dy=b.y-a.y,rr=a.r+b.r;if(Math.abs(dx)>rr||Math.abs(dy)>rr)continue;const dd=Math.hypot(dx,dy)||0.1;if(dd<rr){const p=(rr-dd)/2;a.x-=dx/dd*p;a.y-=dy/dd*p;b.x+=dx/dd*p;b.y+=dy/dd*p;}}}
   zombies=zombies.filter(z=>!z.dead);
-  const want=(NET.on&&!isHost())?0:qs<TUT?(night?5:2):Math.min(65,(night?30:18)+day*3+(curTown?14:0));if(zombies.length<want&&Math.random()<dt*(night?1.5:0.6))spawnZombie(false);
+  const want=(NET.on&&!isHost())?0:qs<TUT?(night?5:2):Math.min(38,(night?17:10)+day*2+(curTown?8:0));if(zombies.length<want&&Math.random()<dt*(night?1.5:0.6))spawnZombie(false);
   // deer
   for(const d of deer){if(d.dead)continue;const dp=D2(d.x,d.y,P.x,P.y);if(P.alive&&dp<200&&P.moving)d.flee=3;
     let sp;if(d.flee>0){d.flee-=dt;const a=Math.atan2(d.y-P.y,d.x-P.x);d.a=a+Math.sin(gameT*2)*0.3;sp=175;}
@@ -1488,6 +1493,7 @@ const ICN={
  scroll:'<path d="M6.4 4.4h11.2c1.2 0 2 .9 2 2v.8h-2.6M6.4 4.4c-1.3 0-2 1-2 2.1v.7h2.1M6.5 4.6v14.2c0 1.2.8 2 2 2h10.6c-.9-.5-1.4-1.2-1.4-2.2V6.4" fill="currentColor" fill-opacity=".14"/><path d="M9.3 9.2h5.6M9.3 12h5.1M9.3 14.8h3.8" stroke-width="1.2"/>',
  sprout:'<path d="M12 21.4v-8.6"/><path d="M12 13.3c-.3-3.6-2.8-5.6-6.8-5.4.1 3.9 2.8 5.8 6.8 5.4z" fill="currentColor" fill-opacity=".35"/><path d="M12.1 11.2c.4-3.8 3.1-5.9 7.1-5.6-.2 4-3 6.1-7.1 5.6z" fill="currentColor" fill-opacity=".6"/><path d="M6.6 21.6c3-.8 7.4-.9 10.8 0"/>',
  home:'<path d="M3.4 11.6L12 4.4l8.7 7.1"/><path d="M5.6 10.2v10.4h12.9V10.1" fill="currentColor" fill-opacity=".22"/><path d="M10.2 20.6v-5.2h3.7v5.2"/><path d="M16.2 7.5V3.8h2.1v5.4"/><path d="M17.4 2.6c-.8-.8.6-1.4-.2-2.3" stroke-width="1.1" stroke-opacity=".7"/>',
+ trash:'<path d="M4.6 6.6h14.8M9.4 6.4V4.3h5.2v2.1"/><path d="M6.3 6.8l1.1 13.4c.1.8.7 1.4 1.5 1.4h6.2c.8 0 1.4-.6 1.5-1.4l1.1-13.4" fill="currentColor" fill-opacity=".18"/><path d="M10.2 10.2l.3 7.6M13.8 10.2l-.3 7.6" stroke-width="1.3"/>',
  camp:'<path d="M2.6 20.6L10.4 5.2l9.3 15.4z" fill="currentColor" fill-opacity=".2"/><path d="M10.4 5.2l-.6 15.4M8.6 2.8l1.8 2.4 1.6-2.2"/><path d="M14.2 20.6c.9-1.6 2.6-2.6 4.6-2.6"/>'
 };
 function icSvg(n){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">'+(ICN[n]||'')+'</svg>';}
@@ -1509,10 +1515,18 @@ function renderRooms(rs){const el=$('onList');el.innerHTML='';if(!rs.length){el.
   for(const r of rs){const b=document.createElement('button');b.className='room'+(r.home?' home':'');b.disabled=r.n>=r.max;
     b.append(icEl(r.home?'home':r.priv?'lock':'camp'));
     const nm=document.createElement('span');nm.className='rn';const t=document.createElement('span');t.textContent=r.name;nm.append(t);
-    const sub=document.createElement('small');sub.textContent=r.home?(r.priv?'Evin burada • kod '+(r.code||''):'Evin burada'):r.priv?'Özel oda':r.n>=r.max?'Dolu':r.n?'Hayatta kalanlar var':'Boş – ilk sen gir';nm.append(sub);b.append(nm);
+    const sub=document.createElement('small');const bits=[];if(r.priv){bits.push(r.mine?'Senin odan':'Özel oda');if(r.code)bits.push('kod '+r.code);}if(r.home)bits.push('Evin burada');
+    if(!r.priv&&!r.home)bits.push(r.n>=r.max?'Dolu':r.n?'Hayatta kalanlar var':'Boş – ilk sen gir');sub.textContent=bits.join(' • ');nm.append(sub);
+    if(r.seen){const sn=document.createElement('small');sn.className='seen';sn.textContent='Son giriş: '+fmtSeen(r.seen);nm.append(sn);}b.append(nm);
     const right=document.createElement('span');const pp=document.createElement('span');pp.className='pips';for(let k=0;k<r.max;k++){const q=document.createElement('i');if(k<r.n)q.className='on';pp.append(q);}
     const pc=document.createElement('div');pc.className='pc';pc.textContent=r.n+'/'+r.max;right.append(pp,pc);b.append(right);
+    if(r.del){const dl=document.createElement('span');dl.className='rdel';dl.setAttribute('role','button');dl.append(icEl('trash'));
+      dl.onclick=e=>{e.stopPropagation();if(!dl.classList.contains('arm')){dl.classList.add('arm');dl.lastChild&&dl.lastChild.nodeType===3||dl.append('Sil?');setTimeout(()=>{dl.classList.remove('arm');if(dl.lastChild.nodeType===3)dl.lastChild.remove();},3000);
+        toast(r.home&&!r.mine?'Tekrar bas: evin silinir, oda listenden kalkar':'Tekrar bas: oda listenden kalkar. İçinde başkasının evi varsa oda ona geçer');return;}
+        sendRaw({t:'rdel',id:r.id});toast('🗑️ '+r.name+' listenden kaldırıldı');const L=getLast();if(L&&L.id===r.id){try{localStorage.removeItem('issiz_last');}catch(_){}updCont();}};b.append(dl);}
     b.onclick=()=>netJoin({id:r.id});el.append(b);}}
+function fmtSeen(t){const d=new Date(t),n=new Date(),A=['Oca','Şub','Mar','Nis','May','Haz','Tem','Ağu','Eyl','Eki','Kas','Ara'];const hm=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  const days=Math.floor((new Date(n.getFullYear(),n.getMonth(),n.getDate())-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/864e5);return days===0?'bugün '+hm:days===1?'dün '+hm:d.getDate()+' '+A[d.getMonth()]+(d.getFullYear()!==n.getFullYear()?' '+d.getFullYear():'');}
 function myName(){NET.name=($('onName').value||'').trim().slice(0,14)||'Oyuncu';try{localStorage.setItem('issiz_name',NET.name);}catch(_){}return NET.name;}
 function netJoin(o){myName();if(!NET.ws||NET.ws.readyState!==1){onStat('Önce sunucuya bağlanmalısın…');netConnect();return;}sendRaw({t:'hello',name:NET.name,uid:UID});sendRaw(Object.assign({t:'join'},o));onStat('Odaya giriliyor…');}
 function remoteFrom(p){const q={id:p.id,name:p.name||'Oyuncu',x:0,y:0,tx:0,ty:0,a:0,w:0,mv:0,run:0,it:null,hp:100,alive:1,swT:0,lastSw:0,has:false};if(p.st){applySt(q,p.st,true);q.has=true;}return q;}
@@ -1558,6 +1572,8 @@ function onNet(m){switch(m.t){
   case 'gdrop':addGround(m.g);break;
   case 'gset':{const c=containers.find(c=>c.gid===m.id&&!c.dead);if(c){c.items.length=0;c.items.push(...cleanItems(m.items));if(!c.items.length)c.dead=true;if(openCont===c){if(c.dead)closeInv();else renderInv();}}break;}
   case 'cut':applyCut(m.k,m.i);break;
+  case 'nz':if(isHost())noise(+m.x||0,+m.y||0,Math.min(1000,+m.r||0),true);break;
+  case 'kicked':{toast('⚠️ '+(m.msg||'Odadan çıkarıldın'));onStat('⚠️ '+(m.msg||'Odadan çıkarıldın'));try{localStorage.removeItem('issiz_last');}catch(_){}if(running){save();running=false;paused=false;$('pauseS').classList.add('hidden');$('hudAll').classList.add('hidden');$('startS').classList.remove('hidden');showOn(true);}sendRaw({t:'list'});break;}
   case 'homes':NET.homes=new Map((m.list||[]).map(([i,uid,name])=>[i,{uid,name}]));break;
   case 'hdoor':{const d=hdoors[m.i];if(d){d.open=!!m.op;d.broken=!!m.br;if(!m.br&&d.hp<=0)d.hp=d.mhp;}break;}
   case 'stash':{const [hi,fi]=String(m.k).split(':').map(Number);const h=houses[hi],f=h&&h.furn[fi];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(m.items));f.c.searched=true;f.c.srv=true;if(openCont===f.c)renderInv();}break;}
