@@ -181,7 +181,7 @@ function handle(c, m) {
     case 'build': if (r && m.s && ALLOWED.has(m.s.t) && r.structs.size < 4000) {
       const s = { t: m.s.t, x: Math.round(num(m.s.x)), y: Math.round(num(m.s.y)), op: m.s.op ? 1 : 0 }, k = s.t + ':' + s.x + ':' + s.y; if (m.s.pt) s.pt = Math.floor(num(m.s.pt));
       if (!r.structs.has(k)) { r.structs.set(k, s); dirty = true; bc(r, { t: 'build', s }, c); } } break;
-    case 'unbuild': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y;
+    case 'unbuild': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y; if (m.st === 'box') { r.stash.delete('b' + x + '_' + y); dirty = true; }
       if (r.structs.delete(k)) { dirty = true; bc(r, { t: 'unbuild', st: m.st, x, y }, c); } } break;
     case 'door': if (r) { const s = r.structs.get('door:' + Math.round(num(m.x)) + ':' + Math.round(num(m.y)));
       if (s) { s.op = m.op ? 1 : 0; dirty = true; bc(r, { t: 'door', x: s.x, y: s.y, op: s.op }, c); } } break;
@@ -212,7 +212,7 @@ function handle(c, m) {
       if (ow && ow.uid !== c.uid) { c.json({ t: 'err', msg: 'Bu ev başka bir oyuncuya ait' }); c.json({ t: 'homes', list: homesList(r) }); return; }
       for (const [k, v] of r.homes) if (v.uid === c.uid) r.homes.delete(k); r.homes.set(h, { uid: c.uid, name: c.name }); dirty = true; bc(r, { t: 'homes', list: homesList(r) }); } break;
     case 'hdoor': if (r) { const i = Math.floor(num(m.i)); if (i < 0 || i > 5000) return; r.hdoors.set(i, [i, m.op ? 1 : 0, m.br ? 1 : 0]); dirty = true; bc(r, { t: 'hdoor', i, op: m.op ? 1 : 0, br: m.br ? 1 : 0 }, c); } break;
-    case 'stash': if (r) { const k = String(m.k || ''); if (!/^\d{1,4}:\d{1,2}$/.test(k)) return; const items = cleanItems(m.items).slice(0, 24);
+    case 'stash': if (r) { const k = String(m.k || ''); if (!/^(\d{1,4}:\d{1,2}|b-?\d{1,5}_-?\d{1,5})$/.test(k)) return; const items = cleanItems(m.items).slice(0, 24);
       if (!r.stash.has(k) && r.stash.size > 40000) return;
       r.stash.set(k, items); dirty = true; bc(r, { t: 'stash', k, items }, c); } break;
     // dolaptan alma: ilk açan içeriği bildirir, sonra sunucu neyin kaldığını tutar; olmayanı alan geri verir

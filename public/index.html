@@ -656,7 +656,10 @@ function houseOwner(h){if(!h)return null;if(NET.on)return NET.homes.get(h.idx)||
 function isMine(h){const o=houseOwner(h);return !!(o&&o.uid===UID);}
 function isStash(c){return !!(c&&c.f&&c.house&&houseOwner(c.house));}
 function stashKey(c){return c.house.idx+':'+c.house.furn.indexOf(c.f);}
-function syncCont(c){if(!c)return;if(c.f&&c.house)c.mod=true;if(c.gid&&NET.on)send({t:'gset',id:c.gid,items:cleanItems(c.items)});else if(c.f&&c.house&&NET.on)send({t:'stash',k:stashKey(c),items:cleanItems(c.items)});}
+const boxKey=c=>'b'+c.x+'_'+c.y;
+function applyBoxStash(k,items){const [x,y]=String(k).slice(1).split('_').map(Number);const st=structs.find(o=>!o.dead&&o.t==='box'&&o.x===x&&o.y===y);if(st){st.items.length=0;st.items.push(...cleanItems(items));}else{(pendBox[k]=items);}}
+const pendBox={};
+function syncCont(c){if(!c)return;if(c.f&&c.house)c.mod=true;if(c.kind==='box'&&NET.on){send({t:'stash',k:boxKey(c),items:cleanItems(c.items)});return;}if(c.gid&&NET.on)send({t:'gset',id:c.gid,items:cleanItems(c.items)});else if(c.f&&c.house&&NET.on)send({t:'stash',k:stashKey(c),items:cleanItems(c.items)});}
 function takeSync(c,before,taken){if(!c)return;if(c.f&&c.house){c.mod=true;if(NET.on){send({t:'ctake',k:stashKey(c),init:c.srv?null:cleanItems(before),take:taken});c.srv=true;return;}}syncCont(c);}
 function addGround(g){if(containers.some(c=>c.gid===g.id&&!c.dead))return;containers.push({x:g.x,y:g.y,kind:g.kind==='body'?'body':'bag',items:cleanItems(g.items),resp:-1,t:gameT,gid:g.id});}
 function dropBag(x,y,items,kind){if(!items.length)return;if(!kind||kind==='bag'){const ex=containers.find(c=>c.kind==='bag'&&!c.dead&&D2(c.x,c.y,x,y)<40);if(ex){ex.items.push(...items);ex.t=gameT;compactCont(ex);return;}}containers.push({x:x+(Math.random()-0.5)*20,y:y+(Math.random()-0.5)*20,kind:kind||'bag',items,resp:-1,t:gameT});}
@@ -697,7 +700,7 @@ function load(){SAVEKEY='issiz_v2';let d;try{d=JSON.parse(localStorage.getItem('
 function hasSave(){try{return !!localStorage.getItem('issiz_v2');}catch(_){return false;}}
 
 // ---------- structures ----------
-function addStruct(t,x,y,hp,items,op,ex){const d=SD[t],h=d.sz/2;const o=rect({k:'st',t,x,y,hp:hp??d.hp,mhp:d.hp,door:!!d.door,open:!!op,solid:!!d.solid},x-h,y-h,d.sz,d.sz);if(ex&&ex.pt)o.pt=ex.pt;if(t==='box')o.items=items||[];structs.push(o);if(d.solid)gAdd(o);if(t==='box'){o.cont={x,y,kind:'box',items:o.items,resp:-1,st:o};containers.push(o.cont);}if(t==='bag')spawnBag={x,y};return o;}
+function addStruct(t,x,y,hp,items,op,ex){const d=SD[t],h=d.sz/2;const o=rect({k:'st',t,x,y,hp:hp??d.hp,mhp:d.hp,door:!!d.door,open:!!op,solid:!!d.solid},x-h,y-h,d.sz,d.sz);if(ex&&ex.pt)o.pt=ex.pt;if(t==='box')o.items=items||[];structs.push(o);if(d.solid)gAdd(o);if(t==='box'){o.cont={x,y,kind:'box',items:o.items,resp:-1,st:o};containers.push(o.cont);const pk='b'+x+'_'+y;if(typeof pendBox!=='undefined'&&pendBox[pk]){o.items.push(...cleanItems(pendBox[pk]));delete pendBox[pk];}}if(t==='bag')spawnBag={x,y};return o;}
 function breakStruct(s){if(NET.on&&isHost()&&s.t!=='bag')send({t:'unbuild',st:s.t,x:s.x,y:s.y});s.dead=true;gDel(s);if(s.cont){s.cont.dead=true;if(s.items.length)dropBag(s.x,s.y,s.items);}if(s.t==='bag'&&spawnBag&&spawnBag.x===s.x&&spawnBag.y===s.y){spawnBag=null;feed('🛏️ Uyku tulumun yok edildi!');}
   for(let i=0;i<8;i++)fx.push({t:'chip',x:s.x,y:s.y,vx:(Math.random()-0.5)*160,vy:(Math.random()-0.5)*160,l:0.5,m:0.5,c:s.t==='walls'?'#999':'#8a5a2a'});}
 
@@ -1385,20 +1388,15 @@ function makeIcons(){const EXT={axe:[-5,32],pick:[-5,28],bat:[-5,31],spear:[-16,
   const LG=(X,x0,y0,x1,y1,st)=>{const g2=X.createLinearGradient(x0,y0,x1,y1);st.forEach((c,k)=>g2.addColorStop(k/(st.length-1),c));return g2;};
   const RG=(X,x,y,r0,r1,st)=>{const g2=X.createRadialGradient(x,y,r0,x,y,r1);st.forEach((c,k)=>g2.addColorStop(k/(st.length-1),c));return g2;};
   const HL=(X,x,y,rx,ry,a)=>{X.save();X.shadowBlur=0;E(X,x,y,rx,ry,`rgba(255,255,255,${a||.45})`,null,0,-0.5);X.restore();};
-  {const c=document.createElement('canvas');c.width=c.height=96;const X=c.getContext('2d');X.lineJoin='round';X.lineCap='round';X.shadowColor='rgba(255,240,210,.45)';X.shadowBlur=3;const ol='#5a2e10';
-    // bilek
-    X.beginPath();X.moveTo(34,70);X.lineTo(32,92);X.lineTo(64,92);X.lineTo(62,70);X.closePath();X.fillStyle=LG(X,32,0,64,0,['#d89458','#f6c48a','#d08a4e']);X.fill();X.strokeStyle=ol;X.lineWidth=3;X.stroke();
-    // avuç gövdesi
-    X.beginPath();X.moveTo(22,40);X.bezierCurveTo(20,60,26,76,48,78);X.bezierCurveTo(70,78,76,62,74,40);X.closePath();X.fillStyle=RG(X,40,48,4,40,['#ffdcae','#f2b678','#d08a4e']);X.fill();X.strokeStyle=ol;X.lineWidth=3;X.stroke();
-    // kıvrık parmaklar: tek blok, yumuşak ayrımlar
-    X.beginPath();X.moveTo(22,46);X.lineTo(22,30);X.quadraticCurveTo(22,22,30,22);X.lineTo(66,22);X.quadraticCurveTo(75,22,75,30);X.lineTo(75,46);X.closePath();
-    X.fillStyle=LG(X,0,22,0,46,['#ffdcae','#f4bc80','#e0a060']);X.fill();X.strokeStyle=ol;X.lineWidth=3;X.stroke();
-    X.strokeStyle='rgba(170,100,50,.45)';X.lineWidth=2;for(const x of [35,48,61]){X.beginPath();X.moveTo(x,24);X.lineTo(x,34);X.stroke();}
-    E(X,40,27,12,2.6,'rgba(255,255,255,.5)');
-    // başparmak
-    X.beginPath();X.moveTo(20,50);X.bezierCurveTo(24,42,46,42,58,48);X.bezierCurveTo(64,51,62,60,54,60);X.bezierCurveTo(42,60,30,60,22,62);X.bezierCurveTo(16,60,16,54,20,50);X.closePath();
-    X.fillStyle=LG(X,0,42,0,62,['#ffe0b6','#f0b070','#d88c4e']);X.fill();X.strokeStyle=ol;X.lineWidth=2.8;X.stroke();
-    E(X,32,48,8,2.4,'rgba(255,255,255,.45)');window.FISTI=c;}
+  {const c=document.createElement('canvas');c.width=c.height=96;const X=c.getContext('2d');X.lineJoin='round';X.lineCap='round';const ol='#6a3410',sh=[];
+    sh.push(()=>{X.beginPath();X.moveTo(36,66);X.lineTo(34,90);X.quadraticCurveTo(48,94,62,90);X.lineTo(62,66);X.closePath();});
+    sh.push(()=>{X.beginPath();X.moveTo(20,38);X.bezierCurveTo(18,58,24,74,46,76);X.bezierCurveTo(68,76,78,62,77,40);X.closePath();});
+    const F=[[18,30],[32,26],[46,26],[60,30]];for(const [x,y] of F)sh.push(()=>{X.beginPath();X.roundRect(x,y,16,24,8);});
+    sh.push(()=>{X.beginPath();X.moveTo(18,52);X.bezierCurveTo(20,44,40,44,54,48);X.bezierCurveTo(62,50,62,60,54,61);X.bezierCurveTo(40,62,28,62,21,62);X.bezierCurveTo(15,60,15,55,18,52);X.closePath();});
+    X.shadowColor='rgba(255,240,210,.45)';X.shadowBlur=3;for(const f of sh){f();X.strokeStyle=ol;X.lineWidth=6;X.stroke();}X.shadowBlur=0;
+    const skin=(y0,y1)=>LG(X,0,y0,0,y1,['#ffdcae','#f6be82','#e09c5c']);sh[0]();X.fillStyle=skin(66,92);X.fill();sh[1]();X.fillStyle=skin(38,76);X.fill();
+    F.forEach(([x,y],k)=>{sh[2+k]();X.fillStyle=LG(X,x,0,x+16,0,['#eaa868','#ffdcae','#eaa868']);X.fill();E(X,x+8,y+6,4,2.4,'rgba(255,255,255,.5)');});
+    sh[6]();X.fillStyle=skin(44,62);X.fill();E(X,32,49,9,2.4,'rgba(255,255,255,.4)');E(X,52,55,5,3.6,'rgba(200,120,60,.35)');window.FISTI=c;}
   MK('wood',X=>{X.save();X.translate(48,50);X.rotate(-0.42);RR(X,-36,-15,64,30,14,LG(X,0,-15,0,15,['#b07a44','#8a5a2e','#5e3a1a']),'#3a2210',3);
     X.strokeStyle='rgba(60,34,14,.55)';X.lineWidth=2;for(const y of [-8,-1,6]){X.beginPath();X.moveTo(-30,y);X.bezierCurveTo(-14,y-3,2,y+3,18,y);X.stroke();}
     E(X,28,0,11,15,RG(X,28,0,2,15,['#f2d6a0','#dcb47a','#b88a50']),'#3a2210',3);for(const r of [4,8,12])E(X,28,0,r*0.7,r,null,'rgba(140,96,50,.7)',1.4);
@@ -1897,7 +1895,7 @@ function remoteFrom(p){const q={id:p.id,name:p.name||'Oyuncu',x:0,y:0,tx:0,ty:0,
 function applySt(q,s,snap){q.tx=s.x;q.ty=s.y;if(snap){q.x=s.x;q.y=s.y;}q.a=s.a;q.w=s.w;q.mv=s.mv;q.run=s.run;q.it=s.it;q.hp=s.hp;q.alive=s.alive;if(s.sw&&!q.lastSw)q.swT=0.2;q.lastSw=s.sw;}
 function applyRoomState(m){if(m.wz&&m.wz.length)setTimeout(()=>onNet&&onNet({t:'wz',list:m.wz}),50);for(const [i,n] of m.ninf||[]){if(nests[i])nests[i].inf=n;}for(const [i,t] of m.lakes||[]){if(waters[i])waters[i].dirtyT=t;}for(const c of m.cut||[])applyCut(c[0],+c.slice(1));NET.homes=new Map((m.homes||[]).map(([i,uid,name])=>[i,{uid,name}]));
   for(const [i,op,br] of m.hdoors||[]){const d=hdoors[i];if(d){d.open=!!op;d.broken=!!br;if(!br&&d.hp<=0)d.hp=d.mhp;}}
-  for(const [k,items] of m.stash||[]){const [hi,fi]=String(k).split(':').map(Number);const h=houses[hi],f=h&&h.furn[fi];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(items));f.c.searched=true;f.c.srv=true;}}
+  for(const [k,items] of m.stash||[]){if(String(k)[0]==='b'){applyBoxStash(k,items);continue;}const [hi,fi]=String(k).split(':').map(Number);const h=houses[hi],f=h&&h.furn[fi];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(items));f.c.searched=true;f.c.srv=true;}}
   for(const [i,v] of NET.homes)if(v.uid===UID){homeH=houses[i]||homeH;}}
 function startOnline(m){resetGhost();SAVEKEY='issiz_on_'+m.seed;let d=null;try{d=JSON.parse(localStorage.getItem(SAVEKEY));}catch(_){}
   seed=m.seed;gen(seed);structs=[];zombies=[];deer=[];fx=[];spawnBag=null;qHut=false;
@@ -1944,7 +1942,7 @@ function onNet(m){switch(m.t){
   case 'kicked':{toast('⚠️ '+(m.msg||'Odadan çıkarıldın'));onStat('⚠️ '+(m.msg||'Odadan çıkarıldın'));try{localStorage.removeItem('issiz_last');}catch(_){}if(running){save();running=false;paused=false;$('pauseS').classList.add('hidden');$('hudAll').classList.add('hidden');$('startS').classList.remove('hidden');showOn(true);}sendRaw({t:'list'});break;}
   case 'homes':NET.homes=new Map((m.list||[]).map(([i,uid,name])=>[i,{uid,name}]));break;
   case 'hdoor':{const d=hdoors[m.i];if(d){d.open=!!m.op;d.broken=!!m.br;if(!m.br&&d.hp<=0)d.hp=d.mhp;}break;}
-  case 'stash':{const [hi,fi]=String(m.k).split(':').map(Number);const h=houses[hi],f=h&&h.furn[fi];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(m.items));f.c.searched=true;f.c.srv=true;if(openCont===f.c)renderInv();}break;}
+  case 'stash':{if(String(m.k)[0]==='b'){applyBoxStash(m.k,m.items);if(openCont&&openCont.kind==='box')renderInv();break;}const [hi,fi]=String(m.k).split(':').map(Number);const h=houses[hi],f=h&&h.furn[fi];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(m.items));f.c.searched=true;f.c.srv=true;if(openCont===f.c)renderInv();}break;}
   case 'cfail':{for(const t of m.fail||[]){if(IT[t.id])invTake(t.id,t.n|0);}toast('⚠️ Biri senden önce aldı');renderHot();if(openCont)renderInv();break;}
   case 'call':NET.calls=NET.calls.filter(c=>c.from!==m.from);NET.calls.push({from:m.from,name:m.name,x:m.x,y:m.y,t:gameT+40});bigToast('📣 '+m.name+' seni yanına çağırıyor!');snd('craft');break;
 }}
