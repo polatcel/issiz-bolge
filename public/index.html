@@ -148,6 +148,22 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 .onMode .notes{display:none}.notes summary .ic{width:18px;height:18px;vertical-align:-4px}
 @media (orientation:landscape) and (max-height:600px){.big.mb{padding:6px 12px;width:240px}.big.mb small{display:none}.big.mb .ic{width:24px;height:24px;flex-basis:24px}.onBox{margin:8px auto 0!important;width:min(700px,94vw);display:grid!important;grid-template-columns:1fr 230px;column-gap:16px;align-items:start;grid-auto-flow:row dense}.onBox>*{grid-column:1}.onBox>.big.mb{grid-column:2;margin:4px 0}#onQuick{grid-row:1}#onPriv{grid-row:2}#onBack{grid-row:3}.onBox .onlist{max-height:52vh!important}.onBox .onlist{max-height:34vh}.onHead p{display:none}.onHead h2{font-size:20px}.icBig{width:34px!important;height:34px!important;flex-basis:34px!important}}
 .hs .gh{opacity:.28;filter:grayscale(1)}
+
+.onBox.hidden{display:none!important}
+.howSheet{max-width:440px;width:min(440px,94vw)}
+.howVp{overflow:hidden;border-radius:14px;touch-action:pan-y}
+.howTrack{display:flex;transition:transform .35s cubic-bezier(.2,.8,.2,1)}
+.howSl{flex:0 0 100%;padding:2px 2px 4px;box-sizing:border-box}
+.howSl svg{width:100%;height:auto;display:block;border-radius:12px;background:radial-gradient(ellipse at 50% 70%,#2c2414,#120d08 75%);border:1px solid #c8935a44}
+.howSl h4{margin:12px 0 4px;font-size:18px;color:#ffd9a0;display:flex;align-items:center;gap:8px}
+.howSl h4 em{font-style:normal;font-size:12px;color:#c8935a;border:1px solid #c8935a66;border-radius:8px;padding:0 6px}
+.howSl p{margin:0;font-size:14px;line-height:1.4;color:#eadcc4}
+.howNav{display:flex;align-items:center;justify-content:space-between;margin-top:12px}
+.howNav button{width:52px;height:44px;border-radius:12px;border:1.5px solid #c8935a;background:linear-gradient(#3a2a18,#1e160c);color:#ffd9a0;font-size:26px;font-weight:900;line-height:1}
+.howNav button:disabled{opacity:.3}
+.howNav button.go{width:auto;padding:0 16px;font-size:16px}
+.howDots{display:flex;gap:7px}.howDots i{width:8px;height:8px;border-radius:5px;background:#ffffff30;transition:.25s}.howDots i.on{width:22px;background:#ffb35a;box-shadow:0 0 6px #ff9a3a}
+@media (orientation:landscape) and (max-height:600px){.howSheet{max-width:640px;width:min(640px,94vw)}.howSl{display:grid;grid-template-columns:52% 1fr;gap:14px;align-items:center}.howSl h4{margin-top:0}}
 </style>
 </head>
 <body>
@@ -213,6 +229,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
   </div>
   <details class="notes" id="notes"><summary><i data-ic="scroll"></i> Son güncellemeler <span>v0.9 • 14 Aralık</span></summary>
     <ul>
+      <li>📖 Nasıl Oynanır artık 6 adımlı resimli tanıtım</li>
       <li>🧴 Matara: üret, su kenarında doldur, 5 yudum taşı</li>
       <li>🔍 Ev dolapları bir kez boşalınca yenilenmez; online'da biri aldıysa başkasına çıkmaz, malzeme daha nadir</li>
       <li>✋ Ye, İç, Ara, Aç tek tuşta; biten yiyecek kısayoldaki yerine geri gelir</li>
@@ -228,24 +245,10 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
     </ul>
   </details>
 </div>
-<div id="howM" class="modal hidden"><div class="sheet">
-  <h3>📖 Nasıl Oynanır<button class="x" id="howX">✖</button></h3>
-  <div class="howtxt">
-    <h4>🕹️ Kontroller</h4>
-    <p><b>Sol alt joystick</b>: yürü, sonuna kadar it: koş. <b>Sağ alttaki tuş</b>: dokun → en yakın hedefe otomatik vur, sürükle → elle nişan. <b>✋ tuşu</b>: ara, aç, iç, topla. Klavyede WASD + Shift, E, fare ile nişan.</p>
-    <h4>❤️ Hayatta kalma</h4>
-    <p>Can, açlık 🍖, susuzluk 💧 ve enerji ⚡ takip et. Göllerden su iç, yemiş topla, geyik avlayıp etini ateşte pişir. Koşmak ve vurmak enerji harcar; enerji bitince yavaşlarsın.</p>
-    <h4>🌲 Toplama ve üretim</h4>
-    <p>Ağaca vur → odun, kayaya vur → taş ve hurda. Çanta → <b>Üretim</b>: balta, kazma, mızrak, yay ve ok, mermi, bahçe çiti, taş duvar, kapı, sandık, kamp ateşi, Ev Anahtarı. Kurduğun bir şeyi sökmek için üzerine basılı tut.</p>
-    <h4>🏠 Evler ve yerleşme</h4>
-    <p>Eve girince çatı kalkar; dolap ve çekmeceleri 🔍 ara (dışarıdan aranamaz). <b>Ev Anahtarı</b> üretip bir evin içinde kullan: orası evin olur, öldüğünde orada doğarsın, dolapları depon olur. Anahtar tek kullanımlıktır. Kapıyı kapatınca ev diğer oyunculara kilitlenir.</p>
-    <h4>🧟 Zombiler ve gece</h4>
-    <p>Zombiler gece ve kasabalarda daha kalabalıktır. Kapalı evde seni zor fark ederler ama kapıyı kırabilirler (onarım: 4 odun). Gece 🔦 fener ve 🔥 ateş görmeni sağlar.</p>
-    <h4>🌐 Online</h4>
-    <p>10 kişilik odalara katıl. 👥 tuşundan oyuncuları takıma çağır, 📣 ile takımı yanına çağır, 💬 ile sohbet et. Yere atılan eşyaları herkes alabilir.</p>
-    <h4>🎯 Görevler</h4>
-    <p>Sol üstteki görevler seni adım adım yönlendirir: önce odun ve taş topla, balta yap, bir eve yerleş, sonra kasabaları keşfet.</p>
-  </div>
+<div id="howM" class="modal hidden"><div class="sheet cineSheet howSheet">
+  <h3><span class="h3i"><i data-ic="map"></i> Nasıl Oynanır</span><button class="x" id="howX">✖</button></h3>
+  <div class="howVp" id="howVp"><div class="howTrack" id="howTrack"></div></div>
+  <div class="howNav"><button id="howPrev">‹</button><div class="howDots" id="howDots"></div><button id="howNext">›</button></div>
 </div></div>
 <div id="soloM" class="modal hidden"><div class="sheet cineSheet">
   <h3><span class="h3i"><i data-ic="lantern"></i> Tek Kişilik</span><button class="x" id="soloX">✖</button></h3>
@@ -1577,7 +1580,66 @@ function drawMenu(now){const W2=innerWidth,H2=innerHeight,dpr=Math.min(2,deviceP
   gr=x.createRadialGradient(fx,fy-60,Math.min(W2,H2)*0.18,W2/2,H2/2,Math.max(W2,H2)*0.78);gr.addColorStop(0,'rgba(0,0,0,0)');gr.addColorStop(1,'rgba(0,0,0,.78)');x.fillStyle=gr;x.fillRect(0,0,W2,H2);
   for(let i=0;i<110;i++){x.fillStyle=Math.random()<.5?'rgba(255,255,255,.035)':'rgba(0,0,0,.09)';x.fillRect(Math.random()*W2,Math.random()*H2,1.5,1.5);}}
 function menuLoop(now){if(!$('startS').classList.contains('hidden'))drawMenu(now);requestAnimationFrame(menuLoop);}requestAnimationFrame(menuLoop);
-$('howB').onclick=()=>$('howM').classList.remove('hidden');$('howX').onclick=()=>$('howM').classList.add('hidden');
+// ---------- Nasıl Oynanır: resimli tanıtım ----------
+const HW='<svg viewBox="0 0 320 170" xmlns="http://www.w3.org/2000/svg" font-family="system-ui,sans-serif">';
+const HDEF='<defs><radialGradient id="hgf"><stop offset="0" stop-color="#ffb347" stop-opacity=".55"/><stop offset="1" stop-color="#ff7a00" stop-opacity="0"/></radialGradient><filter id="hgl"><feGaussianBlur stdDeviation="2"/></filter></defs>';
+const hFire=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><circle r="34" fill="url(#hgf)"/><path d="M-14 8l28-6M-14 2l28 6" stroke="#6a4424" stroke-width="5" stroke-linecap="round"/><path d="M0 4c-9 0-13-6-12-12 1-5 6-8 7-15 3 4 4 7 3 10 3-2 5-6 5-11 6 5 9 12 8 18-1 6-5 10-11 10z" fill="#ff8a1e"/><path d="M0 4c-4 0-6-3-5-6 1-3 3-4 4-7 2 3 3 5 2 7 2-1 3-2 3-4 2 3 3 5 2 7-1 2-3 3-6 3z" fill="#ffe08a"/></g>`;
+const hMan=(x,y,c,item)=>`<g transform="translate(${x} ${y})"><ellipse cy="2" rx="11" ry="4" fill="#0006"/><path d="M-6 0l2-14M6 0l-2-14" stroke="#3a3a2a" stroke-width="5" stroke-linecap="round"/><rect x="-9" y="-30" width="18" height="18" rx="6" fill="${c||'#5b6b3a'}"/><rect x="5" y="-29" width="7" height="13" rx="3" fill="#6a4a2a"/><circle cy="-36" r="7" fill="#e8b98a"/><path d="M-7 -38a7 6 0 0 1 14 0z" fill="#4a5a2a"/>${item||''}</g>`;
+const hZed=(x,y,sc)=>`<g transform="translate(${x} ${y}) scale(${sc||1})"><ellipse cy="2" rx="11" ry="4" fill="#0006"/><path d="M-6 0l1-14M6 0l-3-14" stroke="#3b3f33" stroke-width="5" stroke-linecap="round"/><path d="M-9 -12l1-18h16l2 18z" fill="#56624a"/><path d="M8 -27l14 4M-8 -27l13 6" stroke="#7d9a6a" stroke-width="4" stroke-linecap="round"/><circle cy="-36" r="7" fill="#8fae7a"/><circle cx="-2.5" cy="-37" r="1.6" fill="#ff3b2b"/><circle cx="3" cy="-37" r="1.6" fill="#ff3b2b"/></g>`;
+const hTree=(x,y,s)=>`<g transform="translate(${x} ${y}) scale(${s||1})"><ellipse cx="6" cy="2" rx="18" ry="5" fill="#0005"/><rect x="-4" y="-34" width="8" height="36" rx="2" fill="#5a3a1c"/><circle cy="-46" r="22" fill="#2f5a22"/><circle cx="-10" cy="-40" r="14" fill="#3d7029"/><circle cx="9" cy="-52" r="13" fill="#4a8232"/></g>`;
+const hT=(x,y,t,sz,c,a)=>`<text x="${x}" y="${y}" font-size="${sz||12}" fill="${c||'#f3e6d0'}" text-anchor="${a||'middle'}" font-weight="800">${t}</text>`;
+const hArr=(x1,y1,x2,y2)=>`<path d="M${x1} ${y1}L${x2} ${y2}" stroke="#ffc27a" stroke-width="3" stroke-linecap="round" stroke-dasharray="2 6"/><path d="M${x2} ${y2}l-9 -5M${x2} ${y2}l-9 5" stroke="#ffc27a" stroke-width="3" stroke-linecap="round" transform="rotate(${Math.atan2(y2-y1,x2-x1)*180/Math.PI} ${x2} ${y2})"/>`;
+const hBar=(x,y,w,f,c,ic)=>`<text x="${x-6}" y="${y+9}" font-size="13" text-anchor="end">${ic}</text><rect x="${x}" y="${y}" width="${w}" height="10" rx="5" fill="#0008"/><rect x="${x}" y="${y}" width="${w*f}" height="10" rx="5" fill="${c}"/>`;
+const HOW=[
+ {t:'Hareket ve dövüş',e:'1',p:'Sol tarafta parmağını kaydırarak yürü, sonuna kadar it, koş. Sağdaki yumruğa dokun: en yakın hedefe vurur. Sürüklersen nişan alırsın.',
+  svg:HW+HDEF+`<rect x="14" y="14" width="292" height="142" rx="18" fill="#1c160e" stroke="#c8935a" stroke-width="2"/><rect x="24" y="24" width="272" height="122" rx="10" fill="#26331c"/>
+   ${hTree(70,80,0.7)}${hTree(260,70,0.6)}${hMan(160,95)}${hZed(205,92,0.9)}
+   <circle cx="66" cy="118" r="24" fill="#fff1" stroke="#fff5" stroke-width="2"/><circle cx="78" cy="112" r="11" fill="#fff4"/><path d="M90 108l14-6" stroke="#ffc27a" stroke-width="3" stroke-linecap="round"/>
+   <circle cx="256" cy="118" r="24" fill="#c0553033" stroke="#e0705a" stroke-width="2.5"/>${hT(256,124,'✊',18)}
+   <circle cx="212" cy="128" r="15" fill="#1e2a12" stroke="#9fd86a" stroke-width="2"/>${hT(212,132,'Ara',9)}
+   ${hT(66,153,'YÜRÜ',9,'#ffc27a')}${hT(256,153,'VUR',9,'#ffc27a')}`},
+ {t:'Hayatta kal',e:'2',p:'Dört çubuğu izle: can, açlık, su ve enerji. Yemiş topla, gölden su iç, hayvan avla, etini ateşte pişir.',
+  svg:HW+HDEF+`${hBar(46,28,110,.8,'#e04848','❤️')}${hBar(46,50,110,.45,'#f0a030','🍖')}${hBar(46,72,110,.3,'#3a9ad8','💧')}${hBar(46,94,110,.9,'#d4e040','⚡')}
+   <ellipse cx="248" cy="138" rx="58" ry="16" fill="#2c6a9a" opacity=".85"/><ellipse cx="240" cy="134" rx="30" ry="6" fill="#7ac0e8" opacity=".35"/>
+   ${hFire(210,92,0.9)}${hT(232,56,'🍖',22)}${hT(282,74,'🍒',22)}${hT(282,120,'💧',18)}
+   ${hMan(60,150,null,'<text x="9" y="-24" font-size="11">🍒</text>')}${hT(84,140,'Eline al → Ye',10,'#9fd86a','start')}`},
+ {t:'Topla ve üret',e:'3',p:'Ağaca vur: odun. Kayaya vur: taş. Çantadaki Üretim bölümünden balta, mızrak, ateş, çit, kapı ve matara yap.',
+  svg:HW+HDEF+`${hTree(46,118,1)}<path d="M74 70l16-16" stroke="#8a5a2a" stroke-width="4" stroke-linecap="round"/><path d="M84 52l10 2 2 10z" fill="#c9c9c0"/>
+   ${hArr(100,90,138,90)}<g transform="translate(160 92)"><rect x="-18" y="-6" width="36" height="12" rx="6" fill="#8a5a30"/><rect x="-14" y="-18" width="36" height="12" rx="6" fill="#a06a36"/><circle cx="18" cy="0" r="6" fill="#d9a86a"/><circle cx="22" cy="-12" r="6" fill="#d9a86a"/></g>
+   <ellipse cx="168" cy="138" rx="18" ry="8" fill="#777"/><ellipse cx="164" cy="134" rx="12" ry="6" fill="#999"/>
+   ${hArr(192,92,226,92)}${hFire(262,72,0.75)}
+   <g transform="translate(262 140)"><path d="M-34 -6h68M-34 -16h68" stroke="#9a6a38" stroke-width="5"/><g fill="#7a4e24"><rect x="-36" y="-26" width="7" height="28"/><rect x="-4" y="-26" width="7" height="28"/><rect x="28" y="-26" width="7" height="28"/></g></g>
+   ${hT(160,34,'Odun + Taş',11,'#ffc27a')}${hT(262,34,'Ateş, çit, kapı…',11,'#ffc27a')}`},
+ {t:'Bir eve yerleş',e:'4',p:'Ev Anahtarı yap ve bir evin içinde kullan. Orası senin olur: öldüğünde orada doğarsın, dolapları depona dönüşür, kapıyı kapatınca başkalarına kilitlenir.',
+  svg:HW+HDEF+`<g transform="translate(58 92)"><circle cx="-12" r="16" fill="none" stroke="#ffc27a" stroke-width="5"/><circle cx="-12" r="5" fill="#ffc27a" fill-opacity=".4"/><path d="M4 0h40M30 0v10M40 0v7" stroke="#ffc27a" stroke-width="5" stroke-linecap="round"/></g>
+   ${hArr(110,92,142,92)}
+   <g transform="translate(220 100)"><path d="M-62 -10L0 -56l62 46" fill="#5a3a24" stroke="#3a2414" stroke-width="3"/><rect x="-52" y="-12" width="104" height="58" fill="#c9b08a" stroke="#6a5030" stroke-width="3"/>
+   <rect x="-12" y="10" width="24" height="36" fill="#6a4424"/><rect x="24" y="0" width="18" height="16" fill="#ffd27a"/><rect x="-42" y="0" width="18" height="16" fill="#ffd27a" opacity=".7"/>
+   <rect x="34" y="-50" width="10" height="20" fill="#6a4a3a"/><path d="M39 -54c-6-6 4-8-2-14" stroke="#ccc" stroke-width="2" fill="none" opacity=".6"/>
+   <g transform="translate(0 24)"><path d="M-5 -2v-4a5 5 0 0 1 10 0v4" stroke="#ffd27a" stroke-width="2" fill="none"/><rect x="-7" y="-2" width="14" height="10" rx="2" fill="#ffd27a"/></g></g>
+   ${hT(58,138,'🪵3 + 🪨2',12,'#ffc27a')}${hT(220,164,'Evin • Kilitli',11,'#ffd27a')}`},
+ {t:'Gece ve zombiler',e:'5',p:'Gece zombiler çoğalır. Kapıyı kapat, fenerini çantanda taşı, ateş yak. Zombiler kapıyı kırabilir: 4 odunla onar.',
+  svg:HW+HDEF+`<rect width="320" height="170" fill="#0a0d16" opacity=".75"/><circle cx="276" cy="30" r="15" fill="#f3ead0"/><circle cx="270" cy="26" r="15" fill="#0a0d16" opacity=".55"/>
+   ${[[30,20],[90,40],[140,16],[200,30],[240,60]].map(a=>`<circle cx="${a[0]}" cy="${a[1]}" r="1.2" fill="#fff" opacity=".7"/>`).join('')}
+   <g transform="translate(110 110)"><path d="M-54 -14L0 -52l54 38" fill="#2a1e14"/><rect x="-44" y="-16" width="88" height="54" fill="#3a3024"/><rect x="-10" y="4" width="20" height="34" fill="#5a3a1c" stroke="#ffc27a" stroke-width="1.5"/><rect x="20" y="-4" width="16" height="14" fill="#ffcf6a"/><circle cx="28" cy="3" r="20" fill="url(#hgf)"/></g>
+   ${hZed(210,140)}${hZed(250,150,0.85)}${hZed(290,136,0.75)}${hFire(40,140,0.7)}
+   <circle cx="110" cy="128" r="46" fill="url(#hgf)" opacity=".25"/>`},
+ {t:'Arkadaşlarla oyna',e:'6',p:'Online Oyna ile 10 kişilik sunuculara katıl ya da kodlu özel oda kur. 👥 ile takım kur, 📣 ile takımı yanına çağır, 💬 ile yaz.',
+  svg:HW+HDEF+`${hFire(160,128,1)}${hMan(110,132,'#5b6b3a')}${hMan(210,132,'#3a5a7a')}${hMan(160,92,'#7a4a3a')}
+   <g transform="translate(212 52)"><rect x="-4" y="-16" width="86" height="28" rx="10" fill="#f3e6d0"/><path d="M8 12l-6 10 14-10z" fill="#f3e6d0"/>${hT(39,3,'Buraya gel!',11,'#2a1e12')}</g>
+   <g transform="translate(46 40)"><rect x="-34" y="-16" width="68" height="30" rx="8" fill="none" stroke="#e8a55a" stroke-dasharray="4 3" stroke-width="2"/>${hT(0,6,'KURT',16,'#ffd9a0')}</g>${hT(46,68,'özel oda kodu',9,'#c8935a')}`}
+];
+let howI=0;
+function howBuild(){const tr=$('howTrack');tr.innerHTML=HOW.map(h=>`<div class="howSl">${h.svg}</svg><div><h4><em>${h.e}/${HOW.length}</em>${h.t}</h4><p>${h.p}</p></div></div>`).join('');
+  $('howDots').innerHTML=HOW.map(()=>'<i></i>').join('');howGo(0);}
+function howGo(i){howI=Math.max(0,Math.min(HOW.length-1,i));$('howTrack').style.transform=`translateX(${-100*howI}%)`;
+  [...$('howDots').children].forEach((d,k)=>d.classList.toggle('on',k===howI));$('howPrev').disabled=howI===0;
+  const nx=$('howNext');const last=howI===HOW.length-1;nx.textContent=last?'Başla':'›';nx.classList.toggle('go',last);}
+$('howPrev').onclick=()=>howGo(howI-1);
+$('howNext').onclick=()=>{if(howI===HOW.length-1){$('howM').classList.add('hidden');return;}howGo(howI+1);};
+{let sx=null,sy=0;const vp=$('howVp');vp.addEventListener('touchstart',e=>{sx=e.touches[0].clientX;sy=e.touches[0].clientY;},{passive:true});
+ vp.addEventListener('touchend',e=>{if(sx==null)return;const dx=e.changedTouches[0].clientX-sx,dy=e.changedTouches[0].clientY-sy;if(Math.abs(dx)>40&&Math.abs(dx)>Math.abs(dy))howGo(howI+(dx<0?1:-1));sx=null;},{passive:true});}
+$('howB').onclick=()=>{if(!$('howTrack').children.length)howBuild();else howGo(0);paintIcons($('howM'));$('howM').classList.remove('hidden');};$('howX').onclick=()=>$('howM').classList.add('hidden');
 $('howM').addEventListener('click',e=>{if(e.target.id==='howM')$('howM').classList.add('hidden');});
 makeIcons();
 // ---------- loop & screens ----------
