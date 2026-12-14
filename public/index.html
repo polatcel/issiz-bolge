@@ -187,7 +187,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
     <h4>❤️ Hayatta kalma</h4>
     <p>Can, açlık 🍖, susuzluk 💧 ve enerji ⚡ takip et. Göllerden su iç, yemiş topla, geyik avlayıp etini ateşte pişir. Koşmak ve vurmak enerji harcar; enerji bitince yavaşlarsın.</p>
     <h4>🌲 Toplama ve üretim</h4>
-    <p>Ağaca vur → odun, kayaya vur → taş ve hurda. Çanta → <b>Üretim</b>: balta, kazma, mızrak, yay ve ok, mermi, duvar, kapı, sandık, kamp ateşi, Ev Anahtarı. Kurduğun bir şeyi sökmek için üzerine basılı tut.</p>
+    <p>Ağaca vur → odun, kayaya vur → taş ve hurda. Çanta → <b>Üretim</b>: balta, kazma, mızrak, yay ve ok, mermi, bahçe çiti, taş duvar, kapı, sandık, kamp ateşi, Ev Anahtarı. Kurduğun bir şeyi sökmek için üzerine basılı tut.</p>
     <h4>🏠 Evler ve yerleşme</h4>
     <p>Eve girince çatı kalkar; dolap ve çekmeceleri 🔍 ara (dışarıdan aranamaz). <b>Ev Anahtarı</b> üretip bir evin içinde kullan: orası evin olur, öldüğünde orada doğarsın, dolapları depon olur. Anahtar tek kullanımlıktır. Kapıyı kapatınca ev diğer oyunculara kilitlenir.</p>
     <h4>🧟 Zombiler ve gece</h4>
@@ -258,7 +258,7 @@ const IT={
  bow:{n:'Yay',i:'🏹',st:1,w:{t:'r',dmg:40,rng:500,cd:0.85,ammo:'arrow',spr:0.045,noise:120}},
  pistol:{n:'Tabanca',i:'🔫',st:1,w:{t:'r',dmg:32,rng:640,cd:0.28,ammo:'ammo',mag:12,spr:0.06,noise:650,rl:1.4}},
  rifle:{n:'Tüfek',i:'🎯',st:1,w:{t:'r',dmg:80,rng:980,cd:0.95,ammo:'ammo',mag:5,spr:0.012,noise:950,rl:2.2}},
- fire:{n:'Kamp Ateşi',i:'🔥',st:5,b:'fire',d:'Işık, sıcaklık, et pişirme'},wallw:{n:'Ahşap Duvar',i:'🟫',st:30,b:'wallw'},walls:{n:'Taş Duvar',i:'⬜',st:30,b:'walls'},
+ fire:{n:'Kamp Ateşi',i:'🔥',st:5,b:'fire',d:'Işık, sıcaklık, et pişirme'},wallw:{n:'Ahşap Çit',i:'🚧',st:30,b:'wallw',d:'Bahçe çiti – zombileri durdurur'},walls:{n:'Taş Duvar',i:'⬜',st:30,b:'walls'},
  door:{n:'Kapı',i:'🚪',st:5,b:'door',d:'Sen geçersin, zombiler geçemez'},box:{n:'Sandık',i:'📦',st:5,b:'box',d:'Eşya sakla'},key:{n:'Ev Anahtarı',i:'🔑',st:5,use:{home:1},d:'Tek kullanımlık. Bir evin içindeyken Kullan: orası senin evin olur, öldüğünde orada doğarsın'},
  bag:{n:'Uyku Tulumu',i:'🛏️',st:2,b:'bag',d:'Öldüğünde burada doğarsın'},
  hut:{n:'Basit Kulübe',i:'🛖',st:1,b:'hut',d:'Kapılı küçük ahşap kulübe (16 parça)'}
@@ -739,6 +739,25 @@ const FH={bed:12,wardrobe:44,dresser:22,nightstand:16,fridge:40,counter:20,table
 const FC={bed:'#3a2416',wardrobe:'#4a3220',dresser:'#5a3e24',nightstand:'#5a3e24',fridge:'#a8adb2',counter:'#5e6266',table:'#5a3a20',sofa:'#3a2a24',shelf:'#5a6066',toolbox:'#7a2a20',gunlocker:'#2a362a',desk:'#4a3220',crate:'#4a4426'};
 function drawWall(w,col,hh){g.fillStyle=shade(col,-38);g.fillRect(w.rx,w.ry+w.rh-hh,w.rw,hh);g.fillStyle=col;g.fillRect(w.rx,w.ry-hh,w.rw,w.rh);g.fillStyle='rgba(255,255,255,.14)';g.fillRect(w.rx,w.ry-hh,w.rw,2);
   if(w.ext&&w.rw>w.rh&&w.rw>110&&hh>24){g.fillStyle='#8fc0d8';g.fillRect(w.rx+w.rw*0.3,w.ry+w.rh-hh*0.78,w.rw*0.4,hh*0.38);g.strokeStyle='rgba(40,30,20,.8)';g.lineWidth=2;g.strokeRect(w.rx+w.rw*0.3,w.ry+w.rh-hh*0.78,w.rw*0.4,hh*0.38);}}
+function fenceN(s){const a=stAt(s.x-40,s.y),b=stAt(s.x+40,s.y),c=stAt(s.x,s.y-40),d=stAt(s.x,s.y+40);const f=o=>o&&(o.t==='wallw'||o.t==='door');return (a&&a.t==='wallw')||(b&&b.t==='wallw')||(c&&c.t==='wallw')||(d&&d.t==='wallw')?{w:f(a),e:f(b),n:f(c),s:f(d)}:null;}
+function fPost(x,y,PH){g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(x+3,y+2,6,3,0,0,7);g.fill();g.fillStyle='#4e3218';g.fillRect(x-4,y-PH,8,PH);g.fillStyle='#8a5c30';g.fillRect(x-4,y-PH,5,PH);g.fillStyle='#a87440';g.beginPath();g.moveTo(x-4,y-PH);g.lineTo(x,y-PH-5);g.lineTo(x+4,y-PH);g.fill();}
+function fRailH(x1,x2,y,PH){for(const r of [0.38,0.78]){const yy=y-PH*r;g.fillStyle='#5a3a1c';g.fillRect(x1,yy,x2-x1,5);g.fillStyle='#9a6a38';g.fillRect(x1,yy,x2-x1,3);}}
+function fRailV(x,y1,y2,PH){for(const r of [0.38,0.78]){const yy=PH*r;g.fillStyle='#5a3a1c';g.fillRect(x-2,y1-yy,5,y2-y1);g.fillStyle='#9a6a38';g.fillRect(x-2,y1-yy,3,y2-y1);}}
+function drawFence(s){const n=fenceN(s)||{},PH=34/K,x=s.x,y=s.y,con=o=>o&&(o.t==='wallw'||o.t==='door');
+  const W=stAt(x-40,y),E=stAt(x+40,y),N=stAt(x,y-40),S=stAt(x,y+40);const w=con(W),e=con(E),nn=con(N),ss=con(S);
+  const any=w||e||nn||ss;
+  // vertical (north-south) rails drawn first (behind)
+  if(nn)fRailV(x,y-20,y,PH);
+  if(ss)fRailV(x,y,y+20,PH);
+  if(w)fRailH(x-20,x,y,PH);if(e)fRailH(x,x+20,y,PH);
+  if(!any){fRailH(x-18,x+18,y,PH);fPost(x-16,y,PH);fPost(x+16,y,PH);}
+  fPost(x,y,PH);
+  // grass tufts at base
+  g.fillStyle='rgba(70,110,40,.55)';g.fillRect(x-7,y-2,3,3);g.fillRect(x+5,y-1,2,3);}
+function drawGate(s){const n=fenceN(s),PH=30/K,x=s.x,y=s.y,hz=n.w||n.e||!(n.n||n.s);g.fillStyle='#6a4424';g.strokeStyle='#3e2810';g.lineWidth=1.5;
+  if(hz){for(const r of [0.3,0.7]){g.fillStyle='#8a5a2a';g.fillRect(x-18,y-PH*r-2,36,5);}for(let i=-15;i<=15;i+=7.5){g.fillStyle='#7a4e24';g.fillRect(i+x-2,y-PH*0.86,5,PH*0.8);}g.strokeStyle='#5a3a1a';g.lineWidth=3;g.beginPath();g.moveTo(x-16,y-PH*0.25);g.lineTo(x+16,y-PH*0.75);g.stroke();fPost(x-20,y,PH+6);fPost(x+20,y,PH+6);}
+  else{for(const r of [0.3,0.7]){g.fillStyle='#8a5a2a';g.fillRect(x-2,y-20-PH*r,5,40);}g.fillStyle='#7a4e24';g.fillRect(x-3,y-20-PH*0.85,6,40);fPost(x,y-20,PH+6);fPost(x,y+20,PH+6);}
+  g.fillStyle='#e0c060';g.beginPath();g.arc(hz?x+10:x,hz?y-PH*0.5:y+8-PH*0.5,2.5,0,7);g.fill();}
 function solidFace(s,h,ht){if(!ht)return;g.fillStyle=s.t==='walls'?'#5e5e5a':s.t==='box'?'#5a3a1a':'#4e3218';g.fillRect(s.x-h,s.y+h-ht/K,h*2,ht/K);}
 const CH=400,CS=1.25,chunks=new Map();
 function chunk(cx,cy){const key=cx+','+cy;let c=chunks.get(key);if(c){chunks.delete(key);chunks.set(key,c);return c;}
@@ -861,11 +880,11 @@ function draw(){
   if(P.alive)dl.push({y:P.y,f:drawP});
   
   // solid structs
-  for(const s of structs){if(s.dead||!inV(s.x,s.y,40)||!SD[s.t].solid)continue;dl.push({y:s.y+SD[s.t].sz/2,f:()=>{const h=SD[s.t].sz/2,ht=(s.t==='door'&&s.open)?0:s.t==='box'?22:50;solidFace(s,h,ht);g.save();g.translate(0,-ht/K);
-    if(s.t==='wallw'){g.fillStyle='#7a5230';g.fillRect(s.x-h,s.y-h,h*2,h*2);g.strokeStyle='#4a3018';g.lineWidth=2;for(let i=-h+10;i<h;i+=10){g.beginPath();g.moveTo(s.x-h,s.y+i);g.lineTo(s.x+h,s.y+i);g.stroke();}g.strokeRect(s.x-h,s.y-h,h*2,h*2);}
+  for(const s of structs){if(s.dead||!inV(s.x,s.y,40)||!SD[s.t].solid)continue;dl.push({y:s.y+SD[s.t].sz/2,f:()=>{const h=SD[s.t].sz/2,ht=(s.t==='door'&&s.open)?0:s.t==='box'?22:s.t==='wallw'?0:(s.t==='door'&&fenceN(s))?0:50;solidFace(s,h,ht);g.save();g.translate(0,-ht/K);
+    if(s.t==='wallw'){drawFence(s);}
     else if(s.t==='walls'){g.fillStyle='#8a8a86';g.fillRect(s.x-h,s.y-h,h*2,h*2);g.strokeStyle='#5a5a56';g.lineWidth=2;g.strokeRect(s.x-h,s.y-h,h*2,h*2);g.beginPath();g.moveTo(s.x-h,s.y);g.lineTo(s.x+h,s.y);g.moveTo(s.x,s.y-h);g.lineTo(s.x,s.y);g.moveTo(s.x-h/2,s.y);g.lineTo(s.x-h/2,s.y+h);g.moveTo(s.x+h/2,s.y);g.lineTo(s.x+h/2,s.y+h);g.stroke();}
-    else if(s.t==='door'){if(s.open){const hz=!!(stAt(s.x-40,s.y)||stAt(s.x+40,s.y));g.fillStyle='#5a3a1a';if(hz){g.fillRect(s.x-h,s.y-h,5,h*2);g.fillRect(s.x+h-5,s.y-h,5,h*2);g.fillStyle='#8a5a2a';g.fillRect(s.x-h+5,s.y-h-28,6,32);}else{g.fillRect(s.x-h,s.y-h,h*2,5);g.fillRect(s.x-h,s.y+h-5,h*2,5);g.fillStyle='#8a5a2a';g.fillRect(s.x-h-28,s.y-h+5,32,6);}}
-      else{g.fillStyle='#5a3a1a';g.fillRect(s.x-h,s.y-h,h*2,h*2);g.fillStyle='#8a5a2a';g.fillRect(s.x-h+4,s.y-h+4,h*2-8,h*2-8);g.fillStyle='#e0c060';g.beginPath();g.arc(s.x+h-10,s.y,3,0,7);g.fill();}}
+    else if(s.t==='door'){if(s.open&&fenceN(s)){const n=fenceN(s),PH=30/K,x=s.x,y=s.y,hz=n.w||n.e||!(n.n||n.s);if(hz){g.fillStyle='#7a4e24';g.fillRect(x-20,y-PH*0.86,5,PH*0.8);for(const r of [0.3,0.7]){g.fillStyle='#8a5a2a';g.fillRect(x-19,y-PH*r-24,4,26);}fPost(x-20,y,PH+6);fPost(x+20,y,PH+6);}else{fPost(x,y-20,PH+6);g.fillStyle='#8a5a2a';for(const r of [0.3,0.7])g.fillRect(x,y-20-PH*r,30,5);fPost(x,y+20,PH+6);}}else if(s.open){const hz=!!(stAt(s.x-40,s.y)||stAt(s.x+40,s.y));g.fillStyle='#5a3a1a';if(hz){g.fillRect(s.x-h,s.y-h,5,h*2);g.fillRect(s.x+h-5,s.y-h,5,h*2);g.fillStyle='#8a5a2a';g.fillRect(s.x-h+5,s.y-h-28,6,32);}else{g.fillRect(s.x-h,s.y-h,h*2,5);g.fillRect(s.x-h,s.y+h-5,h*2,5);g.fillStyle='#8a5a2a';g.fillRect(s.x-h-28,s.y-h+5,32,6);}}
+      else if(fenceN(s))drawGate(s);else{g.fillStyle='#5a3a1a';g.fillRect(s.x-h,s.y-h,h*2,h*2);g.fillStyle='#8a5a2a';g.fillRect(s.x-h+4,s.y-h+4,h*2-8,h*2-8);g.fillStyle='#e0c060';g.beginPath();g.arc(s.x+h-10,s.y,3,0,7);g.fill();}}
     else if(s.t==='box'){g.fillStyle='#8a5a2a';g.fillRect(s.x-h,s.y-h,h*2,h*2);g.strokeStyle='#4a2a10';g.lineWidth=2;g.strokeRect(s.x-h,s.y-h,h*2,h*2);g.beginPath();g.moveTo(s.x-h,s.y-4);g.lineTo(s.x+h,s.y-4);g.stroke();}
     if(s.hp<s.mhp){g.fillStyle='#000a';g.fillRect(s.x-16,s.y-h-7,32,4);g.fillStyle='#e9a23b';g.fillRect(s.x-16,s.y-h-7,32*s.hp/s.mhp,4);}g.restore();}});}
   // furniture
@@ -1020,7 +1039,11 @@ const lerpN=(a,b,t)=>a+(b-a)*t;
 function makeIcons(){const EXT={axe:[-5,32],pick:[-5,28],bat:[-4,29],spear:[-16,44],pistol:[-1,13],rifle:[-7,40],bow:[-14,4]};
   for(const id in EXT){const [a,b]=EXT[id],L=b-a,c=document.createElement('canvas');c.width=c.height=96;const X=c.getContext('2d');X.translate(48,48);X.rotate(id==='bow'||id==='pistol'||id==='rifle'?-0.35:-Math.PI/4);const sc=Math.min(4.2,104/L);X.scale(sc,sc);X.shadowColor='rgba(255,240,210,.55)';X.shadowBlur=2.5;
     try{drawItem({id,x:-(a+b)/2,y:0,a:0,hx:-(a+b)/2-12,hy:0},X);}catch(_){}
-    IT[id].icon=c;IT[id].img=c.toDataURL();}}
+    IT[id].icon=c;IT[id].img=c.toDataURL();}
+  {const c=document.createElement('canvas');c.width=c.height=96;const X=c.getContext('2d');X.shadowColor='rgba(255,240,210,.5)';X.shadowBlur=3;
+   for(const yy of [38,62]){X.fillStyle='#5a3a1c';X.fillRect(8,yy,80,9);X.fillStyle='#b07a42';X.fillRect(8,yy,80,5);}
+   for(const xx of [16,48,80]){X.fillStyle='#4e3218';X.fillRect(xx-7,22,14,62);X.fillStyle='#a06a36';X.fillRect(xx-7,22,9,62);X.fillStyle='#c48a50';X.beginPath();X.moveTo(xx-7,22);X.lineTo(xx,12);X.lineTo(xx+7,22);X.fill();}
+   IT.wallw.icon=c;IT.wallw.img=c.toDataURL();}}
 const ico=id=>IT[id]&&IT[id].img?`<img class="ii" src="${IT[id].img}" alt="">`:(IT[id]?IT[id].i:'');
 function sprW(ch,x,y,sz){const s=sz*1.333;g.drawImage(S(ch),x-s/2,y-s/K*0.85,s,s/K);}
 function drawFire(s){const x=s.x,y=s.y,t=gameT;
@@ -1449,7 +1472,7 @@ $('menuB').onclick=()=>{save();netLeave();running=false;paused=false;$('pauseS')
 $('respB').onclick=respawn;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){save();if(!paused){paused=true;$('pauseInfo').textContent='Gün '+day;$('pauseS').classList.remove('hidden');}}});
 $('contB').classList.toggle('hidden',!hasSave());
-window.__g={get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame};
+window.__g={get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct};
 requestAnimationFrame(frame);
 })();
 </script>
