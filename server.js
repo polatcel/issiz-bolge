@@ -198,7 +198,18 @@ function handle(c, m) {
       for (const [k, v] of r.homes) if (v.uid === c.uid) r.homes.delete(k); r.homes.set(h, { uid: c.uid, name: c.name }); dirty = true; bc(r, { t: 'homes', list: homesList(r) }); } break;
     case 'hdoor': if (r) { const i = Math.floor(num(m.i)); if (i < 0 || i > 5000) return; r.hdoors.set(i, [i, m.op ? 1 : 0, m.br ? 1 : 0]); dirty = true; bc(r, { t: 'hdoor', i, op: m.op ? 1 : 0, br: m.br ? 1 : 0 }, c); } break;
     case 'stash': if (r) { const k = String(m.k || ''); if (!/^\d{1,4}:\d{1,2}$/.test(k)) return; const items = cleanItems(m.items).slice(0, 24);
-      if (items.length) r.stash.set(k, items); else r.stash.delete(k); dirty = true; bc(r, { t: 'stash', k, items }, c); } break;
+      if (!r.stash.has(k) && r.stash.size > 40000) return;
+      r.stash.set(k, items); dirty = true; bc(r, { t: 'stash', k, items }, c); } break;
+    // dolaptan alma: ilk açan içeriği bildirir, sonra sunucu neyin kaldığını tutar; olmayanı alan geri verir
+    case 'ctake': if (r) { const k = String(m.k || ''); if (!/^\d{1,4}:\d{1,2}$/.test(k)) return;
+      if (!r.stash.has(k) && r.stash.size > 40000) return;
+      const cur = r.stash.has(k) ? r.stash.get(k).map(o => ({ ...o })) : cleanItems(m.init);
+      const fail = [];
+      for (const t of cleanItems(m.take)) { let need = t.n;
+        for (const o of cur) { if (need <= 0) break; if (o.id === t.id && o.n > 0) { const g = Math.min(need, o.n); o.n -= g; need -= g; } }
+        if (need > 0) fail.push({ id: t.id, n: need }); }
+      const items = cur.filter(o => o.n > 0); r.stash.set(k, items); dirty = true;
+      bc(r, { t: 'stash', k, items }); if (fail.length) c.json({ t: 'cfail', fail }); } break;
     case 'cut': if (r) { const k = m.k === 'b' ? 'b' : 't', i = Math.floor(num(m.i)); if (i < 0 || i > 100000 || r.cut.size > 60000) return;
       const key = k + i; if (!r.cut.has(key)) { r.cut.add(key); dirty = true; bc(r, { t: 'cut', k, i }, c); } } break;
     case 'call': if (r && c.team) { const tm = r.teams.get(c.team);
@@ -208,7 +219,7 @@ function handle(c, m) {
 function homesList(r) { return [...r.homes].map(([i, v]) => [i, v.uid, v.name]); }
 function cleanItems(a) { return (Array.isArray(a) ? a : []).slice(0, 30).map(it => {
   const o = { id: String(it && it.id || '').replace(/[^a-z]/g, '').slice(0, 10), n: Math.max(0, Math.min(9999, Math.floor(num(it && it.n)))) };
-  if (it && it.mag != null) o.mag = Math.max(0, Math.min(99, Math.floor(num(it.mag)))); return o; }).filter(o => o.id && o.n > 0); }
+  if (it && it.mag != null) o.mag = Math.max(0, Math.min(99, Math.floor(num(it.mag)))); if (it && it.q != null) o.q = Math.max(0, Math.min(9, Math.floor(num(it.q)))); return o; }).filter(o => o.id && o.n > 0); }
 function joinRoom(c, room) {
   c.room = room; room.last = Date.now(); dirty = true;
   for (const v of room.homes.values()) if (v.uid === c.uid && c.name) v.name = c.name; room.players.set(c.id, c);
