@@ -424,12 +424,14 @@ function gen(sd){
     for(let i=0;i<n;i++){const a=R()*6.283,d=Math.sqrt(R())*rad,x=cx+dcos(a)*d,y=cy+dsin(a)*d;if(!ok(x,y,30)||treeNear(x,y))continue;addTree(x,y);}}
   for(let i=0;i<1100;i++){const x=R()*W,y=R()*H;if(!ok(x,y,30)||treeNear(x,y))continue;addTree(x,y);}
   for(let i=0;i<950;i++){const x=R()*W,y=R()*H;if(!ok(x,y,30))continue;const o=circ({k:'rock',x,y,amt:80,hp:1,s:0.8+R()*0.5,seed:R()},20);rocks.push(o);gAdd(o);}
-  for(let i=0;i<700;i++){const x=R()*W,y=R()*H;if(!ok(x,y,20))continue;bushes.push({x,y,b:3,resp:0});}
+  for(let i=0;i<700;i++){const x=R()*W,y=R()*H;if(!ok(x,y,20))continue;bushes.push({x,y,b:3,resp:0,bi:bushes.length});}
   {const r2=mulberry(seed^0x5bd1e995);const ord=waters.map(w=>[r2(),w]).sort((a,b)=>a[0]-b[0]).map(a=>a[1]);waters=ord.slice(0,8);drys=ord.slice(8);}
   tilesCol=[];const TS=80,TW=W/TS;for(let y=0;y<TW;y++)for(let x=0;x<TW;x++){const n=dsin(x*0.31+y*0.17)*0.5+dsin(x*0.09-y*0.23+1)*0.5;tilesCol.push(`hsl(${88+n*16},${26+n*6}%,${23+n*3+R()*2}%)`);}
   chunks.clear();renderMiniBase();{let h=houses.length*7919+trees.length;for(const o of houses)h=(Math.imul(h,31)+(o.x|0)*3+(o.y|0)*7+(o.w|0))|0;for(const r of rocks)h=(Math.imul(h,17)+(r.x|0)+(r.y|0))|0;WH_HASH=h;}
 }
-function addTree(x,y){const o=circ({k:'tree',x,y,amt:60,cr:30+R()*16,hue:R(),resp:0},13);trees.push(o);gAdd(o);}
+function addTree(x,y){const o=circ({k:'tree',x,y,amt:60,cr:30+R()*16,hue:R(),resp:0},13);o.ti=trees.length;trees.push(o);gAdd(o);}
+function applyCut(k,i){if(k==='t'){const t=trees[i];if(t&&!t.gone){t.dead=true;t.gone=true;t.fall=0;}}else{const b=bushes[i];if(b)b.gone=true;}}
+function markCut(k,i){if(NET.on)send({t:'cut',k,i});}
 let tilesCol=[];
 function rollLoot(kind,rnd){rnd=rnd||Math.random;const tb=LT[kind];if(kind!=='zed'&&kind!=='crate'&&rnd()<0.12)return [];const tot=tb.reduce((s,e)=>s+e[1],0);const out=[];const n=kind==='zed'?1:1+(rnd()*3|0);
   for(let k=0;k<n;k++){let r=rnd()*tot;for(const e of tb){r-=e[1];if(r<=0){const it={id:e[0],n:e[2]+(rnd()*(e[3]-e[2]+1)|0)};if(IT[e[0]].w&&IT[e[0]].w.mag)it.mag=rnd()*IT[e[0]].w.mag|0;out.push(it);break;}}}
@@ -476,13 +478,14 @@ function start(){
   for(let i=0;i<(qs<TUT?0:14);i++)spawnZombie(true);for(let i=0;i<12;i++)spawnDeer();
   camX=P.x;camY=P.y;running=true;paused=false;wakeAt=performance.now();renderHot();save();
 }
-function save(){if(!P||!running)return;try{localStorage.setItem(SAVEKEY,JSON.stringify({seed,gameT,day,P:{x:P.x,y:P.y,hp:P.hp,food:P.food,water:P.water},inv,hotSel,stats,spawnBag,qs,qb,qh:qHut,home:homeH?houses.indexOf(homeH):-1,stash:homeH?homeH.furn.map((f,i)=>f.c&&f.c.items.length?[i,f.c.items]:null).filter(Boolean):[],hd:hdoors.map((d,i)=>(!d.open||d.broken||d.hp<d.mhp)?[i,d.open?1:0,Math.round(d.hp),d.broken?1:0]:null).filter(Boolean),
+function save(){if(!P||!running)return;try{localStorage.setItem(SAVEKEY,JSON.stringify({seed,gameT,day,P:{x:P.x,y:P.y,hp:P.hp,food:P.food,water:P.water},inv,hotSel,stats,spawnBag,qs,qb,qh:qHut,home:homeH?houses.indexOf(homeH):-1,cut:[trees.filter(t=>t.gone).map(t=>t.ti),bushes.filter(b=>b.gone).map(b=>b.bi)],stash:homeH?homeH.furn.map((f,i)=>f.c&&f.c.items.length?[i,f.c.items]:null).filter(Boolean):[],hd:hdoors.map((d,i)=>(!d.open||d.broken||d.hp<d.mhp)?[i,d.open?1:0,Math.round(d.hp),d.broken?1:0]:null).filter(Boolean),
   structs:structs.filter(s=>!s.dead).map(s=>({t:s.t,x:s.x,y:s.y,hp:s.hp,items:s.items||null,op:s.open?1:0}))}));}catch(_){}}
 function load(){SAVEKEY='issiz_v2';let d;try{d=JSON.parse(localStorage.getItem('issiz_v2'));}catch(_){return false;}if(!d)return false;
   seed=d.seed;gen(seed);structs=[];zombies=[];deer=[];fx=[];gameT=d.gameT;day=d.day;stats=d.stats||{kills:0,deaths:0,best:0};spawnBag=d.spawnBag;qs=d.qs??99;qb=d.qb||0;qHut=!!d.qh;homeH=d.home>=0?houses[d.home]||null:null;
   newPlayer();Object.assign(P,d.P);inv=d.inv;while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;
   for(const s of d.structs)addStruct(s.t,s.x,s.y,s.hp,s.items,s.op);
   if(d.hd)for(const [i,o,hp,b] of d.hd){const dr=hdoors[i];if(dr){dr.open=!!o;dr.hp=hp;dr.broken=!!b;}}
+  if(d.cut){for(const i of d.cut[0]||[])applyCut('t',i);for(const i of d.cut[1]||[])applyCut('b',i);}
   if(homeH){for(const f of homeH.furn)if(f.c)f.c.searched=true;for(const [i,it] of d.stash||[]){const f=homeH.furn[i];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(it));}}}
   start();toast('Gün '+day+' – kaldığın yerden devam');return true;}
 function hasSave(){try{return !!localStorage.getItem('issiz_v2');}catch(_){return false;}}
@@ -562,10 +565,13 @@ function attack(){
   // gather
   let best=null,bd=1e9;
   for(const o of query(P.x,P.y,w.rng+30)){if(o.dead||(o.k!=='tree'&&o.k!=='rock'&&o.k!=='st'))continue;const ox=o.k==='st'?o.x:o.x,oy=o.y;const d=D2(P.x,P.y,ox,oy)-(o.r||20);if(d>w.rng)continue;if(Math.abs(angDiff(Math.atan2(oy-P.y,ox-P.x),P.a))>1.1)continue;if(blockedLine(P.x,P.y,ox,oy,o))continue;if(d<bd){bd=d;best=o;}}
+  if(!best&&it&&it.id==='axe'){let bb=null,bd2=w.rng+18;for(const b of bushes){if(b.gone||Math.abs(b.x-P.x)>90||Math.abs(b.y-P.y)>90)continue;const d=D2(P.x,P.y,b.x,b.y);if(d>bd2)continue;if(Math.abs(angDiff(Math.atan2(b.y-P.y,b.x-P.x),P.a))>1.1)continue;if(blockedLine(P.x,P.y,b.x,b.y))continue;bd2=d;bb=b;}
+    if(bb){bb.hits=(bb.hits||0)+1;snd('chop');P.sta=Math.max(0,P.sta-2);for(let i=0;i<6;i++)fx.push({t:'chip',x:bb.x,y:bb.y,vx:(Math.random()-0.5)*150,vy:(Math.random()-0.5)*150,l:0.45,m:0.45,c:i%2?'#356a2c':'#24481f'});
+      if(bb.hits>=2){bb.gone=true;if(bb.b>0)give('berry',bb.b*2);give('wood',1);feed('🌿 Çalı kesildi');markCut('b',bb.bi);}return;}}
   if(!best)return;
   if(best.k!=='st'){P.sta=Math.max(0,P.sta-2);}
   if(best.k==='tree'){const n=Math.min(best.amt,w.wood||1);best.amt-=n;give('wood',n);snd('chop');best.shake=0.2;for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#9a6a3a'});
-    if(best.amt<=0){best.dead=true;best.fall=1.3;best.dust=0;best.fa=Math.atan2(best.y-P.y,best.x-P.x)+(Math.random()-0.5)*0.6;best.resp=gameT+600+Math.random()*900;best.gw=1;snd('fall');feed('🌲 Ağaç devrildi');}}
+    if(best.amt<=0){best.dead=true;best.gone=true;markCut('t',best.ti);best.fall=1.3;best.dust=0;best.fa=Math.atan2(best.y-P.y,best.x-P.x)+(Math.random()-0.5)*0.6;best.resp=gameT+600+Math.random()*900;best.gw=1;snd('fall');feed('🌲 Ağaç devrildi');}}
   else if(best.k==='rock'){const n=Math.min(best.amt,w.stone||1);best.amt-=n;give('stone',n);if(w.scrap&&Math.random()<w.scrap)give('scrap',1+(Math.random()*2|0));else if(Math.random()<0.08)give('scrap',1);snd('pick');for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#aaa'});
     if(best.amt<=0){best.dead=true;best.resp=gameT+700+Math.random()*900;}}
   else if(best.k==='st'){hitStruct(best,w.dmg*0.5);snd('chop');}
@@ -654,9 +660,9 @@ function update(dt){netTick(dt);
   for(const d of deer)if(D2(d.x,d.y,P.x,P.y)>2600)d.dead=true;deer=deer.filter(d=>!d.dead);if(deer.length<10&&Math.random()<dt*0.08)spawnDeer();
   // resources respawn
   const stNear=(x,y)=>structs.some(s=>!s.dead&&Math.abs(s.x-x)<40&&Math.abs(s.y-y)<40);
-  for(const t of trees){if(t.fall>0)t.fall-=dt;if(t.dead&&gameT>t.resp&&D2(t.x,t.y,P.x,P.y)>500){if(stNear(t.x,t.y)){t.resp=gameT+600;continue;}t.dead=false;t.amt=60;t.gw=0.3;}else if(!t.dead&&t.gw<1)t.gw=Math.min(1,t.gw+dt/300);}
+  for(const t of trees){if(t.fall>0)t.fall-=dt;if(t.dead&&!t.gone&&gameT>t.resp&&D2(t.x,t.y,P.x,P.y)>500){if(stNear(t.x,t.y)){t.resp=gameT+600;continue;}t.dead=false;t.amt=60;t.gw=0.3;}else if(!t.dead&&t.gw<1)t.gw=Math.min(1,t.gw+dt/300);}
   for(const r of rocks)if(r.dead&&gameT>r.resp&&D2(r.x,r.y,P.x,P.y)>500){if(stNear(r.x,r.y)){r.resp=gameT+600;continue;}r.dead=false;r.amt=80;}
-  for(const b of bushes)if(b.b<3&&gameT>b.resp){b.b++;b.resp=gameT+90;}
+  for(const b of bushes)if(!b.gone&&b.b<3&&gameT>b.resp){b.b++;b.resp=gameT+90;}
   for(const d of hdoors)if(!d.broken&&d.hp<d.mhp&&gameT-d.hitT>20)d.hp=Math.min(d.mhp,d.hp+dt*2);
   if((respT+=dt)>2){respT=0;for(const c of containers)if(c.f&&c.searched&&!c.items.length&&!isStash(c)){if(!c.resp)c.resp=gameT+600;else if(gameT>c.resp&&D2(c.x,c.y,P.x,P.y)>700){c.items=rollLoot(c.kind);c.resp=0;c.searched=false;}}}
   containers=containers.filter(c=>!c.dead&&!((c.kind==='bag'||c.kind==='deer'||c.kind==='body')&&(!c.items.length||gameT-c.t>(c.kind==='deer'?600:c.kind==='body'?3600:1500))));
@@ -681,7 +687,7 @@ function findInteract(){
   for(const c of containers){if(Math.abs(c.x-P.x)>120||Math.abs(c.y-P.y)>120)continue;if(c.f&&c.house&&P.house!==c.house)continue;const d=c.f?fdist(c)+20:D2(c.x,c.y,P.x,P.y);if(d<bd){bd=d;best=c.f?{t:'cont',c,l:c.searched?'Aç':'Ara',i:c.searched?'📂':'🔍'}:{t:'cont',c,l:c.kind==='box'?'Sandık':'Aç',i:{bag:'💼',box:'📦',body:'🎒',deer:'🦌'}[c.kind]||'📦'};}}
   if(best)return best;
   if(invCount('meatr')){for(const s of structs)if(!s.dead&&s.t==='fire'&&D2(s.x,s.y,P.x,P.y)<80)return {t:'cook',l:'Pişir',i:'🍖'};}
-  for(const b of bushes)if(b.b>0&&D2(b.x,b.y,P.x,P.y)<55)return {t:'bush',b,l:'Topla',i:'🍒'};
+  for(const b of bushes)if(!b.gone&&b.b>0&&D2(b.x,b.y,P.x,P.y)<55)return {t:'bush',b,l:'Topla',i:'🍒'};
   for(const w of waters)if(D2(w.x,w.y,P.x,P.y)<w.r+P.r+18)return {t:'drink',l:'İç',i:'💧'};
   
   return null;
@@ -831,7 +837,7 @@ function draw(){
   // corpses
   for(const f of fx)if(f.t==='corpse'&&inV(f.x,f.y,30)){g.globalAlpha=Math.min(1,f.l/3)*0.8;g.fillStyle='#3e4a30';g.beginPath();g.ellipse(f.x,f.y,f.r*1.3,f.r*0.8,f.a,0,7);g.fill();g.fillStyle='#4a1010';g.beginPath();g.ellipse(f.x+4,f.y+3,f.r,f.r*0.5,f.a,0,7);g.fill();g.globalAlpha=1;}
   // bushes
-  for(const b of bushes){if(!inV(b.x,b.y,30))continue;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(b.x+5,b.y+6,17,12,0,0,7);g.fill();dl.push({y:b.y,f:()=>{g.save();g.translate(b.x,b.y);g.scale(1,1/K);for(const [dx,dy,rr,c] of [[-7,-7,10,'#24481f'],[7,-8,10,'#2a5424'],[0,-14,11,'#356a2c'],[-3,-19,7,'#4a8a3a']]){g.fillStyle=c;g.beginPath();g.arc(dx,dy,rr,0,7);g.fill();}g.fillStyle='#d0213f';for(let i=0;i<b.b*2;i++){const a=i*2.1;g.beginPath();g.arc(Math.cos(a)*9,-11+Math.sin(a)*6,2.6,0,7);g.fill();}g.restore();}});}
+  for(const b of bushes){if(b.gone||!inV(b.x,b.y,30))continue;g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(b.x+5,b.y+6,17,12,0,0,7);g.fill();dl.push({y:b.y,f:()=>{g.save();g.translate(b.x,b.y);g.scale(1,1/K);for(const [dx,dy,rr,c] of [[-7,-7,10,'#24481f'],[7,-8,10,'#2a5424'],[0,-14,11,'#356a2c'],[-3,-19,7,'#4a8a3a']]){g.fillStyle=c;g.beginPath();g.arc(dx,dy,rr,0,7);g.fill();}g.fillStyle='#d0213f';for(let i=0;i<b.b*2;i++){const a=i*2.1;g.beginPath();g.arc(Math.cos(a)*9,-11+Math.sin(a)*6,2.6,0,7);g.fill();}g.restore();}});}
   // non-solid structs + containers
   for(const s of structs){if(s.dead||!inV(s.x,s.y,40)||SD[s.t].solid)continue;
     if(s.t==='fire'){dl.push({y:s.y,f:()=>drawFire(s)});}
@@ -841,7 +847,7 @@ function draw(){
   // rocks
   for(const r of rocks){if(r.dead||!inV(r.x,r.y,30))continue;const s=r.s*(0.55+0.45*r.amt/80);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(r.x+4,r.y+6,22*s,14*s,0,0,7);g.fill();dl.push({y:r.y,f:()=>{g.save();g.translate(r.x,r.y);g.scale(1,1/K);g.fillStyle='#55554f';g.beginPath();g.ellipse(0,-7*s,19*s,10*s,0,0,7);g.fill();g.fillStyle='#74746e';g.beginPath();g.ellipse(-2*s,-13*s,16*s,9*s,-0.15,0,7);g.fill();g.fillStyle='#8f8f88';g.beginPath();g.ellipse(-4*s,-17*s,10*s,5.5*s,-0.25,0,7);g.fill();g.fillStyle='#b4b4ac';g.beginPath();g.ellipse(-6*s,-19*s,4.5*s,2.2*s,-0.3,0,7);g.fill();if(r.seed>0.6){g.fillStyle='#b87333';g.beginPath();g.arc(7*s,-11*s,2.6*s,0,7);g.fill();}g.restore();}});}
   // tree trunks
-  for(const t of trees){if(!inV(t.x,t.y,60))continue;if(t.dead){const hh=8/K;g.fillStyle='#5a4028';g.beginPath();g.arc(t.x,t.y,9,0,7);g.fill();g.fillStyle='#4a3020';g.fillRect(t.x-9,t.y-hh,18,hh);g.fillStyle='#6a4a2c';g.beginPath();g.arc(t.x,t.y-hh,9,0,7);g.fill();g.fillStyle='#8a6a40';g.beginPath();g.arc(t.x,t.y-hh,6,0,7);g.fill();g.strokeStyle='rgba(60,40,20,.6)';g.lineWidth=1;g.beginPath();g.arc(t.x,t.y-hh,3,0,7);g.stroke();continue;}const sq=Math.sqrt(t.gw??1);g.fillStyle='#3a2616';g.beginPath();g.arc(t.x,t.y,11*sq,0,7);g.fill();g.fillStyle='#5a3c22';g.beginPath();g.arc(t.x-2*sq,t.y-2*sq,7*sq,0,7);g.fill();}
+  for(const t of trees){if(!inV(t.x,t.y,60))continue;if(t.dead){if(t.gone)continue;const hh=8/K;g.fillStyle='#5a4028';g.beginPath();g.arc(t.x,t.y,9,0,7);g.fill();g.fillStyle='#4a3020';g.fillRect(t.x-9,t.y-hh,18,hh);g.fillStyle='#6a4a2c';g.beginPath();g.arc(t.x,t.y-hh,9,0,7);g.fill();g.fillStyle='#8a6a40';g.beginPath();g.arc(t.x,t.y-hh,6,0,7);g.fill();g.strokeStyle='rgba(60,40,20,.6)';g.lineWidth=1;g.beginPath();g.arc(t.x,t.y-hh,3,0,7);g.stroke();continue;}const sq=Math.sqrt(t.gw??1);g.fillStyle='#3a2616';g.beginPath();g.arc(t.x,t.y,11*sq,0,7);g.fill();g.fillStyle='#5a3c22';g.beginPath();g.arc(t.x-2*sq,t.y-2*sq,7*sq,0,7);g.fill();}
   // deer
   for(const d of deer){if(!inV(d.x,d.y,30))continue;dl.push({y:d.y,f:()=>{g.save();g.translate(d.x,d.y);const l=Math.sin(d.walk)*4,dca=Math.cos(d.a),dsa=Math.sin(d.a),DL=14/K;
     g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(3,4,17,10,d.a,0,7);g.fill();
@@ -1306,7 +1312,7 @@ function myName(){NET.name=($('onName').value||'').trim().slice(0,14)||'Oyuncu';
 function netJoin(o){myName();if(!NET.ws||NET.ws.readyState!==1){onStat('Önce sunucuya bağlanmalısın…');netConnect();return;}sendRaw({t:'hello',name:NET.name,uid:UID});sendRaw(Object.assign({t:'join'},o));onStat('Odaya giriliyor…');}
 function remoteFrom(p){const q={id:p.id,name:p.name||'Oyuncu',x:0,y:0,tx:0,ty:0,a:0,w:0,mv:0,run:0,it:null,hp:100,alive:1,swT:0,lastSw:0,has:false};if(p.st){applySt(q,p.st,true);q.has=true;}return q;}
 function applySt(q,s,snap){q.tx=s.x;q.ty=s.y;if(snap){q.x=s.x;q.y=s.y;}q.a=s.a;q.w=s.w;q.mv=s.mv;q.run=s.run;q.it=s.it;q.hp=s.hp;q.alive=s.alive;if(s.sw&&!q.lastSw)q.swT=0.2;q.lastSw=s.sw;}
-function applyRoomState(m){NET.homes=new Map((m.homes||[]).map(([i,uid,name])=>[i,{uid,name}]));
+function applyRoomState(m){for(const c of m.cut||[])applyCut(c[0],+c.slice(1));NET.homes=new Map((m.homes||[]).map(([i,uid,name])=>[i,{uid,name}]));
   for(const [i,op,br] of m.hdoors||[]){const d=hdoors[i];if(d){d.open=!!op;d.broken=!!br;if(!br&&d.hp<=0)d.hp=d.mhp;}}
   for(const [k,items] of m.stash||[]){const [hi,fi]=String(k).split(':').map(Number);const h=houses[hi],f=h&&h.furn[fi];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(items));f.c.searched=true;}}
   for(const [i,v] of NET.homes)if(v.uid===UID){homeH=houses[i]||homeH;}}
@@ -1346,6 +1352,7 @@ function onNet(m){switch(m.t){
   case 'whbad':bigToast('⚠️ Haritan diğer oyunculardan farklı');chatLine('Sistem','Haritan odadakilerden farklı yüklendi. Sayfayı yenileyip tekrar gir.',false);toast('⚠️ Sayfayı yenileyip tekrar gir');break;
   case 'gdrop':addGround(m.g);break;
   case 'gset':{const c=containers.find(c=>c.gid===m.id&&!c.dead);if(c){c.items.length=0;c.items.push(...cleanItems(m.items));if(!c.items.length)c.dead=true;if(openCont===c){if(c.dead)closeInv();else renderInv();}}break;}
+  case 'cut':applyCut(m.k,m.i);break;
   case 'homes':NET.homes=new Map((m.list||[]).map(([i,uid,name])=>[i,{uid,name}]));break;
   case 'hdoor':{const d=hdoors[m.i];if(d){d.open=!!m.op;d.broken=!!m.br;if(!m.br&&d.hp<=0)d.hp=d.mhp;}break;}
   case 'stash':{const [hi,fi]=String(m.k).split(':').map(Number);const h=houses[hi],f=h&&h.furn[fi];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(m.items));f.c.searched=true;if(openCont===f.c)renderInv();}break;}
@@ -1442,7 +1449,7 @@ $('menuB').onclick=()=>{save();netLeave();running=false;paused=false;$('pauseS')
 $('respB').onclick=respawn;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){save();if(!paused){paused=true;$('pauseInfo').textContent='Gün '+day;$('pauseS').classList.remove('hidden');}}});
 $('contB').classList.toggle('hidden',!hasSave());
-window.__g={get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame};
+window.__g={get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame};
 requestAnimationFrame(frame);
 })();
 </script>
