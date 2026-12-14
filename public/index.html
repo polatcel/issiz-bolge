@@ -1231,7 +1231,7 @@ function draw(){
     const cdF=wd?clamp(P.cd/(wd.cd||0.5),0,1):clamp(P.cd/0.45,0,1);if(cdF>0){g.strokeStyle='rgba(255,230,160,.8)';g.lineWidth=4;g.beginPath();g.arc(ax,ay,52,-1.57,-1.57+6.283*(1-cdF));g.stroke();}
     if(P.rl>0){g.strokeStyle='#9cf';g.lineWidth=4;g.beginPath();g.arc(ax,ay,46,-1.57,-1.57+6.283*(1-P.rl/((wd&&wd.rl)||1)));g.stroke();}
     const kx=ax+(Rr.on?Rr.dx*40:0),ky=ay+(Rr.on?Rr.dy*40:0);g.fillStyle='rgba(255,255,255,.12)';g.beginPath();g.arc(kx,ky,28,0,7);g.fill();
-    if(it&&wd&&IT[it.id].icon)g.drawImage(IT[it.id].icon,kx-24,ky-24,48,48);else spr(it&&wd?IT[it.id].i:'✊',kx,ky,30);
+    if(it&&wd&&IT[it.id].icon)g.drawImage(IT[it.id].icon,kx-24,ky-24,48,48);else if(!(it&&wd)&&window.FISTI)g.drawImage(FISTI,kx-27,ky-27,54,54);else spr(it&&wd?IT[it.id].i:'✊',kx,ky,30);
     if(gameT<600){g.fillStyle='rgba(255,255,255,.5)';g.font='600 11px system-ui';g.textAlign='center';g.fillText('Yürü',lx,ly+74);g.fillText(curWeapon().ammo==='arrow'?'Dokun: at • Basılı tut: nişan al':'Dokun: otomatik vur • Sürükle: nişan',ax-30,ay+70);g.textAlign='left';}
   }
   eyesFx();
@@ -1363,6 +1363,11 @@ function makeIcons(){const EXT={axe:[-5,32],pick:[-5,28],bat:[-5,31],spear:[-16,
   const LG=(X,x0,y0,x1,y1,st)=>{const g2=X.createLinearGradient(x0,y0,x1,y1);st.forEach((c,k)=>g2.addColorStop(k/(st.length-1),c));return g2;};
   const RG=(X,x,y,r0,r1,st)=>{const g2=X.createRadialGradient(x,y,r0,x,y,r1);st.forEach((c,k)=>g2.addColorStop(k/(st.length-1),c));return g2;};
   const HL=(X,x,y,rx,ry,a)=>{X.save();X.shadowBlur=0;E(X,x,y,rx,ry,`rgba(255,255,255,${a||.45})`,null,0,-0.5);X.restore();};
+  {const c=document.createElement('canvas');c.width=c.height=96;const X=c.getContext('2d');X.lineJoin='round';X.shadowColor='rgba(255,240,210,.4)';X.shadowBlur=3;const sk=LG(X,0,20,0,84,['#ffd8a8','#f0b878','#c8884a']),ol='#6a3a14';
+    RR(X,20,30,56,48,16,sk,ol,3);for(let k=0;k<4;k++){RR(X,22+k*13,18,14,26,7,LG(X,0,18,0,44,['#ffe2b8','#f0b878']),ol,2.6);}
+    X.strokeStyle='rgba(140,80,30,.6)';X.lineWidth=1.8;for(let k=0;k<4;k++){X.beginPath();X.moveTo(24+k*13,36);X.quadraticCurveTo(29+k*13,39,34+k*13,36);X.stroke();}
+    X.beginPath();X.moveTo(18,52);X.bezierCurveTo(30,46,52,48,60,56);X.bezierCurveTo(56,64,36,66,22,62);X.closePath();X.fillStyle=LG(X,0,46,0,66,['#ffe2b8','#e8a868']);X.fill();X.strokeStyle=ol;X.lineWidth=2.6;X.stroke();
+    E(X,32,26,6,3,'rgba(255,255,255,.5)',null,0,0);RR(X,26,76,44,10,4,LG(X,0,76,0,86,['#6a8a4a','#4a6a32']),'#2a3a18',2.5);window.FISTI=c;}
   MK('wood',X=>{X.save();X.translate(48,50);X.rotate(-0.42);RR(X,-36,-15,64,30,14,LG(X,0,-15,0,15,['#b07a44','#8a5a2e','#5e3a1a']),'#3a2210',3);
     X.strokeStyle='rgba(60,34,14,.55)';X.lineWidth=2;for(const y of [-8,-1,6]){X.beginPath();X.moveTo(-30,y);X.bezierCurveTo(-14,y-3,2,y+3,18,y);X.stroke();}
     E(X,28,0,11,15,RG(X,28,0,2,15,['#f2d6a0','#dcb47a','#b88a50']),'#3a2210',3);for(const r of [4,8,12])E(X,28,0,r*0.7,r,null,'rgba(140,96,50,.7)',1.4);
@@ -2001,7 +2006,7 @@ const HOW=[
   svg:HW+HDEF+`<rect x="14" y="14" width="292" height="142" rx="18" fill="#1c160e" stroke="#c8935a" stroke-width="2"/><rect x="24" y="24" width="272" height="122" rx="10" fill="#26331c"/>
    ${hTree(70,80,0.7)}${hTree(260,70,0.6)}${hMan(160,95)}${hZed(205,92,0.9)}
    <circle cx="66" cy="118" r="24" fill="#fff1" stroke="#fff5" stroke-width="2"/><circle cx="78" cy="112" r="11" fill="#fff4"/><path d="M90 108l14-6" stroke="#ffc27a" stroke-width="3" stroke-linecap="round"/>
-   <circle cx="256" cy="118" r="24" fill="#c0553033" stroke="#e0705a" stroke-width="2.5"/>${hT(256,124,'✊',18)}
+   <circle cx="256" cy="118" r="24" fill="#c0553033" stroke="#e0705a" stroke-width="2.5"/><image href="%FIST%" x="240" y="102" width="32" height="32"/>
    <circle cx="212" cy="128" r="15" fill="#1e2a12" stroke="#9fd86a" stroke-width="2"/>${hT(212,132,'Ara',9)}
    ${hT(66,153,'YÜRÜ',9,'#ffc27a')}${hT(256,153,'VUR',9,'#ffc27a')}`},
  {t:'Hayatta kal',e:'2',p:'Dört çubuğu izle: can, açlık, su ve enerji. Yemiş topla, gölden su iç, hayvan avla, etini ateşte pişir.',
@@ -2036,7 +2041,7 @@ const HOW=[
    <g transform="translate(46 40)"><rect x="-34" y="-16" width="68" height="30" rx="8" fill="none" stroke="#e8a55a" stroke-dasharray="4 3" stroke-width="2"/>${hT(0,6,'KURT',16,'#ffd9a0')}</g>${hT(46,68,'özel oda kodu',9,'#c8935a')}`}
 ];
 let howI=0;
-function howBuild(){const tr=$('howTrack');tr.innerHTML=HOW.map(h=>`<div class="howSl">${h.svg}</svg><div><h4><em>${h.e}/${HOW.length}</em>${h.t}</h4><p>${h.p}</p></div></div>`).join('');
+function howBuild(){const tr=$('howTrack');const fu=window.FISTI?FISTI.toDataURL():'';tr.innerHTML=HOW.map(h=>`<div class="howSl">${h.svg.replace('%FIST%',fu)}</svg><div><h4><em>${h.e}/${HOW.length}</em>${h.t}</h4><p>${h.p}</p></div></div>`).join('');
   $('howDots').innerHTML=HOW.map(()=>'<i></i>').join('');howGo(0);}
 function howGo(i){howI=Math.max(0,Math.min(HOW.length-1,i));$('howTrack').style.transform=`translateX(${-100*howI}%)`;
   [...$('howDots').children].forEach((d,k)=>d.classList.toggle('on',k===howI));$('howPrev').disabled=howI===0;
