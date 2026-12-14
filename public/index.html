@@ -9,7 +9,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e8eadf;touch-action:none;overscroll-behavior:none}
-#c{position:fixed;inset:0;width:100%;height:100%;display:block}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-touch-callout:none}
 .hud{position:fixed;z-index:5}
 #bars{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 8px);width:150px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
 .bar{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
@@ -1329,8 +1329,8 @@ cv.addEventListener('pointerdown',e=>{if(!running||paused||!P.alive)return;try{c
   const x=e.clientX,y=e.clientY;
   if(e.pointerType==='mouse'){mouseDown=e.button===0;if(placing){setGhostAt(x,y);mouseDown=false;}else if(e.button===0&&tryHold(e,x,y))mouseDown=false;return;}
   const [ax,ay]=atkPos();
-  if(Math.hypot(x-ax,y-ay)<78&&!stickR.on){const s=stickR;s.on=true;s.id=e.pointerId;s.ox=ax;s.oy=ay;s.fixed=true;s.dx=0;s.dy=0;s.t0=performance.now();s.moved=false;s.sx=x;s.sy=y;ptr.set(e.pointerId,s);return;}
-  if(x<VW*0.6&&y>VH*0.5&&!stickL.on){const s=stickL;s.on=true;s.id=e.pointerId;s.ox=clamp(x,70,VW*0.6);s.oy=clamp(y,VH*0.5,VH-120);s.dx=0;s.dy=0;s.t0=performance.now();s.moved=false;s.sx=x;s.sy=y;ptr.set(e.pointerId,s);return;}
+  if(Math.hypot(x-ax,y-ay)<78&&(!stickR.on||stale(stickR))){if(stickR.on)ptr.delete(stickR.id);const s=stickR;s.on=true;s.id=e.pointerId;s.ox=ax;s.oy=ay;s.fixed=true;s.dx=0;s.dy=0;s.tid=null;s.t0=performance.now();s.moved=false;s.sx=x;s.sy=y;ptr.set(e.pointerId,s);return;}
+  if(x<VW*0.6&&y>VH*0.5&&(!stickL.on||stale(stickL))){if(stickL.on)ptr.delete(stickL.id);const s=stickL;s.on=true;s.id=e.pointerId;s.ox=clamp(x,70,VW*0.6);s.oy=clamp(y,VH*0.5,VH-120);s.dx=0;s.dy=0;s.tid=null;s.t0=performance.now();s.moved=false;s.sx=x;s.sy=y;ptr.set(e.pointerId,s);return;}
   if(placing)setGhostAt(x,y);else tryHold(e,x,y);
 });
 cv.addEventListener('pointermove',e=>{if(hold&&hold.id===e.pointerId&&Math.hypot(e.clientX-hold.sx,e.clientY-hold.sy)>24)hold=null;if(e.pointerType==='mouse'){if(!running)return;const [ox,oy]=viewO();aimMouse={x:ox+e.clientX/(Z*ZF),y:oy+e.clientY/(Z*ZF*K)};return;}
@@ -1338,7 +1338,16 @@ cv.addEventListener('pointermove',e=>{if(hold&&hold.id===e.pointerId&&Math.hypot
 function pup(e){if(hold&&hold.id===e.pointerId){if(performance.now()-hold.t0<800)toast('🔧 Sökmek için basılı tut');hold=null;}if(e.pointerType==='mouse'){mouseDown=false;return;}const s=ptr.get(e.pointerId);if(!s)return;ptr.delete(e.pointerId);
   const quick=!s.moved&&performance.now()-s.t0<300;
   s.on=false;s.dx=0;s.dy=0;}
-cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);
+cv.addEventListener('pointerup',pup);cv.addEventListener('pointercancel',pup);cv.addEventListener('lostpointercapture',pup);
+// parmak ekran dışına kayınca, bir pencere açılınca ya da iOS dokunuşu iptal edince de joystick bırakılsın
+addEventListener('pointerup',pup,true);addEventListener('pointercancel',pup,true);
+const liveT=new Set();
+function stale(s){return s.on&&s.tid!=null&&!liveT.has(s.tid)&&performance.now()-s.t0>150;}
+function resetSticks(){for(const s of [stickL,stickR]){s.on=false;s.dx=0;s.dy=0;}ptr.clear();hold=null;}
+function syncT(e){liveT.clear();for(const t of e.touches)liveT.add(t.identifier);if(!e.touches.length){if(stickL.on||stickR.on)resetSticks();}}
+addEventListener('touchstart',e=>{syncT(e);for(const s of [stickL,stickR])if(s.on&&s.tid==null){let best=null,bd=1e9;for(const t of e.changedTouches){const d=Math.hypot(t.clientX-s.sx,t.clientY-s.sy);if(d<bd){bd=d;best=t;}}if(best&&bd<30)s.tid=best.identifier;}},{passive:true,capture:true});
+addEventListener('touchend',syncT,{passive:true,capture:true});addEventListener('touchcancel',syncT,{passive:true,capture:true});
+addEventListener('blur',resetSticks);addEventListener('pagehide',resetSticks);document.addEventListener('visibilitychange',()=>{if(document.hidden)resetSticks();});
 function setGhostAt(sx,sy){const [ox,oy]=viewO();placing.wx=ox+sx/(Z*ZF);placing.wy=oy+sy/(Z*ZF*K);}
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT'){if(e.code==='Enter'&&e.target.id==='chatIn')sendChat();if(e.code==='Escape'&&e.target.id==='chatIn')closeChat();return;}if(e.code==='KeyT'&&NET.on&&running){e.preventDefault();openChat();return;}keys[e.code]=true;if(!running)return;if(e.code==='KeyE')interact();if(e.code==='KeyR')reload();if(e.code==='Tab'||e.code==='KeyI'){e.preventDefault();$('invM').classList.contains('hidden')?openInv('inv'):closeInv();}
   if(/^Digit[1-6]$/.test(e.code)){const b=$('hot').children[+e.code[5]-1];b&&b.click();}if(e.code==='Escape'){placing=null;updPlaceUI();}if(e.code==='Enter'&&placing)confirmPlace();});
@@ -1552,7 +1561,7 @@ $('menuB').onclick=()=>{save();netLeave();running=false;paused=false;$('pauseS')
 $('respB').onclick=respawn;
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&running){save();if(!paused){paused=true;$('pauseInfo').textContent='Gün '+day;$('pauseS').classList.remove('hidden');}}});
 updCont();paintIcons();
-window.__g={get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct};
+window.__g={get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr}};
 requestAnimationFrame(frame);
 })();
 </script>
