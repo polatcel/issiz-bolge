@@ -585,7 +585,7 @@ function drawCar(c){if(c.junk){drawJunk(c);return;}const ca=Math.cos(c.a),sa=Mat
     g.fillStyle='rgba(150,200,230,.25)';poly([C[0],C[1],[ (C[1][0]+C[2][0])/2,(C[1][1]+C[2][1])/2],[(C[0][0]+C[3][0])/2,(C[0][1]+C[3][1])/2]],'rgba(150,200,230,.22)');
     g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=0.8;g.beginPath();g.moveTo(C[0][0]+2,C[0][1]+2);g.lineTo(C[1][0]-2,C[1][1]+1);g.stroke();}
   else{g.strokeStyle='rgba(30,20,10,.7)';g.lineWidth=1.4;for(let k=-24;k<=24;k+=12){const a1=[c.x+ca*k-sa*12,c.y+sa*k+ca*12-ht/K],a2=[c.x+ca*k+sa*12,c.y+sa*k-ca*12-ht/K];g.beginPath();g.moveTo(a1[0],a1[1]);g.lineTo(a2[0],a2[1]);g.stroke();}}
-  if(c.shake>0){c.shake-=0.016;}}
+}
 // ---------- zombi yuvaları: istila altındaki kasabalar + vahşi bölgeler ----------
 let nests=[],waveI=null,nestT=0;
 function initNests(){nests=[];towns.forEach((t,i)=>{const v=t.mil?24:t.big?30:18;nests.push({k:'t',i,x:t.x,y:t.y,r:t.r,inf:v,mx:v,t});});
@@ -1118,7 +1118,7 @@ function draw(){
   for(const c of containers){if(c.f||c.kind==='box'||c.kind==='bag'||c.kind==='body'||c.kind==='deer'||!inV(c.x,c.y,30))continue;const ic={cab:'🗄️',fridge:'🧊',crate:'🧰',bag:'💼',body:'🎒',deer:'🦌'}[c.kind];g.globalAlpha=c.items.length?1:0.4;spr(ic,c.x,c.y,c.kind==='deer'?24:22);g.globalAlpha=1;
     if(c.items.length&&(c.kind==='bag'||c.kind==='body')){g.strokeStyle='rgba(255,220,80,'+(0.4+Math.sin(gameT*5)*0.3)+')';g.lineWidth=2;g.beginPath();g.arc(c.x,c.y,16,0,7);g.stroke();}}
   // rocks
-  for(const c of cars){if(!inV(c.x,c.y,60))continue;dl.push({y:c.y,f:()=>{g.save();if(c.shake>0)g.translate((Math.random()-0.5)*2.5,0);drawCar(c);g.restore();}});}
+  for(const c of cars){if(!inV(c.x,c.y,60))continue;dl.push({y:c.y,f:()=>{g.save();if(c.shake>0){g.translate((Math.random()-0.5)*2.5,0);c.shake=Math.max(0,c.shake-0.016);}drawCar(c);g.restore();}});}
   for(const r of rocks){if(r.dead||!inV(r.x,r.y,30))continue;const s=r.s*(0.55+0.45*r.amt/80);g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(r.x+4,r.y+6,22*s,14*s,0,0,7);g.fill();dl.push({y:r.y,f:()=>{g.save();g.translate(r.x,r.y);g.scale(1,1/K);g.fillStyle='#55554f';g.beginPath();g.ellipse(0,-7*s,19*s,10*s,0,0,7);g.fill();g.fillStyle='#74746e';g.beginPath();g.ellipse(-2*s,-13*s,16*s,9*s,-0.15,0,7);g.fill();g.fillStyle='#8f8f88';g.beginPath();g.ellipse(-4*s,-17*s,10*s,5.5*s,-0.25,0,7);g.fill();g.fillStyle='#b4b4ac';g.beginPath();g.ellipse(-6*s,-19*s,4.5*s,2.2*s,-0.3,0,7);g.fill();if(r.seed>0.6){g.fillStyle='#b87333';g.beginPath();g.arc(7*s,-11*s,2.6*s,0,7);g.fill();}g.restore();}});}
   // tree trunks
   for(const t of trees){if(!inV(t.x,t.y,60))continue;if(t.dead){if(t.gone)continue;const hh=8/K;g.fillStyle='#5a4028';g.beginPath();g.arc(t.x,t.y,9,0,7);g.fill();g.fillStyle='#4a3020';g.fillRect(t.x-9,t.y-hh,18,hh);g.fillStyle='#6a4a2c';g.beginPath();g.arc(t.x,t.y-hh,9,0,7);g.fill();g.fillStyle='#8a6a40';g.beginPath();g.arc(t.x,t.y-hh,6,0,7);g.fill();g.strokeStyle='rgba(60,40,20,.6)';g.lineWidth=1;g.beginPath();g.arc(t.x,t.y-hh,3,0,7);g.stroke();continue;}const sq=Math.sqrt(t.gw??1);g.fillStyle='#3a2616';g.beginPath();g.arc(t.x,t.y,11*sq,0,7);g.fill();g.fillStyle='#5a3c22';g.beginPath();g.arc(t.x-2*sq,t.y-2*sq,7*sq,0,7);g.fill();}
