@@ -1000,9 +1000,9 @@ function drawFence(s){const n=fenceN(s)||{},PH=34/K,x=s.x,y=s.y,con=o=>o&&(isFen
   const W=stAt(x-40,y),E=stAt(x+40,y),N=stAt(x,y-40),S=stAt(x,y+40);const w=con(W),e=con(E),nn=con(N),ss=con(S);const MT=s.t==='wallm';FM=MT;
   const any=w||e||nn||ss;
   // vertical (north-south) rails drawn first (behind)
-  if(nn)fRailV(x,y-20,y,PH);
-  if(ss)fRailV(x,y,y+20,PH);
-  if(w)fRailH(x-20,x,y,PH);if(e)fRailH(x,x+20,y,PH);
+  const L=s.gh?40:20;if(nn)fRailV(x,y-L,y,PH);
+  if(ss)fRailV(x,y,y+L,PH);
+  if(w)fRailH(x-L,x,y,PH);if(e)fRailH(x,x+L,y,PH);
   if(!any){fRailH(x-18,x+18,y,PH);fPost(x-16,y,PH);fPost(x+16,y,PH);}
   fPost(x,y,PH);
   // grass tufts at base
@@ -1222,7 +1222,8 @@ function draw(){
     g.beginPath();g.arc(P.x,P.y-44,7,-1.57,-1.57+6.283*k);g.strokeStyle=k>=1?'#ffd27a':'rgba(255,255,255,.8)';g.lineWidth=3;g.stroke();g.restore();}
   // ghost
   if(placing&&P.alive){const it=inv[placing.slot];if(it&&IT[it.id].b==='hut'){const [x,y]=ghostPos(),tl=hutTiles(x,y),okp=D2(x,y,P.x,P.y)<=320&&!hutOnRoad(x,y)&&tl.every(([tt,a,b])=>canPlaceAt(tt,a,b,1));for(const [tt,a,b] of tl){g.fillStyle=okp?(tt==='door'?'rgba(230,200,90,.45)':'rgba(90,230,90,.32)'):'rgba(240,60,60,.38)';g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=1.5;g.fillRect(a-20,b-20,40,40);g.strokeRect(a-20,b-20,40,40);}}
-  else if(it){const t=IT[it.id].b,[x,y]=ghostPos(),h=SD[t].sz/2,okp=canPlaceAt(t,x,y);if(t==='box'){g.save();g.globalAlpha=0.75;const ht=22;g.fillStyle='#6a4422';g.fillRect(x-h,y+h-ht/K,h*2,ht/K);g.translate(0,-ht/K);drawCrateTop(x,y,h);g.restore();g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=2.5;g.setLineDash([6,4]);g.strokeRect(x-h-3,y-h-3-ht/K,h*2+6,h*2+6+ht/K);g.setLineDash([]);}else{g.fillStyle=okp?'rgba(90,230,90,.35)':'rgba(240,60,60,.4)';g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=2;g.fillRect(x-h,y-h,h*2,h*2);g.strokeRect(x-h,y-h,h*2,h*2);(IT[it.id].icon?g.drawImage(IT[it.id].icon,x-14,y-14,28,28):spr(IT[it.id].i,x,y,22));}}}
+  else if(it){const t=IT[it.id].b,[x,y]=ghostPos(),h=SD[t].sz/2,okp=canPlaceAt(t,x,y);if(t==='box'){g.save();g.globalAlpha=0.75;const ht=22;g.fillStyle='#6a4422';g.fillRect(x-h,y+h-ht/K,h*2,ht/K);g.translate(0,-ht/K);drawCrateTop(x,y,h);g.restore();g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=2.5;g.setLineDash([6,4]);g.strokeRect(x-h-3,y-h-3-ht/K,h*2+6,h*2+6+ht/K);g.setLineDash([]);}else if(t==='wallw'||t==='wallm'){g.fillStyle=okp?'rgba(90,230,90,.22)':'rgba(240,60,60,.3)';g.beginPath();g.ellipse(x,y,22,13,0,0,7);g.fill();g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=2;g.setLineDash([5,4]);g.stroke();g.setLineDash([]);g.save();g.globalAlpha=0.72;drawFence({t,x,y,gh:1});g.restore();}
+  else{g.fillStyle=okp?'rgba(90,230,90,.35)':'rgba(240,60,60,.4)';g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=2;g.fillRect(x-h,y-h,h*2,h*2);g.strokeRect(x-h,y-h,h*2,h*2);(IT[it.id].icon?g.drawImage(IT[it.id].icon,x-14,y-14,28,28):spr(IT[it.id].i,x,y,22));}}}
   // darkness
   const dark=darkness();
   g.setTransform(1,0,0,1,0,0);
@@ -1538,7 +1539,7 @@ function drawSprite(o,S){const sc=o.sc||1,fx=Math.cos(o.a),fy=Math.sin(o.a);g.sa
     else if(!o.item&&!o.hold&&sh>0&&A){act=sh<0.3||sh>0.8?0:1;}
     else if(o.item){const k=o.kick?3:0;held={id:o.item,x:HA[0]-Math.cos(ab)*k,y:HA[1],a:ab};if(o.item==='bow'){const pl=8.5+10*(o.drw||0);held.hx=held.x-Math.cos(ab)*pl;held.hy=held.y-Math.sin(ab)*pl;}}
     else if(o.hold){const e=o.eat||0;const u=IT[o.hold]&&IT[o.hold].use||{};if(e>0&&u.hp&&!u.food&&!u.water){const w=e*Math.PI*6,cx=[1,-3,3,1][row],cy=-24;held={food:o.hold,x:cx+Math.cos(w)*3.5,y:cy+Math.sin(w)*2,z:12,fr:row===3};}else if(e>0&&A){act=(u.water&&!u.food)?5:4;const [x,y]=AP(act);held={food:o.hold,x,y,z:11};}else held={food:o.hold,x:HA[0],y:HA[1]+4};}}
-  if(!o.zombie&&A&&o.reach>0&&act<0){act=o.reach<0.55?1:0;held=null;}
+  if(!o.zombie&&o.reach>0&&act<0){const q=Math.sin(o.reach*Math.PI);g.translate(fx*4*q,fy*3*q);if(o.reach>0.4&&!held)held={food:'berry',x:HA[0]+fx*4*q,y:HA[1]+fy*2*q,z:9};}
   let lg=0;if(row===3&&act===1){act=0;lg=6;if(held&&!held.food){const [x,y]=AP(0);held.x=x;held.y=y-12;}}
   const dh2=()=>{if(!held)return;if(held.food){const z=held.z||15,ic=IT[held.food]&&IT[held.food].icon;if(ic)g.drawImage(ic,held.x-z/2,held.y-z/2,z,z);}else drawItem(held);};
   const bk=row===3||(held&&held.bk);if(bk)dh2();if(o.flash)g.globalAlpha=0.5;
@@ -2159,7 +2160,7 @@ updCont();paintIcons();
 document.addEventListener('dblclick',e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault();},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 $('clock').style.pointerEvents='auto';$('clock').addEventListener('click',()=>{const cl=calOf(gDay()),w=weatherNow(),L=lakeLevel();toast(`${MEV[cl.s].i} ${cl.d} ${AYLAR[cl.m]} • ${MEV[cl.s].n} • ${WAD[w.k]} • Göller ${L>1.02?'dolu':L<0.8?'çekilmiş':'normal'} • Hayatta kalma: ${day}. gün`);});
-window.__g={get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr},get waters(){return waters},get cars(){return cars},get nests(){return nests},get structs(){return structs},dropBag:(x,y,i,k)=>dropBag(x,y,i,k),get waters2(){return waters},weatherAt,cycT,mkZ:(x,y,t,e)=>mkZ(x,y,t,e),plantTick:()=>plantTick(),get bushes2(){return bushes},waveTick:()=>waveTick(),spawnWave:()=>spawnWave(),get waveI(){return waveI},get ghost(){return ghost},renderHot,useItem,craftAt:(o)=>{const r=RC.find(x=>x.o===o);return r},invTake};
+window.__g={get placing(){return placing},get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr},get waters(){return waters},get cars(){return cars},get nests(){return nests},get structs(){return structs},dropBag:(x,y,i,k)=>dropBag(x,y,i,k),get waters2(){return waters},weatherAt,cycT,mkZ:(x,y,t,e)=>mkZ(x,y,t,e),plantTick:()=>plantTick(),get bushes2(){return bushes},waveTick:()=>waveTick(),spawnWave:()=>spawnWave(),get waveI(){return waveI},get ghost(){return ghost},renderHot,useItem,craftAt:(o)=>{const r=RC.find(x=>x.o===o);return r},invTake};
 requestAnimationFrame(frame);
 })();
 </script>
