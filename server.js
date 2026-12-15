@@ -21,6 +21,15 @@ const srv = http.createServer((req, res) => {
     });
     return;
   }
+  const sm = /^\/spr\/([a-z0-9_]+\.(webp|png|jpg))$/.exec(u);
+  if (sm) {
+    fs.readFile(path.join(__dirname, 'public', 'spr', sm[1]), (err, buf) => {
+      if (err) { res.writeHead(404); res.end(); return; }
+      res.writeHead(200, { 'content-type': 'image/' + (sm[2] === 'jpg' ? 'jpeg' : sm[2]), 'cache-control': 'public, max-age=31536000, immutable', 'access-control-allow-origin': '*' });
+      res.end(buf);
+    });
+    return;
+  }
   if (u === '/rooms') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify(roomList().filter(r => !r.priv))); return; }
   res.writeHead(404); res.end('bulunamadı');
 });
