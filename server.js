@@ -248,7 +248,12 @@ function handle(c, m) {
         pe[B] |= b; if (tm && !(tm.exp[B] & b)) { tm.exp[B] |= b; nw.push(i); } }
       dirty = true; if (tm && nw.length) for (const q of tmOnline(r, tm)) if (q !== c) q.json({ t: 'exp', c: nw }); } break;
     // bölge geri alma: yuvalar %70 temiz + sığınak (atölye, kamp ateşi, 8 çit)
-    case 'claim': if (r) { const i = Math.floor(num(m.i)), x = Math.round(num(m.x)), y = Math.round(num(m.y)); if (i < 0 || i > 40) return;
+    case 'claim': if (m.h != null) { // ev sahipliği (bölge talebiyle aynı mesaj adı)
+      if (r && c.uid) { const h = Math.floor(num(m.h)); if (h < 0 || h > 5000) return; const ow = r.homes.get(h);
+        if (ow && ow.uid !== c.uid) { c.json({ t: 'err', msg: 'Bu ev başka bir oyuncuya ait' }); c.json({ t: 'homes', list: homesList(r) }); return; }
+        for (const [k, v] of r.homes) if (v.uid === c.uid) r.homes.delete(k); r.homes.set(h, { uid: c.uid, name: c.name }); dirty = true; bc(r, { t: 'homes', list: homesList(r) }); }
+      break; }
+      if (r) { const i = Math.floor(num(m.i)), x = Math.round(num(m.x)), y = Math.round(num(m.y)); if (i < 0 || i > 40) return;
       const o = ownerOf(c), cur = r.claims.get(i);
       if (cur && cur.o === o) return;
       if (cur && shelterOk(r, cur.x, cur.y) && nestRatio(r, i) <= 0.5) { c.json({ t: 'claimno', i, why: 'taken', by: ownerName(r, cur.o) }); return; }

@@ -860,7 +860,12 @@ function die(src){P.alive=false;P.deadAt=performance.now();P.hp=0;stats.deaths++
   const daysSurv=Math.floor(gameT/DAY);
   $('deadP').innerHTML=deEmoji((src||'Bir zombi seni yakaladı.')+'<br>Eşyaların öldüğün yerde bir çantada 💼'+(lost.length?'<br>Kaybolan: '+lost.map(o=>IT[o.id].i+' '+IT[o.id].n+(o.n>1?' ×'+o.n:'')).join(', '):'')+'<br>'+(spawnBag?(homeH?'🏠 Evinde doğacaksın.':'🛏️ Uyku tulumunda doğacaksın.'):'Rastgele bir yerde doğacaksın.')+`<br><br>Öldürülen zombi: ${stats.kills} • Ölüm: ${stats.deaths}`);
   setTimeout(()=>{paintIcons($('deadS'));$('deadS').classList.remove('hidden');},2100);save();}
-function respawn(){newPlayer();const tsh=NET.on&&NET.team?[...claimsNow().values()].find(c=>c.o==='t:'+NET.team.id):null;if(tsh){P.x=tsh.x;P.y=tsh.y+70;}else if(spawnBag){P.x=spawnBag.x;P.y=spawnBag.y+30;}else{const [x,y]=randomSpawn();P.x=x;P.y=y;}
+function myHome(){if(NET.on){for(const [i,o] of NET.homes||[])if(o&&o.uid===UID)return houses[i]||null;return null;}return homeH;}
+function freeObj(x,y,r){for(const o of query(x,y,r+20)){if(o.dead||(o.k==='hdoor'&&o.open)||(o.door&&o.open))continue;if(o.sh==='c'&&D2(x,y,o.x,o.y)<o.r+r)return false;if(o.sh==='r'&&x+r>o.rx&&x-r<o.rx+o.rw&&y+r>o.ry&&y-r<o.ry+o.rh)return false;}return true;}
+function homeSpawn(){const h=myHome();if(!h)return null;const cx=h.x+h.w/2,cy=h.y+h.h/2,d=h.hd&&h.hd[0],sx=d?d.rx+d.rw/2:cx,sy=d?d.ry+d.rh/2:h.y+h.h;
+  for(let r=0;r<Math.max(h.w,h.h);r+=6)for(let a=0;a<6.283;a+=0.4){const x=(d?sx+(cx-sx)*0.25:cx)+Math.cos(a)*r,y=(d?sy+(cy-sy)*0.25:cy)+Math.sin(a)*r;if(x>h.x+18&&x<h.x+h.w-18&&y>h.y+18&&y<h.y+h.h-18&&freeObj(x,y,14))return [x,y];}
+  return [sx,sy+40];}
+function respawn(){newPlayer();const tsh=NET.on&&NET.team?[...claimsNow().values()].find(c=>c.o==='t:'+NET.team.id):null;if(tsh){P.x=tsh.x;P.y=tsh.y+70;}else if(spawnBag){P.x=spawnBag.x;P.y=spawnBag.y+30;}else if(homeSpawn()){const [x,y]=homeSpawn();P.x=x;P.y=y;}else{const [x,y]=randomSpawn();P.x=x;P.y=y;}
   give('berry',2,1);give('water',1,1);for(const z of zombies)if(D2(z.x,z.y,P.x,P.y)<450)z.dead=true;$('deadS').classList.add('hidden');wakeAt=performance.now();renderHot();save();}
 
 // ---------- update ----------
@@ -2145,13 +2150,14 @@ function applyRoomState(m){if(m.wz&&m.wz.length)setTimeout(()=>onNet&&onNet({t:'
   for(const [i,op,br] of m.hdoors||[]){const d=hdoors[i];if(d){d.open=!!op;d.broken=!!br;if(!br&&d.hp<=0)d.hp=d.mhp;}}
   for(const [k,items] of m.stash||[]){if(String(k)[0]==='b'){applyBoxStash(k,items);continue;}const [hi,fi]=String(k).split(':').map(Number);const h=houses[hi],f=h&&h.furn[fi];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(items));f.c.searched=true;f.c.srv=true;}}
   for(const [i,v] of NET.homes)if(v.uid===UID){homeH=houses[i]||homeH;}}
-function startOnline(m){resetGhost();expReset();NET.claims=new Map();NET.rank=[];SAVEKEY='issiz_on_'+m.seed;let d=null;try{d=JSON.parse(localStorage.getItem(SAVEKEY));}catch(_){}
+function startOnline(m){let rndSp=false;resetGhost();expReset();NET.claims=new Map();NET.rank=[];SAVEKEY='issiz_on_'+m.seed;let d=null;try{d=JSON.parse(localStorage.getItem(SAVEKEY));}catch(_){}
   seed=m.seed;gen(seed);structs=[];zombies=[];deer=[];fx=[];spawnBag=null;qHut=false;
-  if(d&&d.P){gameT=d.gameT||0;day=d.day||1;stats=d.stats||{kills:0,deaths:0,best:0};qs=d.qs??0;qb=d.qb||0;homeH=d.home>=0?houses[d.home]||null:null;newPlayer();Object.assign(P,d.P);if(!homeH||P.hp<=0){const [x,y]=cabinSpawn();P.x=x;P.y=y;if(P.hp<=0)P.hp=60;}inv=d.inv||new Array(24).fill(null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;if(d.spawnBag&&!homeH)addStruct('bag',d.spawnBag.x,d.spawnBag.y);else if(d.spawnBag)spawnBag=d.spawnBag;}
-  else{gameT=30;day=1;stats={kills:0,deaths:0,best:0};qs=0;qb=0;homeH=null;newPlayer();inv=new Array(24).fill(null);hotSel=0;give('berry',4,1);give('water',1,1);give('band',1,1);const [x,y]=cabinSpawn();P.x=x;P.y=y;}
+  if(d&&d.P){gameT=d.gameT||0;day=d.day||1;stats=d.stats||{kills:0,deaths:0,best:0};qs=d.qs??0;qb=d.qb||0;homeH=d.home>=0?houses[d.home]||null:null;newPlayer();Object.assign(P,d.P);if(!homeH||P.hp<=0){const [x,y]=cabinSpawn();P.x=x;P.y=y;rndSp=true;if(P.hp<=0)P.hp=60;}inv=d.inv||new Array(24).fill(null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;if(d.spawnBag&&!homeH)addStruct('bag',d.spawnBag.x,d.spawnBag.y);else if(d.spawnBag)spawnBag=d.spawnBag;}
+  else{gameT=30;day=1;stats={kills:0,deaths:0,best:0};qs=0;qb=0;homeH=null;newPlayer();inv=new Array(24).fill(null);hotSel=0;give('berry',4,1);give('water',1,1);give('band',1,1);const [x,y]=cabinSpawn();P.x=x;P.y=y;rndSp=true;}
   for(const s of m.structs||[])if(SD[s.t])addStruct(s.t,s.x,s.y,undefined,undefined,s.op,{pt:s.pt});
   for(const g of m.drops||[])addGround(g);
   applyRoomState(m);
+  {const mh=myHome();if(mh){homeH=mh;if(rndSp){const hs=homeSpawn();if(hs){P.x=hs[0];P.y=hs[1];}}}}
   start();send({t:'wh',h:WH_HASH});}
 function onNet(m){switch(m.t){
   case 'welcome':NET.id=m.id;NET.off=m.now-Date.now();break;
