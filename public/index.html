@@ -440,9 +440,9 @@ function applySnd(){try{localStorage.setItem('issiz_snd',JSON.stringify(SND));}c
   const mb=$('musB');if(mb)mb.innerHTML='<i class="ic">'+icSvg(SND.on?'music':'mute')+'</i>';}
 function snd(type){if(!AC)return;try{const t=AC.currentTime;const o=AC.createGain();o.connect(audioBus().f);
   if(type==='shot'||type==='rifle'){const len=type==='rifle'?0.35:0.18;const b=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=type==='rifle'?1400:2200;s.connect(f);f.connect(o);o.gain.value=0.35;s.start(t);}
-  else if(type==='chop'||type==='stone'||type==='metal'||type==='eat'||type==='drink'){
+  else if(type==='chop'||type==='stone'||type==='metal'||type==='eat'||type==='drink'||type==='pluck'){
     // gürültü kaynağı (paylaşılan kısa beyaz gürültü)
-    const nz=(at,dur,ft,fq,Q,vol)=>{if(!snd.nb){const b=AC.createBuffer(1,AC.sampleRate*0.5,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;snd.nb=b;}const s=AC.createBufferSource();s.buffer=snd.nb;const f=AC.createBiquadFilter();f.type=ft;f.frequency.value=fq;f.Q.value=Q;const gn=AC.createGain();gn.gain.setValueAtTime(vol,at);gn.gain.exponentialRampToValueAtTime(0.0001,at+dur);s.connect(f);f.connect(gn);gn.connect(o);s.start(at,Math.random()*0.3);s.stop(at+dur+0.02);};
+    const nz=(at,dur,ft,fq,Q,vol,atk)=>{if(!snd.nb){const b=AC.createBuffer(1,AC.sampleRate*0.5,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;snd.nb=b;}const s=AC.createBufferSource();s.buffer=snd.nb;const f=AC.createBiquadFilter();f.type=ft;f.frequency.value=fq;f.Q.value=Q;const gn=AC.createGain();if(atk){gn.gain.setValueAtTime(0.0001,at);gn.gain.exponentialRampToValueAtTime(vol,at+atk);}else gn.gain.setValueAtTime(vol,at);gn.gain.exponentialRampToValueAtTime(0.0001,at+dur);s.connect(f);f.connect(gn);gn.connect(o);s.start(at,Math.random()*0.3);s.stop(at+dur+0.02);};
     const tone=(at,dur,ty,f0,f1,vol)=>{const os=AC.createOscillator(),gn=AC.createGain();os.type=ty;os.frequency.setValueAtTime(f0,at);if(f1)os.frequency.exponentialRampToValueAtTime(f1,at+dur);gn.gain.setValueAtTime(0.0001,at);gn.gain.exponentialRampToValueAtTime(vol,at+0.006);gn.gain.exponentialRampToValueAtTime(0.0001,at+dur);os.connect(gn);gn.connect(o);os.start(at);os.stop(at+dur+0.02);};
     o.gain.value=1;const jit=0.92+Math.random()*0.16;
     if(type==='chop'){// baltayla odun: tok, odunsu "tak"
@@ -451,8 +451,10 @@ function snd(type){if(!AC)return;try{const t=AC.currentTime;const o=AC.createGai
       nz(t,0.05,'bandpass',3200*jit,2.5,0.5);tone(t,0.22,'triangle',1750*jit,1600,0.09);tone(t,0.14,'sine',2630*jit,2500,0.06);tone(t,0.07,'sine',260,140,0.18);}
     else if(type==='metal'){// hurda: metalik tınlama
       nz(t,0.06,'bandpass',1800*jit,3,0.35);tone(t,0.45,'triangle',520*jit,500,0.1);tone(t,0.35,'sine',1310*jit,1280,0.06);tone(t,0.25,'sine',2210*jit,2180,0.04);}
-    else if(type==='eat'){// çiğneme: üç kıtır ısırık
-      for(let k=0;k<3;k++){const at=t+k*0.15+Math.random()*0.03;nz(at,0.07,'bandpass',(1400+Math.random()*900),1.1,0.5);nz(at,0.05,'lowpass',500,0.7,0.28);}}
+    else if(type==='eat'){// çiğneme: yumuşak, ıslak "hım hım" (keskin tık yok)
+      for(let k=0;k<3;k++){const at=t+k*0.2+Math.random()*0.04;nz(at,0.17,'bandpass',520+Math.random()*260,0.8,0.5,0.035);nz(at,0.15,'lowpass',260,0.7,0.35,0.03);tone(at+0.01,0.12,'sine',110+Math.random()*30,80,0.12);}}
+    else if(type==='pluck'){// yemiş koparma: yaprak hışırtısı + küçük "pıt"
+      nz(t,0.2,'highpass',2800,0.6,0.12,0.03);nz(t+0.03,0.16,'bandpass',1500,0.9,0.1,0.02);tone(t+0.08,0.07,'sine',650*jit,1050,0.13);}
     else{// içmek: iki yudum "gulp" ve hafif su sesi
       for(let k=0;k<2;k++){const at=t+k*0.28;tone(at,0.13,'sine',260*jit,420,0.22);nz(at+0.02,0.09,'bandpass',700,2,0.08);}}
   }
@@ -975,7 +977,7 @@ function interact(){
   if(n.t==='cont'){if(n.c.f&&!n.c.searched){if(!P.search){P.search={c:n.c,t:0,dur:n.c.kind==='crate'||n.c.kind==='silah'?1.8:1.2};snd('pick');}}else openInv('cont',n.c);}
   else if(n.t==='bench'){openInv('inv');setTab('craft');setTimeout(()=>{const h=document.querySelector('#craftBox .wsH');if(h)h.scrollIntoView({block:'start'});},50);}
   else if(n.t==='cook'){const k=invCount('meatr');invTake('meatr',k);give('meat',k);stats.cook=(stats.cook||0)+k;snd('craft');}
-  else if(n.t==='bush'){P.reachT=0.45;P.a=Math.atan2(n.b.y-P.y,n.b.x-P.x);n.b.b--;n.b.resp=gameT+90;give('berry',2+(Math.random()*2|0));}
+  else if(n.t==='bush'){P.reachT=0.45;snd('pluck');P.a=Math.atan2(n.b.y-P.y,n.b.x-P.x);n.b.b--;n.b.resp=gameT+90;give('berry',2+(Math.random()*2|0));}
   else if(n.t==='fill'){const hc=heldUse();if(hc){hc.q=IT[hc.id].cap;hc.dq=!!n.bad;feed('🧴 Matara doldu ('+hc.q+'/'+IT[hc.id].cap+')');snd('pick');renderHot();}}
   else if(n.t==='drink'){if(n.bad){P.water=Math.min(100,P.water+18);hurtPlayer(12,'Kirli su içtin.');toast('🤢 Su kirli! Bir zombi bu gölde boğulmuş');}else{P.water=Math.min(100,P.water+30);feed('💧 Su içtin');snd('drink');}}
   else if(n.t==='pick'){const s=n.s;breakStructSilent(s);give(s.t,1);}
