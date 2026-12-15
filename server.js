@@ -245,6 +245,8 @@ function handle(c, m) {
     case 'exp': if (r && Array.isArray(m.c)) { const pe = pexpOf(r, ukey(c)); // harita kişiseldir, ekiple paylaşılmaz
       for (const v of m.c.slice(0, 600)) { const i = v | 0; if (i < 0 || i >= EXPB * 8) continue; pe[i >> 3] |= 1 << (i & 7); }
       dirty = true; } break;
+    case 'flare': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)); if (x < 0 || y < 0 || x > 10000 || y > 10000) return; const now = Date.now(); if (now - (c.flT || 0) < 1500) return; c.flT = now;
+      for (const p of r.players.values()) if (p !== c) p.json({ t: 'flare', x, y, n: c.name, tm: c.team && p.team === c.team ? 1 : 0 }); } break;
     case 'died': if (r) { // tek can: keşif silinir, kilitler düşer, ekipten çıkılır
       const k = ukey(c); r.pexp.delete(k); c.json({ t: 'expall', b: Buffer.alloc(EXPB).toString('base64') });
       if (c.uid) { for (const [i, d] of r.hdoors) if (d[3] === c.uid) { const nd = [i, d[1], d[2]]; r.hdoors.set(i, nd); bc(r, { t: 'hdoor', i, op: nd[1], br: nd[2] }); }
