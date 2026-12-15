@@ -13,9 +13,9 @@
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;color:#e8eadf;touch-action:none;overscroll-behavior:none}
 #c{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;-webkit-touch-callout:none}
 .hud{position:fixed;z-index:5;transition:opacity .35s} body.eyes .hud{opacity:0!important;pointer-events:none}
-#bars{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 8px);width:150px;display:flex;flex-direction:column;gap:4px;pointer-events:none}
+#bars{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 8px);width:112px;display:flex;flex-direction:column;gap:3px;pointer-events:none}
 .bar{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;text-shadow:0 1px 2px #000}
-.bar .t{flex:1;height:10px;background:#000a;border:1px solid #ffffff30;border-radius:5px;overflow:hidden}
+.bar .t{flex:1;height:6px;background:#000a;border:1px solid #ffffff30;border-radius:5px;overflow:hidden}
 .bar .t i{display:block;height:100%;width:50%;transition:width .2s}
 #topR{right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 8px);display:flex;flex-direction:column;align-items:flex-end;gap:6px}
 #clock{font-size:12px;font-weight:800;background:#000a;border:1px solid #ffffff30;border-radius:10px;padding:3px 9px;text-shadow:0 1px 2px #000}
@@ -38,7 +38,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 #placeBar{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);display:flex;gap:8px}
 #placeBar button{height:46px;padding:0 16px;border-radius:12px;border:2px solid #ffffff50;background:#1a221ae8;color:#fff;font-size:15px;font-weight:800}
 #toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 205px);transform:translateX(-50%);background:#000c;border:1px solid #ffffff30;padding:6px 14px;border-radius:16px;font-size:13px;font-weight:700;z-index:9;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
-#quest{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 90px);max-width:min(205px,calc(100vw - 180px));background:#000b;border:1px solid #ffd54a80;border-radius:10px;padding:5px 9px;font-size:12px;font-weight:700;line-height:1.35;pointer-events:none;text-shadow:0 1px 2px #000}
+#quest{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 74px);max-width:min(205px,calc(100vw - 180px));background:#000b;border:1px solid #ffd54a80;border-radius:10px;padding:5px 9px;font-size:12px;font-weight:700;line-height:1.35;pointer-events:none;text-shadow:0 1px 2px #000}
 #deadS:not(.hidden){animation:fdin 1s ease}@keyframes fdin{from{opacity:0}}
 #feed{position:fixed;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 186px);z-index:5;pointer-events:none;font-size:12px;font-weight:700;display:flex;flex-direction:column;gap:2px}
 #feed div{background:#0009;border-radius:8px;padding:2px 8px;animation:fd 3s forwards}
@@ -99,8 +99,8 @@ h1{font-size:36px;margin:6px 0;letter-spacing:2px;color:#d7e3b0;text-shadow:0 0 
   #mini{grid-column:2;grid-row:2;width:96px;height:96px}
   #topR .rb{grid-column:1;grid-row:2;display:grid;grid-template-columns:repeat(3,40px);gap:5px}
   #topR .cb{width:40px;height:40px;font-size:18px;border-radius:10px}
-  #bars{width:130px;gap:3px}
-  #quest{top:calc(env(safe-area-inset-top) + 76px);max-width:240px}
+  #bars{width:100px;gap:2px}
+  #quest{top:calc(env(safe-area-inset-top) + 62px);max-width:240px}
   #actB{bottom:calc(env(safe-area-inset-bottom) + 12px);right:calc(env(safe-area-inset-right) + 142px)}
   #useB{bottom:calc(env(safe-area-inset-bottom) + 84px);right:calc(env(safe-area-inset-right) + 142px)}
   #rlB{bottom:170px;right:calc(env(safe-area-inset-right) + 40px)}
@@ -197,7 +197,7 @@ button,.hud,#hot,.hs,.sl{-webkit-user-select:none;user-select:none;-webkit-touch
 @media (orientation:landscape) and (max-height:600px){.ovT{font-size:28px!important}.deadT{font-size:36px!important}.ovStats{margin-bottom:6px}.cineOv .big.mb{margin:3px 0}}
 .fi{width:20px;height:20px;vertical-align:-5px}.mi{width:16px;height:16px;vertical-align:-3px;margin-right:1px}
 .ic.ei{width:1.15em;height:1.15em;vertical-align:-.22em;filter:none;color:currentColor;margin:0 .08em}
-.bar .ic{width:18px;height:18px;flex:0 0 18px}
+.bar .ic{width:13px;height:13px;flex:0 0 13px}
 #heartI{color:#ff6b6b}#foodI{color:#f0b050}#dropI{color:#5ab8f0}#boltI{color:#e0ea60}
 .cb .ic{width:24px;height:24px;color:#f3e6d0;filter:none}
 #clock .ic{color:#ffd9a0}
@@ -691,13 +691,16 @@ function rollLoot(kind,rnd){rnd=rnd||Math.random;const tb=LT[kind];if(kind!=='ze
 // ---------- inventory ----------
 function invCount(id){let n=0;for(const s of inv)if(s&&s.id===id)n+=s.n;return n;}
 function invTake(id,n){for(let i=inv.length-1;i>=0&&n>0;i--){const s=inv[i];if(s&&s.id===id){const t=Math.min(n,s.n);s.n-=t;n-=t;if(s.n<=0)inv[i]=null;}}}
+const hotOk=id=>{const d=IT[id];return !!(d&&(d.use||d.w||d.b||id==='lamp'));};
+let fullT=0;function bagFree(){let f=0;for(let k=6;k<inv.length;k++)if(!inv[k])f++;return f;}
+function bagWarn(){const f=bagFree();if(f<=2&&gameT-fullT>20){fullT=gameT;toast(f?'🎒 Çanta dolmak üzere – '+f+' boş yer kaldı':'🎒 Çanta doldu');}}
 function invAdd(it){
-  const def=IT[it.id];let n=it.n;
+  const def=IT[it.id];let n=it.n;const hk=hotOk(it.id);
   if(def.st>1)for(const s of inv){if(s&&s.id===it.id&&s.n<def.st){const t=Math.min(n,def.st-s.n);s.n+=t;n-=t;if(!n)break;}}
-  const rsv=k=>k<6&&ghost[k];while(n>0){let i=[0,1,2,3,4,5].findIndex(k=>!inv[k]&&ghost[k]===it.id);if(i<0)i=inv.findIndex((v,k)=>!v&&!rsv(k));if(i<0)i=inv.indexOf(null);if(i<0)break;const t=Math.min(n,def.st);const o={id:it.id,n:t};if(it.mag!=null)o.mag=it.mag;else if(def.w&&def.w.mag)o.mag=0;if(def.cap){o.q=it.q!=null?it.q:0;if(it.dq)o.dq=1;}inv[i]=o;n-=t;}
-  return n;
+  const rsv=k=>k<6&&ghost[k];while(n>0){let i=hk?[0,1,2,3,4,5].findIndex(k=>!inv[k]&&ghost[k]===it.id):-1;if(i<0)i=inv.findIndex((v,k)=>!v&&(hk?!rsv(k):k>=6));if(i<0&&hk)i=inv.indexOf(null);if(i<0)break;const t=Math.min(n,def.st);const o={id:it.id,n:t};if(it.mag!=null)o.mag=it.mag;else if(def.w&&def.w.mag)o.mag=0;if(def.cap){o.q=it.q!=null?it.q:0;if(it.dq)o.dq=1;}inv[i]=o;n-=t;}
+  if(it.n-n>0)bagWarn();return n;
 }
-function give(id,n,silent){const left=invAdd({id,n});const got=n-left;if(got&&!silent)feed('+'+got+' '+IT[id].i+' '+IT[id].n);if(left){dropShared(P.x,P.y,[{id,n:left}]);toast('Çanta dolu – yere bırakıldı');}}
+function give(id,n,silent){const left=invAdd({id,n});const got=n-left;if(got&&!silent)feed('+'+got+' '+IT[id].i+' '+IT[id].n);if(left){dropShared(P.x,P.y,[{id,n:left}]);bigToast('🎒 Çanta dolu – '+IT[id].n+' yere bırakıldı');snd('low');}}
 const cleanItems=a=>(Array.isArray(a)?a:[]).filter(it=>it&&IT[it.id]&&it.n>0).slice(0,30).map(it=>{const o={id:it.id,n:Math.min(IT[it.id].st*30,Math.floor(it.n))};if(it.mag!=null)o.mag=it.mag|0;if(it.q!=null)o.q=it.q|0;if(it.dq)o.dq=1;return o;});
 function dropShared(x,y,items,kind){if(!items.length)return;if(NET.on){send({t:'gdrop',x:Math.round(x+(Math.random()-0.5)*20),y:Math.round(y+(Math.random()-0.5)*20),kind:kind||'bag',items:cleanItems(items)});return;}dropBag(x,y,items,kind);}
 function houseOwner(h){if(!h)return null;if(NET.on)return NET.homes.get(h.idx)||null;return h===homeH?{uid:UID,name:'Sen'}:null;}
@@ -1924,7 +1927,7 @@ function bigToast(m){const b=$('placeB');b.innerHTML=deEmoji(escH(m));b.style.op
 let toastT=0;function toast(m){const t=$('toast');t.innerHTML=deEmoji(escH(m));t.style.opacity=1;clearTimeout(toastT);toastT=setTimeout(()=>t.style.opacity=0,2400);}
 let ghost=[null,null,null,null,null,null],lastHot=[];
 function resetGhost(){ghost=[null,null,null,null,null,null];lastHot=[];}
-function renderHot(){
+function renderHot(){for(let k=0;k<6;k++){const it=inv[k];if(it&&!hotOk(it.id)){const t=inv.findIndex((v,j)=>j>=6&&!v);if(t>=0){inv[t]=it;inv[k]=null;}}}
   for(let i=0;i<6;i++){if(inv[i]&&ghost[i]&&inv[i].id!==ghost[i])ghost[i]=null;if(inv[i]&&inv[i].id===ghost[i])ghost[i]=null;}
   const h=$('hot');let s='';
   for(let i=0;i<6;i++){const it=inv[i];const d=it&&IT[it.id];let sub='';if(it){if(d.w&&d.w.mag!=null)sub=it.mag+'/'+d.w.mag;else if(d.cap)sub=(it.q||0)+'/'+d.cap;else if(it.n>1)sub=it.n;}
@@ -1997,7 +2000,7 @@ function renderInv(){
   else ia.innerHTML='<span class="nm" style="opacity:.6;font-weight:500">Bir eşyaya dokun</span>';
 }
 $('invGrid').addEventListener('click',e=>{const b=e.target.closest('.sl');if(!b)return;const i=+b.dataset.i;
-  if(selSlot>=0&&selSlot!==i){const a=inv[selSlot],c=inv[i];if(a&&c&&a.id===c.id&&IT[a.id].st>1){const t=Math.min(a.n,IT[a.id].st-c.n);c.n+=t;a.n-=t;if(!a.n)inv[selSlot]=null;}else{inv[i]=a;inv[selSlot]=c;}if(i<6&&inv[i]&&IT[inv[i].id].w){hotSel=i;P.fist=false;toast('✋ Eline aldın: '+IT[inv[i].id].i+' '+IT[inv[i].id].n);}selSlot=-1;renderInv();renderHot();return;}
+  if(selSlot>=0&&selSlot!==i){const a=inv[selSlot],c=inv[i];if((i<6&&a&&!hotOk(a.id)&&!(c&&c.id===a.id))||(selSlot<6&&c&&!hotOk(c.id)&&!(a&&a.id===c.id))){toast('🎒 '+IT[(i<6?a:c).id].n+' kısayola konmaz – sadece çantada durur');selSlot=-1;renderInv();return;}if(a&&c&&a.id===c.id&&IT[a.id].st>1){const t=Math.min(a.n,IT[a.id].st-c.n);c.n+=t;a.n-=t;if(!a.n)inv[selSlot]=null;}else{inv[i]=a;inv[selSlot]=c;}if(i<6&&inv[i]&&IT[inv[i].id].w){hotSel=i;P.fist=false;toast('✋ Eline aldın: '+IT[inv[i].id].i+' '+IT[inv[i].id].n);}selSlot=-1;renderInv();renderHot();return;}
   selSlot=selSlot===i?-1:(inv[i]?i:-1);renderInv();});
 $('itemAct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,it=inv[selSlot];if(!it)return;
   if(a==='use'){useItem(selSlot);if(!inv[selSlot])selSlot=-1;}
@@ -2009,7 +2012,7 @@ $('itemAct').addEventListener('click',e=>{const b=e.target.closest('button');if(
 function compactCont(c){const m={};const out=[];for(const it of c.items){const d=IT[it.id];if(d.st>1){if(m[it.id]){m[it.id].n+=it.n;continue;}m[it.id]={...it};out.push(m[it.id]);}else out.push(it);}c.items.length=0;c.items.push(...out);}
 $('contGrid').addEventListener('click',e=>{const b=e.target.closest('.sl');if(!b||!openCont)return;const i=+b.dataset.i;const it=openCont.items[i];if(!it)return;const left=invAdd(it);
   if(left===it.n){toast('Çanta dolu');return;}const before=openCont.items.map(o=>({...o}));feed('+'+(it.n-left)+' '+IT[it.id].i+' '+IT[it.id].n);const tk=[{id:it.id,n:it.n-left}];if(left)it.n=left;else openCont.items.splice(i,1);takeSync(openCont,before,tk);snd('loot');renderInv();renderHot();});
-$('takeAll').addEventListener('click',()=>{if(!openCont)return;const before=openCont.items.map(o=>({...o})),tk=[];const rest=[];for(const it of openCont.items){const n0=it.n,left=invAdd(it);if(n0-left>0)tk.push({id:it.id,n:n0-left});if(left){it.n=left;rest.push(it);}else feed('+'+it.n+' '+IT[it.id].i+' '+IT[it.id].n);}openCont.items.length=0;openCont.items.push(...rest);takeSync(openCont,before,tk);if(rest.length)toast('Çanta dolu');snd('loot');renderInv();renderHot();});
+$('takeAll').addEventListener('click',()=>{if(!openCont)return;const before=openCont.items.map(o=>({...o})),tk=[];const rest=[];for(const it of openCont.items){const n0=it.n,left=invAdd(it);if(n0-left>0)tk.push({id:it.id,n:n0-left});if(left){it.n=left;rest.push(it);}else feed('+'+it.n+' '+IT[it.id].i+' '+IT[it.id].n);}openCont.items.length=0;openCont.items.push(...rest);takeSync(openCont,before,tk);if(rest.length){bigToast('🎒 Çanta dolu – hepsini alamadın');snd('low');}snd('loot');renderInv();renderHot();});
 function closeInv(){$('invM').classList.add('hidden');openCont=null;save();}
 $('invX').addEventListener('click',closeInv);
 $('invM').addEventListener('click',e=>{if(e.target.id==='invM')closeInv();});
@@ -2407,7 +2410,7 @@ updCont();paintIcons();
 document.addEventListener('dblclick',e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault();},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 $('clock').style.pointerEvents='auto';$('clock').addEventListener('click',()=>{const cl=calOf(gDay()),w=weatherNow(),L=lakeLevel();toast(`${MEV[cl.s].i} ${cl.d} ${AYLAR[cl.m]} • ${MEV[cl.s].n} • ${WAD[w.k]} • Göller ${L>1.02?'dolu':L<0.8?'çekilmiş':'normal'} • Hayatta kalma: ${day}. gün`);});
-window.__g={addS:(...a)=>addStruct(...a),fogT:()=>({nests,TSEEN,FOGM,fogR:()=>{FOGD=true;fogRender();return FOGM},expAt}),_snd:(ctx,ty)=>{AC=ctx;BUS=null;audioBus();snd(ty);},get placing(){return placing},EXPv:()=>EXP,sendNet:o=>send(o),respawn:()=>respawn(),get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},get fx(){return fx},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr},get waters(){return waters},get cars(){return cars},get nests(){return nests},get structs(){return structs},dropBag:(x,y,i,k)=>dropBag(x,y,i,k),get waters2(){return waters},weatherAt,cycT,mkZ:(x,y,t,e)=>mkZ(x,y,t,e),plantTick:()=>plantTick(),get bushes2(){return bushes},waveTick:()=>waveTick(),spawnWave:()=>spawnWave(),get waveI(){return waveI},get ghost(){return ghost},renderHot,useItem,craftAt:(o)=>{const r=RC.find(x=>x.o===o);return r},invTake};
+window.__g={give:(...a)=>give(...a),addS:(...a)=>addStruct(...a),fogT:()=>({nests,TSEEN,FOGM,fogR:()=>{FOGD=true;fogRender();return FOGM},expAt}),_snd:(ctx,ty)=>{AC=ctx;BUS=null;audioBus();snd(ty);},get placing(){return placing},EXPv:()=>EXP,sendNet:o=>send(o),respawn:()=>respawn(),get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},get fx(){return fx},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr},get waters(){return waters},get cars(){return cars},get nests(){return nests},get structs(){return structs},dropBag:(x,y,i,k)=>dropBag(x,y,i,k),get waters2(){return waters},weatherAt,cycT,mkZ:(x,y,t,e)=>mkZ(x,y,t,e),plantTick:()=>plantTick(),get bushes2(){return bushes},waveTick:()=>waveTick(),spawnWave:()=>spawnWave(),get waveI(){return waveI},get ghost(){return ghost},renderHot,useItem,craftAt:(o)=>{const r=RC.find(x=>x.o===o);return r},invTake};
 requestAnimationFrame(frame);
 })();
 </script>
