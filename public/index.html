@@ -2052,7 +2052,7 @@ $('plNo').addEventListener('click',()=>{placing=null;updPlaceUI();});
 let invMode='inv',openCont=null,selSlot=-1;
 function openInv(mode,cont){invMode=mode;openCont=cont||null;selSlot=-1;$('invM').classList.remove('hidden');
   $('tabs').classList.toggle('hidden',mode==='cont');$('contBox').classList.toggle('hidden',mode!=='cont');
-  if(mode==='cont'){$('craftBox').classList.add('hidden');$('invBox').classList.remove('hidden');$('invTitle').innerHTML=deEmoji(cont.f?('🔍 '+FD[cont.f.type].n+(cont.items.length?'':' – boş')):{cab:'🗄️ Dolap',fridge:'🧊 Buzdolabı',crate:'🧰 Askeri Sandık',bag:'💼 Çanta',box:'📦 Sandığın',body:'🎒 Senin eşyaların',deer:'🦌 Geyik'}[cont.kind]||'Kutu');$('contLbl').innerHTML=deEmoji(isStash(cont)?(isMine(cont.house)?'🏠 Evindeki dolap (dokun: al) — çantandan bir eşyaya dokunup "Dolaba koy"':'🏠 '+houseOwner(cont.house).name+' oyuncusunun evi (dokun: al)'):cont.kind==='box'?'Sandık içeriği (dokun: al) — çantandan bir eşyaya dokunup "Sandığa koy"':'İçindekiler (dokun: al)');}
+  if(mode==='cont'){$('craftBox').classList.add('hidden');$('invBox').classList.remove('hidden');$('invTitle').innerHTML=deEmoji(cont.f?('🔍 '+FD[cont.f.type].n+(cont.items.length?'':' – boş')):{cab:'🗄️ Dolap',fridge:'🧊 Buzdolabı',crate:'🧰 Askeri Sandık',bag:'💼 Çanta',box:'📦 Sandığın',body:'🎒 Senin eşyaların',deer:'🦌 Geyik'}[cont.kind]||'Kutu');$('contLbl').innerHTML=deEmoji(isStash(cont)?'Dokun: al — çantandan bir eşyaya dokunup "Dolaba koy" ile bırakabilirsin':cont.kind==='box'?'Sandık içeriği (dokun: al) — çantandan bir eşyaya dokunup "Sandığa koy"':'İçindekiler (dokun: al)');}
   else{$('invTitle').innerHTML='Envanter';setTab('inv');}
   renderInv();}
 function setTab(t){for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.tab===t);$('invBox').classList.toggle('hidden',t!=='inv');$('craftBox').classList.toggle('hidden',t!=='craft');if(t==='craft')renderCraft();}
@@ -2505,9 +2505,8 @@ $('howM').addEventListener('click',e=>{if(e.target.id==='howM')$('howM').classLi
 makeIcons();
 // ---------- loop & screens ----------
 let last=performance.now(),hudT=0,miniT=0;
-function frame(t){const dt=Math.min(0.05,(t-last)/1000);last=t;
-  if(running){const modal=!$('invM').classList.contains('hidden')||!$('mapM').classList.contains('hidden');if(!paused)update(modal?dt*0.35:dt);draw();if((hudT+=dt)>0.15){hudT=0;updHud();}if((miniT+=dt)>0.4){miniT=0;drawMini();}}
-  requestAnimationFrame(frame);}
+let frErr=0;function frame(t){requestAnimationFrame(frame);const dt=Math.min(0.05,(t-last)/1000);last=t;
+  if(running){try{const modal=!$('invM').classList.contains('hidden')||!$('mapM').classList.contains('hidden');if(!paused)update(modal?dt*0.35:dt);draw();if((hudT+=dt)>0.15){hudT=0;updHud();}if((miniT+=dt)>0.4){miniT=0;drawMini();}}catch(e){if(frErr++<3)console.error(e);}}}
 function getLast(){try{return JSON.parse(localStorage.getItem('issiz_last'))||null;}catch(_){return null;}}
 function setLast(o){try{localStorage.setItem('issiz_last',JSON.stringify(o));}catch(_){}updCont();}
 function offInfo(){try{const d=JSON.parse(localStorage.getItem('issiz_v2'));return d?('Gün '+(d.day||1)):'';}catch(_){return '';}}
