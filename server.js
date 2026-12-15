@@ -110,7 +110,7 @@ function newCode() { for (;;) { let k = ''; for (let i = 0; i < 4; i++) k += COD
 function newRoom(name, seed, id, priv) {
   if (priv && !id) id = 'p' + newCode();
   if (!id) { let n = 2; while (rooms.has('r' + n)) n++; id = 'r' + n; }
-  const r = { id, priv: !!priv || id[0] === 'p', code: id[0] === 'p' ? id.slice(1) : null, last: Date.now(), name: name || ('Sunucu ' + id.slice(1)), seed: seed != null ? (seed | 0) : ((Math.random() * 1e9) | 0), players: new Map(), host: null, structs: new Map(), drops: new Map(), homes: new Map(), hdoors: new Map(), stash: new Map(), cut: new Set(), ninf: new Map(), lakes: new Map(), wz: [], settleT: Date.now(), teams: new Map(), empty: Date.now() };
+  const r = { id, priv: !!priv || id[0] === 'p', code: id[0] === 'p' ? id.slice(1) : null, last: Date.now(), name: name || ('Sunucu ' + id.slice(1)), seed: seed != null ? (seed | 0) : ((Math.random() * 1e9) | 0), players: new Map(), host: null, structs: new Map(), drops: new Map(), homes: new Map(), hdoors: new Map(), stash: new Map(), cut: new Set(), ninf: new Map(), lakes: new Map(), wz: [], settleT: Date.now(), teams: new Map(), empty: Date.now(), tdat: new Map(), pexp: new Map(), claims: new Map(), rank: new Map() };
   rooms.set(id, r); dirty = true; return r;
 }
 // ---------- kalıcı kayıt (Upstash Redis varsa orada, yoksa dosyada) ----------
@@ -123,9 +123,10 @@ async function loadStore() {
     return JSON.parse(fs.readFileSync(FILE, 'utf8'));
   } catch (e) { console.log('kayıt okunamadı:', e.message); return null; }
 }
+const zb = b => zlib.deflateRawSync(b).toString('base64'), ub = s => { try { const b = zlib.inflateRawSync(Buffer.from(s, 'base64')); return b.length === EXPB ? b : Buffer.concat([b, Buffer.alloc(Math.max(0, EXPB - b.length))]).subarray(0, EXPB); } catch (_) { return Buffer.alloc(EXPB); } };
 async function saveStore() {
   if (!dirty) return; dirty = false;
-  const data = { v: 2, rooms: [...rooms.values()].map(r => ({ id: r.id, name: r.name, seed: r.seed, priv: r.priv, last: r.last, owner: r.owner || null, visits: [...(r.visits || new Map())], structs: [...r.structs.values()], drops: [...r.drops.values()], homes: homesList(r), hdoors: [...r.hdoors.values()], stash: [...r.stash], cut: [...r.cut], ninf: [...r.ninf], lakes: [...r.lakes], wz: r.wz || [], settleT: r.settleT || Date.now() })) };
+  const data = { v: 2, rooms: [...rooms.values()].map(r => ({ id: r.id, name: r.name, seed: r.seed, priv: r.priv, last: r.last, owner: r.owner || null, visits: [...(r.visits || new Map())], structs: [...r.structs.values()], drops: [...r.drops.values()], homes: homesList(r), hdoors: [...r.hdoors.values()], stash: [...r.stash], cut: [...r.cut], ninf: [...r.ninf], lakes: [...r.lakes], wz: r.wz || [], settleT: r.settleT || Date.now(), tdat: [...r.tdat.values()].map(tm => [tm.id, [...tm.m].map(([k, v]) => [k, v.n, v.t]), zb(tm.exp)]), pexp: [...r.pexp].filter(([, b]) => b.some(v => v)).map(([k, b]) => [k, zb(b)]), claims: [...r.claims], rank: [...r.rank] })) };
   const body = JSON.stringify(data);
   try {
     if (UP_URL && UP_TOK) { await fetch(UP_URL.replace(/\/$/, '') + '/set/issiz_rooms', { method: 'POST', headers: { Authorization: 'Bearer ' + UP_TOK }, body }); }
@@ -224,11 +225,29 @@ function handle(c, m) {
     case 'invite': if (r) { const p = r.players.get(m.to); if (p && p !== c) p.json({ t: 'invite', from: c.id, name: c.name }); } break;
     case 'accept': if (r) {
       const p = r.players.get(m.from); if (!p || p === c) return;
-      let tm = p.team && r.teams.get(p.team);
-      if (!tm) { tm = { id: 't' + (nextId++), members: new Set([p.id]) }; r.teams.set(tm.id, tm); p.team = tm.id; }
-      if (tm.members.has(c.id) || tm.members.size >= MAX) return;
-      leaveTeam(c); tm.members.add(c.id); c.team = tm.id; sendTeam(r, tm); } break;
+      let tm = p.team && r.tdat.get(p.team);
+      if (!tm) { tm = { id: 't' + Date.now().toString(36) + (nextId++), m: new Map([[ukey(p), { n: p.name, t: Date.now() }]]), exp: Buffer.from(pexpOf(r, ukey(p))) }; r.tdat.set(tm.id, tm); p.team = tm.id; }
+      if (tm.m.has(ukey(c)) || tm.m.size >= MAX) return;
+      leaveTeam(c); tm.m.set(ukey(c), { n: c.name, t: Date.now() }); c.team = tm.id;
+      // katılanın tek başına keşfettikleri ekibin haritasına eklenir
+      const pe = pexpOf(r, ukey(c)); for (let i = 0; i < EXPB; i++) tm.exp[i] |= pe[i];
+      dirty = true; sendTeam(r, tm); for (const q of tmOnline(r, tm)) sendExpAll(r, q); bcClaims(r); } break;
     case 'leave': leaveTeam(c); break;
+    // keşif: oyuncu yeni gördüğü hücreleri bildirir; kendi kaydına ve ekibinin kaydına yazılır
+    case 'exp': if (r && Array.isArray(m.c)) { const pe = pexpOf(r, ukey(c)), tm = c.team && r.tdat.get(c.team), nw = [];
+      for (const v of m.c.slice(0, 600)) { const i = v | 0; if (i < 0 || i >= EXPB * 8) continue; const B = i >> 3, b = 1 << (i & 7);
+        pe[B] |= b; if (tm && !(tm.exp[B] & b)) { tm.exp[B] |= b; nw.push(i); } }
+      dirty = true; if (tm && nw.length) for (const q of tmOnline(r, tm)) if (q !== c) q.json({ t: 'exp', c: nw }); } break;
+    // bölge geri alma: yuvalar %70 temiz + sığınak (atölye, kamp ateşi, 8 çit)
+    case 'claim': if (r) { const i = Math.floor(num(m.i)), x = Math.round(num(m.x)), y = Math.round(num(m.y)); if (i < 0 || i > 40) return;
+      const o = ownerOf(c), cur = r.claims.get(i);
+      if (cur && cur.o === o) return;
+      if (cur && shelterOk(r, cur.x, cur.y) && nestRatio(r, i) <= 0.5) { c.json({ t: 'claimno', i, why: 'taken', by: ownerName(r, cur.o) }); return; }
+      if (nestRatio(r, i) > 0.3) { c.json({ t: 'claimno', i, why: 'nest' }); return; }
+      if (!shelterOk(r, x, y)) { c.json({ t: 'claimno', i, why: 'shelter' }); return; }
+      if (cur) dropClaim(r, i, 'taken');
+      if (!o.startsWith('t:')) { const x2 = r.rank.get(o) || { h: 0 }; x2.n = c.name; r.rank.set(o, x2); }
+      r.claims.set(i, { o, x, y, since: Date.now() }); dirty = true; bc(r, { t: 'claimed', i, o, n: ownerName(r, o) }); bcClaims(r); } break;
     case 'chat': if (r) { const msg = String(m.msg || '').replace(/[\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 100);
       if (!msg) return; const now = Date.now(); if (now - (c.lastChat || 0) < 700) return; c.lastChat = now;
       bc(r, { t: 'chat', from: c.id, name: c.name, msg }, c); } break;
@@ -263,8 +282,8 @@ function handle(c, m) {
       bc(r, { t: 'stash', k, items }); if (fail.length) c.json({ t: 'cfail', fail }); } break;
     case 'cut': if (r) { const k = m.k === 'b' ? 'b' : m.k === 'c' ? 'c' : 't', i = Math.floor(num(m.i)); if (i < 0 || i > 100000 || r.cut.size > 60000) return;
       const key = k + i; if (!r.cut.has(key)) { r.cut.add(key); dirty = true; bc(r, { t: 'cut', k, i }, c); } } break;
-    case 'call': if (r && c.team) { const tm = r.teams.get(c.team);
-      if (tm) for (const id of tm.members) { const p = r.players.get(id); if (p && p !== c) p.json({ t: 'call', from: c.id, name: c.name, x: num(m.x), y: num(m.y) }); } } break;
+    case 'call': if (r && c.team) { const tm = r.tdat.get(c.team);
+      if (tm) for (const p of tmOnline(r, tm)) if (p !== c) p.json({ t: 'call', from: c.id, name: c.name, x: num(m.x), y: num(m.y) }); } break;
   }
 }
 function homesList(r) { return [...r.homes].map(([i, v]) => [i, v.uid, v.name]); }
@@ -281,21 +300,59 @@ function joinRoom(c, room) {
   c.json({ t: 'joined', room: { id: room.id, name: room.name, priv: room.priv, code: room.code }, seed: room.seed, host: room.host, now: Date.now(),
     players: [...room.players.values()].filter(p => p !== c).map(p => ({ id: p.id, name: p.name, st: p.st })), structs: [...room.structs.values()], drops: [...room.drops.values()], homes: homesList(room), hdoors: [...room.hdoors.values()], stash: [...room.stash], cut: [...room.cut], ninf: [...room.ninf].map(([i, v]) => [i, Array.isArray(v) ? v[0] : v]), wz: room.host === c.id ? room.wz : [], lakes: [...room.lakes] });
   bc(room, { t: 'pj', id: c.id, name: c.name }, c);
+  const tm = teamOfKey(room, ukey(c)); if (tm) { c.team = tm.id; const v = tm.m.get(ukey(c)); if (v && c.name) v.n = c.name; sendTeam(room, tm); }
+  sendExpAll(room, c); c.json(claimsMsg(room));
 }
+// ---------- kalıcı ekipler + keşif haritası ----------
+// ekip üyeliği oyuncunun kimliğine (uid) bağlı, bağlantı kopsa da sürer; lider = çevrimiçi en kıdemli üye
+const EXPB = 1250; // 100x100 hücre (her biri 100 birim) = 10000 bit
+const ukey = c => c.uid || ('c' + c.id);
+function pexpOf(r, k) { let b = r.pexp.get(k); if (!b) { b = Buffer.alloc(EXPB); r.pexp.set(k, b); } return b; }
+function teamOfKey(r, k) { for (const tm of r.tdat.values()) if (tm.m.has(k)) return tm; return null; }
+function tmOnline(r, tm) { const o = []; for (const p of r.players.values()) if (tm.m.has(ukey(p))) o.push(p); return o; }
+function tmFounder(tm) { let b = null; for (const [k, v] of tm.m) if (!b || v.t < b.t) b = v; return b; }
+function tmName(tm) { const f = tmFounder(tm); return (f ? f.n : '?') + ' ekibi'; }
 function sendTeam(r, tm) {
-  const members = [...tm.members].map(id => ({ id, name: (r.players.get(id) || {}).name || '?' }));
-  for (const id of tm.members) { const p = r.players.get(id); if (p) p.json({ t: 'team', team: { id: tm.id, members } }); }
+  const on = tmOnline(r, tm), byK = new Map(on.map(p => [ukey(p), p]));
+  let lead = null; for (const [k, v] of tm.m) if (byK.has(k) && (!lead || v.t < tm.m.get(lead).t)) lead = k;
+  const members = [...tm.m].sort((a, b) => a[1].t - b[1].t).map(([k, v]) => { const p = byK.get(k); return { id: p ? p.id : null, name: p ? p.name : v.n, on: p ? 1 : 0, lead: k === lead ? 1 : 0 }; });
+  for (const p of on) p.json({ t: 'team', team: { id: tm.id, name: tmName(tm), members } });
 }
-function leaveTeam(c) {
+function sendExpAll(r, c) { const tm = c.team && r.tdat.get(c.team); const b = tm ? tm.exp : pexpOf(r, ukey(c)); c.json({ t: 'expall', b: b.toString('base64') }); }
+function leaveTeam(c, keepRec) {
   const r = c.room; if (!r || !c.team) return;
-  const tm = r.teams.get(c.team); c.team = null; if (c.open) c.json({ t: 'team', team: null }); if (!tm) return;
-  tm.members.delete(c.id);
-  if (tm.members.size <= 1) { for (const id of tm.members) { const p = r.players.get(id); if (p) { p.team = null; p.json({ t: 'team', team: null }); } } r.teams.delete(tm.id); }
+  const tm = r.tdat.get(c.team); c.team = null; if (!tm) return;
+  if (keepRec) { sendTeam(r, tm); return; } // bağlantı koptu: üyelik sürer
+  tm.m.delete(ukey(c)); dirty = true;
+  if (c.open) { c.json({ t: 'team', team: null }); sendExpAll(r, c); }
+  if (tm.m.size <= 1) { for (const p of tmOnline(r, tm)) { p.team = null; p.json({ t: 'team', team: null }); sendExpAll(r, p); } r.tdat.delete(tm.id); }
   else sendTeam(r, tm);
+  bcClaims(r);
 }
+// ---------- bölgeler (kasabalar) ve sığınaklar ----------
+const ownerOf = c => c.team ? 't:' + c.team : 'u:' + ukey(c);
+function ownerName(r, o) { if (o.startsWith('t:')) { const tm = r.tdat.get(o.slice(2)); if (tm) return tmName(tm); } const x = r.rank.get(o); return x ? x.n : '?'; }
+function shelterOk(r, x, y) {
+  let bench = 0, fire = 0, fence = 0;
+  for (const s of r.structs.values()) { const d = Math.hypot(s.x - x, s.y - y);
+    if (s.t === 'bench' && d < 60) bench++; else if (s.t === 'fire' && d < 260) fire++; else if ((s.t === 'wallw' || s.t === 'wallm') && d < 320) fence++; }
+  return bench > 0 && fire > 0 && fence >= 8;
+}
+function nestRatio(r, i) { const v = r.ninf.get(i); if (Array.isArray(v) && v[1] > 0) return v[0] / v[1]; return 1; }
+function claimsMsg(r) {
+  const now = Date.now(), agg = new Map();
+  for (const [o, v] of r.rank) agg.set(o, { n: ownerName(r, o), c: 0, h: v.h || 0 });
+  for (const [, cl] of r.claims) { let a = agg.get(cl.o); if (!a) { a = { n: ownerName(r, cl.o), c: 0, h: 0 }; agg.set(cl.o, a); } a.c++; a.h += now - cl.since; }
+  const rank = [...agg].filter(([, a]) => a.c || a.h > 60e3).sort((a, b) => b[1].c - a[1].c || b[1].h - a[1].h).slice(0, 10).map(([o, a]) => [o, a.n, a.c, Math.round(a.h / 60e3)]);
+  return { t: 'claims', list: [...r.claims].map(([i, cl]) => [i, cl.o, ownerName(r, cl.o), cl.x, cl.y, cl.since]), rank };
+}
+function bcClaims(r) { bc(r, claimsMsg(r)); }
+function dropClaim(r, i, why) { const cl = r.claims.get(i); if (!cl) return; r.claims.delete(i); let x = r.rank.get(cl.o); if (!x) { x = { n: ownerName(r, cl.o), h: 0 }; r.rank.set(cl.o, x); } x.h = (x.h || 0) + (Date.now() - cl.since); dirty = true; bc(r, { t: 'claimlost', i, o: cl.o, why }); bcClaims(r); }
+setInterval(() => { for (const r of rooms.values()) for (const [i, cl] of [...r.claims]) {
+  if (!shelterOk(r, cl.x, cl.y)) dropClaim(r, i, 'shelter'); else if (nestRatio(r, i) > 0.5) dropClaim(r, i, 'nest'); } }, 20e3);
 function leaveRoom(c) {
   const r = c.room; if (!r) return;
-  leaveTeam(c); r.players.delete(c.id); c.room = null;
+  const tid = c.team; c.team = null; r.players.delete(c.id); c.room = null; if (tid && r.tdat.get(tid)) sendTeam(r, r.tdat.get(tid));
   bc(r, { t: 'pl', id: c.id, name: c.name });
   if (r.host === c.id) { r.host = r.players.size ? [...r.players.keys()][0] : null; if (r.host) { bc(r, { t: 'host', id: r.host }); const h = r.players.get(r.host); if (h && r.wz.length) h.json({ t: 'wz', list: r.wz }); } }
   if (!r.players.size) { settleWz(r); r.settleT = Date.now(); dirty = true; }
@@ -344,6 +401,10 @@ process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
     for (const [k, v] of x.stash || []) r.stash.set(k, v);
     for (const k of x.cut || []) r.cut.add(k);
     for (const [i, n] of x.ninf || []) r.ninf.set(i, n);
+    for (const [id, mem, e] of x.tdat || []) r.tdat.set(id, { id, m: new Map(mem.map(([k, n, t]) => [k, { n, t }])), exp: ub(e) });
+    for (const [k, e] of x.pexp || []) r.pexp.set(k, ub(e));
+    for (const [i, cl] of x.claims || []) r.claims.set(i, cl);
+    for (const [o, v] of x.rank || []) r.rank.set(o, v);
     for (const [i, t] of x.lakes || []) r.lakes.set(i, t);
     r.wz = Array.isArray(x.wz) ? x.wz.slice(0, 80) : []; r.settleT = x.settleT || Date.now();
     for (const [i, v] of r.ninf) if (!Array.isArray(v)) r.ninf.set(i, [v, v]);
