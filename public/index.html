@@ -576,19 +576,21 @@ function thinLoot(){for(const c of containers){if(!c.f)continue;const r=mulberry
 // ---------- kasabalardaki hurda arabalar (ayrı rastgele: harita üretimini değiştirmez) ----------
 const CARCOL=['#8a3a2e','#2e4f7a','#c9c2b0','#4a6a3a','#6a6a66','#9a7a2a','#5a2e4a'];
 function placeCars(){cars=[];const r=mulberry((seed^0x0C0FFEE5)>>>0);
-  const hit=(x,y,m)=>{for(const h of houses)if(x>h.x-m&&x<h.x+h.w+m&&y>h.y-m&&y<h.y+h.h+m)return true;return waters.some(w=>D2(x,y,w.x,w.y)<w.r+m)||cars.some(c=>D2(x,y,c.x,c.y)<95);};
+  const hit=(x,y,m)=>{for(const h of houses)if(x>h.x-m&&x<h.x+h.w+m&&y>h.y-m&&y<h.y+h.h+m)return true;return waters.some(w=>D2(x,y,w.x,w.y)<w.r+m)||cars.some(c=>D2(x,y,c.x,c.y)<125);};
   for(const t of towns){const near=segs.filter(q=>q.type==='asfalt'&&D2((q.x1+q.x2)/2,(q.y1+q.y2)/2,t.x,t.y)<(t.big?900:700));if(!near.length)continue;
     let want=t.mil?7:t.big?14:9,guard=0;while(want>0&&guard++<200){const q=near[r()*near.length|0],u=r(),x0=q.x1+(q.x2-q.x1)*u,y0=q.y1+(q.y2-q.y1)*u;const L=Math.hypot(q.x2-q.x1,q.y2-q.y1)||1,nx=-(q.y2-q.y1)/L,ny=(q.x2-q.x1)/L;
       const side=r()<0.5?-1:1,off=q.w*0.26*side+(r()-0.5)*8,x=x0+nx*off,y=y0+ny*off;if(hit(x,y,40))continue;
       let a=Math.atan2(q.y2-q.y1,q.x2-q.x1)+(r()<0.5?Math.PI:0)+(r()-0.5)*(r()<0.25?1.2:0.25);
       const c={k:'car',x,y,a,ci:cars.length,col:CARCOL[r()*CARCOL.length|0],amt:12,rust:r(),tilt:r()<0.2,flat:r()};cars.push(c);want--;
-      const ca=Math.cos(a),sa=Math.sin(a);for(const d of [-17,17]){const o=circ({k:'car',x:x+ca*d,y:y+sa*d,car:c},17);gAdd(o);}}}
+      const ca=Math.cos(a),sa=Math.sin(a);for(const d of [-28,0,28]){const o=circ({k:'car',x:x+ca*d,y:y+sa*d,car:c},21);gAdd(o);}}}
   // hurdalıklar: haritaya saçılmış hurda yığınları
   let jn=0,guard=0;while(jn<45&&guard++<3000){const x=300+r()*(W-600),y=300+r()*(H-600);if(hit(x,y,60)||onRoad(x,y,30)||towns.some(t=>D2(t.x,t.y,x,y)<t.r))continue;
     if(trees.some(t=>Math.abs(t.x-x)<50&&Math.abs(t.y-y)<50))continue;const c={k:'car',junk:1,x,y,a:r()*6.28,ci:cars.length,amt:20,rust:r(),seedj:r()};cars.push(c);jn++;gAdd(circ({k:'car',x,y,car:c},26));}}
 function drawJunk(c){g.save();g.translate(c.x,c.y);g.scale(1,1/K);if(OBJ.ok){g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(4,4,40,14,0,0,7);g.fill();if(c.amt<=0)g.globalAlpha=0.55;const w=c.amt<=0?74:88;objD('junk',-w/2,8-w*objR('junk'),w,w*objR('junk'),(c.seedj||0.5)>0.5);}else{const A2=junkArt(c.seedj||0.5,c.amt<=0);g.drawImage(A2.c,-42,-46,A2.W,A2.H);}g.restore();}
-function drawCar(c){if(c.junk){drawJunk(c);return;}if(OBJ.ok){const ca=Math.cos(c.a),sa=Math.sin(c.a);g.save();g.translate(c.x+5,c.y+6);g.rotate(c.a);g.fillStyle='rgba(0,0,0,.32)';g.beginPath();g.ellipse(0,0,37,18,0,0,7);g.fill();g.restore();g.save();g.translate(c.x,c.y-9/K);g.rotate(c.a-2.332);const q=OBJ.p.car,f=0.38;if(c.amt<=0)g.globalAlpha=0.8;objD('car',-q[2]*f/2,-q[3]*f/2,q[2]*f,q[3]*f);if(c.amt<=0){g.globalAlpha=0.35;g.globalCompositeOperation='source-atop';}g.restore();return;}const ca=Math.cos(c.a),sa=Math.sin(c.a),strip=c.amt<=0;
-  const P4=(l,w,h)=>{const pts=[[l,w],[l,-w],[-l,-w],[-l,w]];return pts.map(([u,v])=>[c.x+ca*u-sa*v,c.y+sa*u+ca*v-h/K]);};
+function drawCar(c){if(c.junk){drawJunk(c);return;}g.save();g.translate(c.x,c.y);g.scale(CARS,CARS);g.translate(-c.x,-c.y);drawCar0(c);g.restore();}
+const CARS=1.38;
+function drawCar0(c){const ca=Math.cos(c.a),sa=Math.sin(c.a),strip=c.amt<=0,bt=c.ci%3;let OX=0;
+  const P4=(l,w,h)=>{const pts=[[l,w],[l,-w],[-l,-w],[-l,w]];return pts.map(([u,v])=>[c.x+ca*(u+OX)-sa*v,c.y+sa*(u+OX)+ca*v-h/K]);};
   const poly=(pts,f,st)=>{g.beginPath();g.moveTo(pts[0][0],pts[0][1]);for(let i=1;i<pts.length;i++)g.lineTo(pts[i][0],pts[i][1]);g.closePath();if(f){g.fillStyle=f;g.fill();}if(st){g.strokeStyle=st;g.lineWidth=1;g.stroke();}};
   const box=(l,w,h0,h1,top,side,front)=>{const B=P4(l,w,h0),T=P4(l,w,h1);for(let i=0;i<4;i++){const j=(i+1)%4;const my=(B[i][1]+B[j][1])/2+h0/K;if(my<=c.y+0.01)continue;poly([B[i],B[j],T[j],T[i]],i%2?front:side,'rgba(0,0,0,.35)');}poly(T,top,'rgba(0,0,0,.4)');return T;};
   // gölge ve tekerlekler
@@ -601,7 +603,9 @@ function drawCar(c){if(c.junk){drawJunk(c);return;}if(OBJ.ok){const ca=Math.cos(
   // pas lekeleri ve farlar
   rustOn(T,(c.rust||0.4)+0.01);
   if(!strip){const fx1=P4(34,11,ht-2),fx2=P4(34,-11,ht-2);g.fillStyle='#e8e0b0';g.beginPath();g.arc(fx1[0][0],fx1[0][1],1.8,0,7);g.arc(fx2[0][0],fx2[0][1],1.8,0,7);g.fill();
-    const C=box(13,14,ht,ht+10,shade(col,1.12),'#2a3a44','#34485a');rustOn(C,(c.rust||0.4)+0.37);
+    // gövde tipi: 0 sedan, 1 minibüs (uzun kabin), 2 kamyonet (önde kabin, arkada kasa)
+    if(bt===2){OX=-20;g.strokeStyle='rgba(0,0,0,.45)';g.lineWidth=2;const E=P4(13,14,ht+3);g.beginPath();g.moveTo(E[0][0],E[0][1]);for(const q of E)g.lineTo(q[0],q[1]);g.closePath();g.stroke();OX=0;}
+    OX=bt===1?-4:bt===2?12:0;const C=box(bt===1?27:bt===2?11:13,14,ht,ht+(bt===1?14:10),shade(col,1.12),'#2a3a44','#34485a');OX=0;rustOn(C,(c.rust||0.4)+0.37);
     g.fillStyle='rgba(150,200,230,.25)';poly([C[0],C[1],[ (C[1][0]+C[2][0])/2,(C[1][1]+C[2][1])/2],[(C[0][0]+C[3][0])/2,(C[0][1]+C[3][1])/2]],'rgba(150,200,230,.22)');
     g.strokeStyle='rgba(255,255,255,.35)';g.lineWidth=0.8;g.beginPath();g.moveTo(C[0][0]+2,C[0][1]+2);g.lineTo(C[1][0]-2,C[1][1]+1);g.stroke();}
   else{g.strokeStyle='rgba(30,20,10,.7)';g.lineWidth=1.4;for(let k=-24;k<=24;k+=12){const a1=[c.x+ca*k-sa*12,c.y+sa*k+ca*12-ht/K],a2=[c.x+ca*k+sa*12,c.y+sa*k-ca*12-ht/K];g.beginPath();g.moveTo(a1[0],a1[1]);g.lineTo(a2[0],a2[1]);g.stroke();}}
