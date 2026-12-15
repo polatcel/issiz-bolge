@@ -52,9 +52,10 @@ srv.on('upgrade', (req, sock) => {
   const c = new Conn(sock); c.pmd = pmd; onConn(c);
 });
 class Conn {
-  constructor(s) { this.s = s; this.buf = Buffer.alloc(0); this.open = true; this.frag = null;
+  constructor(s) { this.s = s; this.lastRx = Date.now(); this.buf = Buffer.alloc(0); this.open = true; this.frag = null;
     s.on('data', d => this.data(d)); s.on('close', () => this.close()); s.on('error', () => this.close()); }
   data(d) {
+    this.lastRx = Date.now();
     this.buf = Buffer.concat([this.buf, d]);
     if (this.buf.length > (1 << 20)) { this.s.destroy(); return; }
     while (this.buf.length >= 2) {
@@ -271,6 +272,8 @@ function cleanItems(a) { return (Array.isArray(a) ? a : []).slice(0, 30).map(it 
   const o = { id: String(it && it.id || '').replace(/[^a-z]/g, '').slice(0, 10), n: Math.max(0, Math.min(9999, Math.floor(num(it && it.n)))) };
   if (it && it.mag != null) o.mag = Math.max(0, Math.min(99, Math.floor(num(it.mag)))); if (it && it.q != null) o.q = Math.max(0, Math.min(9, Math.floor(num(it.q)))); return o; }).filter(o => o.id && o.n > 0); }
 function joinRoom(c, room) {
+  // aynı oyuncunun eski (kopmuş ama kapanmamış) bağlantısı odada hayalet olarak kalmasın
+  if (c.uid) for (const p of [...room.players.values()]) if (p !== c && p.uid === c.uid) { leaveRoom(p); p.json({ t: 'kicked', msg: 'Bu oyuncuyla başka bir yerden girildi' }); }
   settleCatch(room);
   c.room = room; room.last = Date.now(); dirty = true; if (!room.visits) room.visits = new Map(); if (c.uid) room.visits.set(c.uid, Date.now());
   for (const v of room.homes.values()) if (v.uid === c.uid && c.name) v.name = c.name; room.players.set(c.id, c);
@@ -323,7 +326,7 @@ function settleWz(r) { for (const z of r.wz || []) if (!settleOne(r)) break; r.w
 function settleCatch(r) { if (r.players.size) { r.settleT = Date.now(); return; } const k = Math.floor((Date.now() - (r.settleT || Date.now())) / SETTLE_MS); if (k <= 0) return; settleWz(r); for (let i = 0; i < k; i++) if (!settleOne(r)) break; r.settleT += k * SETTLE_MS; dirty = true; }
 setInterval(() => { for (const r of rooms.values()) settleCatch(r); }, 60e3);
 // bağlantıyı canlı tut
-setInterval(() => { for (const c of clients.values()) c.send(null, 9); }, 25e3);
+setInterval(() => { const now = Date.now(); for (const c of [...clients.values()]) { if (now - (c.lastRx || 0) > 45e3) { c.close(); continue; } c.send(null, 9); } }, 15e3);
 setInterval(saveStore, 10e3);
 async function shutdown() { try { dirty = true; await saveStore(); } catch (_) {} process.exit(0); }
 process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
