@@ -440,6 +440,22 @@ function applySnd(){try{localStorage.setItem('issiz_snd',JSON.stringify(SND));}c
   const mb=$('musB');if(mb)mb.innerHTML='<i class="ic">'+icSvg(SND.on?'music':'mute')+'</i>';}
 function snd(type){if(!AC)return;try{const t=AC.currentTime;const o=AC.createGain();o.connect(audioBus().f);
   if(type==='shot'||type==='rifle'){const len=type==='rifle'?0.35:0.18;const b=AC.createBuffer(1,AC.sampleRate*len,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);const s=AC.createBufferSource();s.buffer=b;const f=AC.createBiquadFilter();f.type='lowpass';f.frequency.value=type==='rifle'?1400:2200;s.connect(f);f.connect(o);o.gain.value=0.35;s.start(t);}
+  else if(type==='chop'||type==='stone'||type==='metal'||type==='eat'||type==='drink'){
+    // gürültü kaynağı (paylaşılan kısa beyaz gürültü)
+    const nz=(at,dur,ft,fq,Q,vol)=>{if(!snd.nb){const b=AC.createBuffer(1,AC.sampleRate*0.5,AC.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;snd.nb=b;}const s=AC.createBufferSource();s.buffer=snd.nb;const f=AC.createBiquadFilter();f.type=ft;f.frequency.value=fq;f.Q.value=Q;const gn=AC.createGain();gn.gain.setValueAtTime(vol,at);gn.gain.exponentialRampToValueAtTime(0.0001,at+dur);s.connect(f);f.connect(gn);gn.connect(o);s.start(at,Math.random()*0.3);s.stop(at+dur+0.02);};
+    const tone=(at,dur,ty,f0,f1,vol)=>{const os=AC.createOscillator(),gn=AC.createGain();os.type=ty;os.frequency.setValueAtTime(f0,at);if(f1)os.frequency.exponentialRampToValueAtTime(f1,at+dur);gn.gain.setValueAtTime(0.0001,at);gn.gain.exponentialRampToValueAtTime(vol,at+0.006);gn.gain.exponentialRampToValueAtTime(0.0001,at+dur);os.connect(gn);gn.connect(o);os.start(at);os.stop(at+dur+0.02);};
+    o.gain.value=1;const jit=0.92+Math.random()*0.16;
+    if(type==='chop'){// baltayla odun: tok, odunsu "tak"
+      tone(t,0.16,'sine',150*jit,70,0.42);nz(t,0.09,'bandpass',900*jit,1.4,0.55);nz(t+0.005,0.05,'highpass',2500,0.7,0.12);}
+    else if(type==='stone'){// taşa vurmak: sert, tiz "çınk"
+      nz(t,0.05,'bandpass',3200*jit,2.5,0.5);tone(t,0.22,'triangle',1750*jit,1600,0.09);tone(t,0.14,'sine',2630*jit,2500,0.06);tone(t,0.07,'sine',260,140,0.18);}
+    else if(type==='metal'){// hurda: metalik tınlama
+      nz(t,0.06,'bandpass',1800*jit,3,0.35);tone(t,0.45,'triangle',520*jit,500,0.1);tone(t,0.35,'sine',1310*jit,1280,0.06);tone(t,0.25,'sine',2210*jit,2180,0.04);}
+    else if(type==='eat'){// çiğneme: üç kıtır ısırık
+      for(let k=0;k<3;k++){const at=t+k*0.15+Math.random()*0.03;nz(at,0.07,'bandpass',(1400+Math.random()*900),1.1,0.5);nz(at,0.05,'lowpass',500,0.7,0.28);}}
+    else{// içmek: iki yudum "gulp" ve hafif su sesi
+      for(let k=0;k<2;k++){const at=t+k*0.28;tone(at,0.13,'sine',260*jit,420,0.22);nz(at+0.02,0.09,'bandpass',700,2,0.08);}}
+  }
   else if(type==='weak'){// yavaş kalp atışı: iki yumuşak, alçak vuruş
     for(const [dt0,f0] of [[0,62],[0.24,54]]){const os=AC.createOscillator(),gn=AC.createGain();os.type='sine';os.frequency.setValueAtTime(f0,t+dt0);os.frequency.exponentialRampToValueAtTime(38,t+dt0+0.18);gn.gain.setValueAtTime(0.0001,t+dt0);gn.gain.exponentialRampToValueAtTime(0.32,t+dt0+0.02);gn.gain.exponentialRampToValueAtTime(0.0001,t+dt0+0.22);os.connect(gn);gn.connect(o);o.gain.value=1;os.start(t+dt0);os.stop(t+dt0+0.25);}}
   else if(type==='low'){// nazik uyarı: iki yumuşak nota
@@ -808,9 +824,9 @@ function attack(){
   if(best.k!=='st'){P.sta=Math.max(0,P.sta-1.5);if(best.k!=='car')noise(P.x,P.y,100);}
   if(best.k==='tree'){const n=Math.min(best.amt,w.wood||1);best.amt-=n;give('wood',n);snd('chop');best.shake=0.2;for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#9a6a3a'});
     if(best.amt<=0){best.dead=true;best.gone=true;if(best.st)unplant(best);else markCut('t',best.ti);give('sapling',1+(Math.random()<0.4?1:0));best.fall=1.3;best.dust=0;best.fa=Math.atan2(best.y-P.y,best.x-P.x)+(Math.random()-0.5)*0.6;best.resp=gameT+600+Math.random()*900;best.gw=1;snd('fall');feed('🌲 Ağaç devrildi');}}
-  else if(best.k==='rock'){const n=Math.min(best.amt,w.stone||1);best.amt-=n;give('stone',n);if(Math.random()<(it&&it.id==='pick'?0.09:0.05)){give('powder',1);feed('⚫ Taşın içinden barut çıktı');}snd('pick');for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#aaa'});
+  else if(best.k==='rock'){const n=Math.min(best.amt,w.stone||1);best.amt-=n;give('stone',n);if(Math.random()<(it&&it.id==='pick'?0.09:0.05)){give('powder',1);feed('⚫ Taşın içinden barut çıktı');}snd('stone');for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#aaa'});
     if(best.amt<=0){best.dead=true;best.resp=gameT+700+Math.random()*900;}}
-  else if(best.k==='car'){const c=best.car;P.sta=Math.max(0,P.sta-1);c.shake=0.18;snd('pick');noise(P.x,P.y,260);
+  else if(best.k==='car'){const c=best.car;P.sta=Math.max(0,P.sta-1);c.shake=0.18;snd('metal');noise(P.x,P.y,260);
     const id=it&&it.id,n=(id==='pick'?2:(id==='axe'||id==='bat'||id==='spear')?1:(Math.random()<0.5?1:0))+(c.junk&&Math.random()<0.5?1:0);const g2=Math.min(c.amt,n);c.amt-=g2;if(g2)give('scrap',g2);
     for(let i=0;i<4;i++)fx.push({t:'chip',x:best.x,y:best.y-8,vx:(Math.random()-0.5)*160,vy:(Math.random()-0.5)*160,l:0.4,m:0.4,c:i%2?'#8a8a88':'#a0502a'});
     if(c.amt<=0){feed(c.junk?'⚙️ Hurdalık tükendi':'🚗 Araba tamamen söküldü');markCut('c',c.ci);}}
@@ -961,7 +977,7 @@ function interact(){
   else if(n.t==='cook'){const k=invCount('meatr');invTake('meatr',k);give('meat',k);stats.cook=(stats.cook||0)+k;snd('craft');}
   else if(n.t==='bush'){P.reachT=0.45;P.a=Math.atan2(n.b.y-P.y,n.b.x-P.x);n.b.b--;n.b.resp=gameT+90;give('berry',2+(Math.random()*2|0));}
   else if(n.t==='fill'){const hc=heldUse();if(hc){hc.q=IT[hc.id].cap;hc.dq=!!n.bad;feed('🧴 Matara doldu ('+hc.q+'/'+IT[hc.id].cap+')');snd('pick');renderHot();}}
-  else if(n.t==='drink'){if(n.bad){P.water=Math.min(100,P.water+18);hurtPlayer(12,'Kirli su içtin.');toast('🤢 Su kirli! Bir zombi bu gölde boğulmuş');}else{P.water=Math.min(100,P.water+30);feed('💧 Su içtin');}}
+  else if(n.t==='drink'){if(n.bad){P.water=Math.min(100,P.water+18);hurtPlayer(12,'Kirli su içtin.');toast('🤢 Su kirli! Bir zombi bu gölde boğulmuş');}else{P.water=Math.min(100,P.water+30);feed('💧 Su içtin');snd('drink');}}
   else if(n.t==='pick'){const s=n.s;breakStructSilent(s);give(s.t,1);}
 }
 function doorBlocked(d){const ov=e=>e.x+e.r>d.rx&&e.x-e.r<d.rx+d.rw&&e.y+e.r>d.ry&&e.y-e.r<d.ry+d.rh;if(ov(P))return 'Kapı aralığından çekil';for(const z of zombies)if(!z.dead&&ov(z))return 'Zombi kapıda!';return null;}
@@ -1851,7 +1867,7 @@ function useItem(i){const it=inv[i];if(!it)return;const u=IT[it.id].use;if(!u)re
   if(IT[it.id].cap){if(!(it.q>0)){toast('🧴 Matara boş – göl ya da nehir kenarında doldur');return;}if(P.water>=99){toast('Susamadın');return;}P.water=Math.min(100,P.water+u.water);it.q--;if(it.dq){hurtPlayer(8,'Kirli su içtin.');toast('🤢 Matarandaki su kirli');}if(!it.q)it.dq=false;feed('🧴 Matarandan içtin ('+it.q+'/'+IT[it.id].cap+')');P.eatT=0.55;P.eatI=it.id;snd('craft');renderHot();updAct();if(!$('invM').classList.contains('hidden'))renderInv();return;}if(u.home){if(claimHome()){it.n--;if(it.n<=0)inv[i]=null;renderHot();}if(!$('invM').classList.contains('hidden'))closeInv();return;}
   if(u.food&&P.food>=99&&!u.hp&&!u.water){toast('Tokluk – şimdi yiyemezsin');return;}
   if(u.food)P.food=clamp(P.food+u.food,0,100);if(u.water)P.water=clamp(P.water+u.water,0,100);if(u.hp)P.hp=clamp(P.hp+u.hp,1,100);
-  if(it.id==='berry'&&Math.random()<0.35){give('seedb',1);}const lb=useLbl(it.id);feed(IT[it.id].i+' '+IT[it.id].n+(lb==='Ye'?' yendi':lb==='İç'?' içildi':' kullanıldı'));P.eatT=0.55;P.eatI=it.id;it.n--;if(it.n<=0){inv[i]=null;if(i<6)ghost[i]=it.id;}snd('craft');renderHot();updAct();if(!$('invM').classList.contains('hidden'))renderInv();}
+  if(it.id==='berry'&&Math.random()<0.35){give('seedb',1);}const lb=useLbl(it.id);feed(IT[it.id].i+' '+IT[it.id].n+(lb==='Ye'?' yendi':lb==='İç'?' içildi':' kullanıldı'));P.eatT=0.55;P.eatI=it.id;it.n--;if(it.n<=0){inv[i]=null;if(i<6)ghost[i]=it.id;}snd(lb==='Ye'?'eat':lb==='İç'?'drink':'craft');renderHot();updAct();if(!$('invM').classList.contains('hidden'))renderInv();}
 let hotSig='';function updHud(){{let sg=hotSel+(P&&P.fist?'f':'');for(let i=0;i<6;i++){const it=inv[i];sg+='|'+(it?it.id+':'+it.n+':'+(it.mag??'')+':'+(it.q??''):'');}if(sg!==hotSig){hotSig=sg;renderHot();updAct&&updAct();}}
   $('bHp').style.width=P.hp+'%';$('bFood').style.width=P.food+'%';$('bWater').style.width=P.water+'%';$('bSta').style.width=P.sta+'%';
   const h=hour(),hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10,cl=calOf(gDay()),wn=weatherNow();{const key=wn.k+isNight()+cl.d+cl.s+hh+mm+(curTown?curTown.name:'');if(key!==updHud.ck){updHud.ck=key;$('clock').innerHTML=`<i class="ic ei">${icSvg(isNight()&&wn.k==='sun'?'moon':WICN[wn.k])}</i> ${cl.d} ${AYLAR[cl.m].slice(0,3)} <i class="ic ei">${icSvg(MEVI[cl.s])}</i> • ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}${curTown?' • '+escH(curTown.name):''}`;}}
@@ -2294,7 +2310,7 @@ updCont();paintIcons();
 document.addEventListener('dblclick',e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault();},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
 $('clock').style.pointerEvents='auto';$('clock').addEventListener('click',()=>{const cl=calOf(gDay()),w=weatherNow(),L=lakeLevel();toast(`${MEV[cl.s].i} ${cl.d} ${AYLAR[cl.m]} • ${MEV[cl.s].n} • ${WAD[w.k]} • Göller ${L>1.02?'dolu':L<0.8?'çekilmiş':'normal'} • Hayatta kalma: ${day}. gün`);});
-window.__g={get placing(){return placing},EXPv:()=>EXP,sendNet:o=>send(o),respawn:()=>respawn(),get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr},get waters(){return waters},get cars(){return cars},get nests(){return nests},get structs(){return structs},dropBag:(x,y,i,k)=>dropBag(x,y,i,k),get waters2(){return waters},weatherAt,cycT,mkZ:(x,y,t,e)=>mkZ(x,y,t,e),plantTick:()=>plantTick(),get bushes2(){return bushes},waveTick:()=>waveTick(),spawnWave:()=>spawnWave(),get waveI(){return waveI},get ghost(){return ghost},renderHot,useItem,craftAt:(o)=>{const r=RC.find(x=>x.o===o);return r},invTake};
+window.__g={_snd:(ctx,ty)=>{AC=ctx;BUS=null;audioBus();snd(ty);},get placing(){return placing},EXPv:()=>EXP,sendNet:o=>send(o),respawn:()=>respawn(),get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr},get waters(){return waters},get cars(){return cars},get nests(){return nests},get structs(){return structs},dropBag:(x,y,i,k)=>dropBag(x,y,i,k),get waters2(){return waters},weatherAt,cycT,mkZ:(x,y,t,e)=>mkZ(x,y,t,e),plantTick:()=>plantTick(),get bushes2(){return bushes},waveTick:()=>waveTick(),spawnWave:()=>spawnWave(),get waveI(){return waveI},get ghost(){return ghost},renderHot,useItem,craftAt:(o)=>{const r=RC.find(x=>x.o===o);return r},invTake};
 requestAnimationFrame(frame);
 })();
 </script>
