@@ -18,7 +18,9 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 .bar .t{flex:1;height:6px;background:#000a;border:1px solid #ffffff30;border-radius:5px;overflow:hidden}
 .bar .t i{display:block;height:100%;width:50%;transition:width .2s}
 #topR{right:calc(env(safe-area-inset-right) + 8px);top:calc(env(safe-area-inset-top) + 8px);display:flex;flex-direction:column;align-items:flex-end;gap:6px}
-#clock{font-size:12px;font-weight:800;background:#000a;border:1px solid #ffffff30;border-radius:10px;padding:3px 9px;text-shadow:0 1px 2px #000}
+#clock{font-size:11px;font-weight:800;padding:0;text-shadow:0 1px 2px #000;display:flex;flex-direction:column;align-items:center;gap:2px;background:none;border:none}
+#skyC{width:96px;height:44px;border-radius:10px;border:1px solid #ffffff38;box-shadow:0 2px 8px #0008;display:block}
+#townL{font:italic 700 11px Georgia,serif;color:#f3e2c0;opacity:.9}#townL:empty{display:none}
 #mini{display:none!important}
 #mapM{background:#040506!important}
 .rb{display:grid;grid-template-columns:repeat(3,44px);gap:6px;justify-content:end}
@@ -222,7 +224,7 @@ button,.hud,#hot,.hs,.sl{-webkit-user-select:none;user-select:none;-webkit-touch
     <div class="bar"><i data-ic="bolt" id="boltI"></i><div class="t"><i id="bSta" style="background:#d6e04a"></i></div></div>
   </div>
   <div id="topR" class="hud">
-    <div id="clock">Gün 1 • 08:00</div>
+    <div id="clock"><canvas id="skyC" width="192" height="88"></canvas><span id="townL"></span></div>
     <canvas id="mini" width="104" height="104"></canvas>
     <div class="rb"><button class="cb hidden" id="chatB"><i data-ic="chat"></i></button><button class="cb hidden" id="teamB"><i data-ic="team"></i></button><button class="cb" id="musB"><i data-ic="music"></i></button><button class="cb" id="pauseB"><i data-ic="pause"></i></button><button class="cb" id="invB"><i data-ic="bag"></i></button></div>
   </div>
@@ -762,6 +764,26 @@ function cycT(){return (Date.now()+NET.off)/1000;}
 function gDay(){return Math.floor(cycT()/DAY);}
 function hourAt(t){const f=(t%DAY)/DAY;return f<DAYF?4.5+17*(f/DAYF):(21.5+7*((f-DAYF)/(1-DAYF)))%24;}
 function hour(){return hourAt(cycT());}
+const SKYK=[[0,[11,20,48]],[4.3,[24,30,70]],[5.2,[200,110,90]],[6.3,[150,190,225]],[12,[110,175,230]],[19.2,[150,185,215]],[20.3,[225,120,70]],[21.2,[45,38,85]],[24,[11,20,48]]];
+function skyCol(h){for(let i=0;i<SKYK.length-1;i++){const [a,ca]=SKYK[i],[b,cb]=SKYK[i+1];if(h>=a&&h<=b){const t=(h-a)/(b-a);return ca.map((v,k)=>v+(cb[k]-v)*t);}}return SKYK[0][1];}
+let skyLast=0;function drawSky(h,wn){const now=performance.now();const anim=wn.k==='rain'||wn.k==='snow';if(!anim&&now-skyLast<1000)return;skyLast=now;const cv=$('skyC');if(!cv)return;const c=cv.getContext('2d'),Wd=192,Hd=88;
+  let top=skyCol(h),bot=skyCol((h+0.6)%24).map(v=>Math.min(255,v*1.15+20));const gray=wn.k==='cloud'?0.35:wn.k==='rain'?0.6:wn.k==='snow'?0.45:0;
+  const mix=(c3,g)=>c3.map(v=>v+(((c3[0]+c3[1]+c3[2])/3)*0.85-v)*g);top=mix(top,gray);bot=mix(bot,gray);
+  const gr=c.createLinearGradient(0,0,0,Hd);gr.addColorStop(0,'rgb('+top.map(Math.round)+')');gr.addColorStop(1,'rgb('+bot.map(Math.round)+')');c.fillStyle=gr;c.fillRect(0,0,Wd,Hd);
+  const night=h>=21||h<5;if(night||h<5.6||h>20.4){c.fillStyle='rgba(255,255,255,'+(night?0.8:0.3)*(1-gray)+')';for(let i=0;i<14;i++){const x=(i*53)%Wd,y=(i*29)%50+4;c.fillRect(x,y,2,2);}}
+  // gök cismi yayı
+  const hy=66,arc=(t)=>[12+t*168,hy-Math.sin(Math.PI*t)*52];
+  if(!night){const t=(h-5)/16;const [x,y]=arc(Math.min(1,Math.max(0,t)));const g2=c.createRadialGradient(x,y,2,x,y,26);g2.addColorStop(0,'rgba(255,230,150,'+(0.9-gray*0.6)+')');g2.addColorStop(1,'rgba(255,200,100,0)');c.fillStyle=g2;c.beginPath();c.arc(x,y,26,0,7);c.fill();c.fillStyle='rgba(255,226,140,'+(1-gray*0.55)+')';c.beginPath();c.arc(x,y,10,0,7);c.fill();}
+  else{const t=((h-21+24)%24)/8;const [x,y]=arc(t);c.fillStyle='rgba(235,235,215,'+(1-gray*0.5)+')';c.beginPath();c.arc(x,y,9,0,7);c.fill();c.fillStyle='rgb('+top.map(Math.round)+')';c.beginPath();c.arc(x+5,y-3,8,0,7);c.fill();}
+  // bulutlar
+  if(gray>0){const cc=night?(wn.k==='snow'?'rgba(120,125,145,.9)':'rgba(62,66,86,.92)'):wn.k==='rain'?'rgba(70,76,88,.92)':wn.k==='snow'?'rgba(205,210,220,.9)':'rgba(190,195,205,.85)';c.fillStyle=cc;const off=(now/400)%Wd;for(const [bx,by,r] of [[30,22,13],[48,16,16],[68,24,12],[120,26,12],[140,18,15],[160,26,11]]){const X=(bx+off)%(Wd+40)-20;c.beginPath();c.arc(X,by,r,0,7);c.fill();}}
+  if(wn.k==='rain'){c.strokeStyle='rgba(170,200,235,.75)';c.lineWidth=2;c.beginPath();for(let i=0;i<22;i++){const x=(i*37+now/6)%Wd,y=(i*23+now/3)%Hd;c.moveTo(x,y);c.lineTo(x-4,y+10);}c.stroke();}
+  if(wn.k==='snow'){c.fillStyle='rgba(255,255,255,.9)';for(let i=0;i<24;i++){const x=(i*41+Math.sin(now/600+i)*6)%Wd,y=(i*19+now/40)%Hd;c.beginPath();c.arc(x,y,2,0,7);c.fill();}}
+  // ufuk: tepeler ve çam siluetleri
+  c.fillStyle='rgba(12,16,12,.92)';c.beginPath();c.moveTo(0,Hd);c.lineTo(0,70);c.quadraticCurveTo(50,58,96,68);c.quadraticCurveTo(140,76,192,64);c.lineTo(192,Hd);c.fill();
+  for(const [px,ph] of [[20,20],[34,14],[150,22],[164,16],[178,19]]){c.beginPath();c.moveTo(px-7,72);c.lineTo(px,72-ph);c.lineTo(px+7,72);c.fill();}
+  // kamp ateşi parıltısı (gece)
+  if(night){const fx=96,fy=76,g3=c.createRadialGradient(fx,fy,1,fx,fy,12);g3.addColorStop(0,'rgba(255,170,70,.9)');g3.addColorStop(1,'rgba(255,120,40,0)');c.fillStyle=g3;c.beginPath();c.arc(fx,fy,12,0,7);c.fill();}}
 function isNight(){const h=hour();return h>=21||h<5;}
 function darkness(){const h=hour(),M=0.73;let d;if(h>=6.5&&h<19.5)d=0;else if(h>=21.5||h<4.5)d=M;else if(h>=19.5)d=M*(h-19.5)/2;else d=M*(1-(h-4.5)/2);const w=weatherNow();return Math.min(0.8,d+(w.k==='rain'?0.14:w.k==='snow'?0.08:w.k==='cloud'?0.06:0)*w.i);}
 // ---------- takvim: her oyun günü takvimde 1 hafta ilerler ----------
@@ -1987,7 +2009,7 @@ function useItem(i){const it=inv[i];if(!it)return;const u=IT[it.id].use;if(!u)re
   if(it.id==='berry'&&Math.random()<0.35){give('seedb',1);}const lb=useLbl(it.id);feed(IT[it.id].i+' '+IT[it.id].n+(lb==='Ye'?' yendi':lb==='İç'?' içildi':' kullanıldı'));P.eatT=0.95;P.eatI=it.id;it.n--;if(it.n<=0){inv[i]=null;if(i<6)ghost[i]=it.id;}snd(lb==='Ye'?'eat':lb==='İç'?'drink':'craft');renderHot();updAct();if(!$('invM').classList.contains('hidden'))renderInv();}
 let hotSig='';function updHud(){{let sg=hotSel+(P&&P.fist?'f':'');for(let i=0;i<6;i++){const it=inv[i];sg+='|'+(it?it.id+':'+it.n+':'+(it.mag??'')+':'+(it.q??''):'');}if(sg!==hotSig){hotSig=sg;renderHot();updAct&&updAct();}}
   $('bHp').style.width=P.hp+'%';$('bFood').style.width=P.food+'%';$('bWater').style.width=P.water+'%';$('bSta').style.width=P.sta+'%';
-  const h=hour(),hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10,cl=calOf(gDay()),wn=weatherNow();{const key=wn.k+isNight()+cl.d+cl.s+hh+mm+(curTown?curTown.name:'');if(key!==updHud.ck){updHud.ck=key;$('clock').innerHTML=`<i class="ic ei">${icSvg(isNight()&&wn.k==='sun'?'moon':WICN[wn.k])}</i> ${cl.d} ${AYLAR[cl.m].slice(0,3)} <i class="ic ei">${icSvg(MEVI[cl.s])}</i> • ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}${curTown?' • '+escH(curTown.name):''}`;}}
+  const h=hour(),hh=Math.floor(h),mm=Math.floor((h-hh)*60/10)*10,cl=calOf(gDay()),wn=weatherNow();drawSky(h,wn);{const tn=curTown?curTown.name:'';if(tn!==updHud.tn){updHud.tn=tn;$('townL').textContent=tn;}}{const key=wn.k+isNight()+cl.d+cl.s+hh+mm+(curTown?curTown.name:'');if(false&&key!==updHud.ck){updHud.ck=key;$('clock').innerHTML=`<i class="ic ei">${icSvg(isNight()&&wn.k==='sun'?'moon':WICN[wn.k])}</i> ${cl.d} ${AYLAR[cl.m].slice(0,3)} <i class="ic ei">${icSvg(MEVI[cl.s])}</i> • ${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}${curTown?' • '+escH(curTown.name):''}`;}}
   updQuest();updCalls();near=findInteract();updAct();
   updHudGun();
 }
