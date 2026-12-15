@@ -1,16 +1,23 @@
 // Issız Bölge – online oda sunucusu (bağımlılıksız Node.js, WebSocket + oyun sayfası)
 'use strict';
-const http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path');
+const http = require('http'), crypto = require('crypto'), fs = require('fs'), path = require('path'), zlib = require('zlib');
 const PORT = process.env.PORT || 8080, MAX = 10;
 const PAGE = path.join(__dirname, 'public', 'index.html');
 
 const srv = http.createServer((req, res) => {
   const u = (req.url || '/').split('?')[0];
+  if (u === '/stats') { res.writeHead(200, { 'content-type': 'application/json' }); res.end(JSON.stringify({ txBytes: TXB, rooms: rooms.size, clients: clients.size })); return; }
   if (u === '/health') { res.writeHead(200, { 'content-type': 'text/plain' }); res.end('ok'); return; }
   if (u === '/' || u === '/index.html') {
-    fs.readFile(PAGE, (err, buf) => {
+    // sayfa bellekte tutulur, sıkıştırılmış gönderilir; tarayıcı değişmemişse yeniden indirmez (304)
+    pageCache((err, pc) => {
       if (err) { res.writeHead(500); res.end('index.html bulunamadı'); return; }
-      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache' }); res.end(buf);
+      const h = { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-cache', etag: pc.etag, vary: 'accept-encoding' };
+      if (req.headers['if-none-match'] === pc.etag) { res.writeHead(304, h); res.end(); return; }
+      const ae = String(req.headers['accept-encoding'] || '');
+      if (/\bbr\b/.test(ae)) { h['content-encoding'] = 'br'; res.writeHead(200, h); res.end(pc.br); }
+      else if (/gzip/.test(ae)) { h['content-encoding'] = 'gzip'; res.writeHead(200, h); res.end(pc.gz); }
+      else { res.writeHead(200, h); res.end(pc.raw); }
     });
     return;
   }
@@ -18,14 +25,31 @@ const srv = http.createServer((req, res) => {
   res.writeHead(404); res.end('bulunamadı');
 });
 
+let PC = null, PCm = 0, TXB = 0;
+function pageCache(cb) {
+  fs.stat(PAGE, (e, st) => {
+    if (e) return cb(e);
+    if (PC && st.mtimeMs === PCm) return cb(null, PC);
+    fs.readFile(PAGE, (err, raw) => {
+      if (err) return cb(err);
+      PC = { raw, gz: zlib.gzipSync(raw, { level: 9 }), br: zlib.brotliCompressSync(raw, { params: { [zlib.constants.BROTLI_PARAM_QUALITY]: 9 } }), etag: '"' + crypto.createHash('sha1').update(raw).digest('hex').slice(0, 16) + '"' };
+      PCm = st.mtimeMs; cb(null, PC);
+    });
+  });
+}
 // ---------- minimal WebSocket ----------
+// permessage-deflate (bağlam tutmadan): büyük mesajlar sıkıştırılarak gönderilir, bant genişliği düşer
+const DEFL_MIN = 160;
+function deflate(buf) { const d = zlib.deflateRawSync(buf, { level: 6, finishFlush: zlib.constants.Z_SYNC_FLUSH }); return d.subarray(0, d.length - 4); }
 srv.on('upgrade', (req, sock) => {
   const key = req.headers['sec-websocket-key'];
   if ((req.headers.upgrade || '').toLowerCase() !== 'websocket' || !key) { sock.destroy(); return; }
   const acc = crypto.createHash('sha1').update(key + '258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
-  sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + acc + '\r\n\r\n');
+  const pmd = !process.env.NO_PMD && /permessage-deflate/i.test(String(req.headers['sec-websocket-extensions'] || ''));
+  sock.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: ' + acc + '\r\n' +
+    (pmd ? 'Sec-WebSocket-Extensions: permessage-deflate; server_no_context_takeover; client_no_context_takeover\r\n' : '') + '\r\n');
   sock.setNoDelay(true);
-  onConn(new Conn(sock));
+  const c = new Conn(sock); c.pmd = pmd; onConn(c);
 });
 class Conn {
   constructor(s) { this.s = s; this.buf = Buffer.alloc(0); this.open = true; this.frag = null;
@@ -34,7 +58,7 @@ class Conn {
     this.buf = Buffer.concat([this.buf, d]);
     if (this.buf.length > (1 << 20)) { this.s.destroy(); return; }
     while (this.buf.length >= 2) {
-      const b0 = this.buf[0], b1 = this.buf[1], fin = b0 & 0x80, op = b0 & 15;
+      const b0 = this.buf[0], b1 = this.buf[1], fin = b0 & 0x80, op = b0 & 15, rsv1 = b0 & 0x40;
       let len = b1 & 127, off = 2;
       if (!(b1 & 0x80)) { this.s.destroy(); return; }
       if (len === 126) { if (this.buf.length < 4) return; len = this.buf.readUInt16BE(2); off = 4; }
@@ -47,20 +71,30 @@ class Conn {
       if (op === 8) { this.send(null, 8); this.s.end(); return; }
       if (op === 9) { this.send(p, 10); continue; }
       if (op === 10) continue;
-      if (op === 0) { if (!this.frag) continue; this.frag.push(p); if (fin) { const m = Buffer.concat(this.frag); this.frag = null; this.onmsg && this.onmsg(m.toString()); } continue; }
-      if (op === 1) { if (!fin) { this.frag = [p]; continue; } this.onmsg && this.onmsg(p.toString()); }
+      if (op === 0) { if (!this.frag) continue; this.frag.push(p); if (fin) { const m = Buffer.concat(this.frag); const z = this.fragZ; this.frag = null; this.rcv(m, z); } continue; }
+      if (op === 1) { if (!fin) { this.frag = [p]; this.fragZ = !!rsv1; continue; } this.rcv(p, !!rsv1); }
     }
   }
-  send(data, op = 1) {
+  rcv(p, z) {
+    if (z) { if (!this.pmd) { this.s.destroy(); return; } try { p = zlib.inflateRawSync(Buffer.concat([p, Buffer.from([0, 0, 255, 255])]), { maxOutputLength: 1 << 20, finishFlush: zlib.constants.Z_SYNC_FLUSH }); } catch (_) { this.s.destroy(); return; } }
+    this.onmsg && this.onmsg(p.toString());
+  }
+  // metin mesajı: büyükse sıkıştırılmış halini gönder (dz önceden hesaplanmış olabilir)
+  sendText(str, raw, dz) {
+    if (this.pmd) { const b = raw || Buffer.from(str); if (b.length >= DEFL_MIN) { this.send(dz || deflate(b), 1, true); return; } this.send(b); return; }
+    this.send(raw || str);
+  }
+  send(data, op = 1, z) {
     if (!this.open || this.s.destroyed) return;
     const p = data == null ? Buffer.alloc(0) : Buffer.isBuffer(data) ? data : Buffer.from(data);
     let h;
-    if (p.length < 126) h = Buffer.from([0x80 | op, p.length]);
-    else if (p.length < 65536) { h = Buffer.alloc(4); h[0] = 0x80 | op; h[1] = 126; h.writeUInt16BE(p.length, 2); }
-    else { h = Buffer.alloc(10); h[0] = 0x80 | op; h[1] = 127; h.writeBigUInt64BE(BigInt(p.length), 2); }
-    try { this.s.write(Buffer.concat([h, p])); } catch (_) {}
+    const b0 = 0x80 | (z ? 0x40 : 0) | op;
+    if (p.length < 126) h = Buffer.from([b0, p.length]);
+    else if (p.length < 65536) { h = Buffer.alloc(4); h[0] = b0; h[1] = 126; h.writeUInt16BE(p.length, 2); }
+    else { h = Buffer.alloc(10); h[0] = b0; h[1] = 127; h.writeBigUInt64BE(BigInt(p.length), 2); }
+    TXB += h.length + p.length; try { this.s.write(Buffer.concat([h, p])); } catch (_) {}
   }
-  json(o) { this.send(JSON.stringify(o)); }
+  json(o) { this.sendText(JSON.stringify(o)); }
   busy() { return this.s.writableLength > 256 * 1024; }
   close() { if (!this.open) return; this.open = false; try { this.s.destroy(); } catch (_) {} this.onclose && this.onclose(); }
 }
@@ -117,8 +151,9 @@ function roomList(uid) {
 
 
 function bc(r, o, except, lossy) {
-  const s = JSON.stringify(o);
-  for (const p of r.players.values()) { if (p === except) continue; if (lossy && p.busy()) continue; p.send(s); }
+  const s = JSON.stringify(o), raw = Buffer.from(s); let dz = null;
+  for (const p of r.players.values()) { if (p === except) continue; if (lossy && p.busy()) continue;
+    if (p.pmd && raw.length >= DEFL_MIN && !dz) dz = deflate(raw); p.sendText(s, raw, dz); }
 }
 function onConn(c) {
   c.id = 'p' + (nextId++); c.name = 'Oyuncu'; c.room = null; c.team = null; c.st = null; clients.set(c.id, c);
@@ -266,7 +301,11 @@ function leaveRoom(c) {
 }
 // oyuncu konumlarını saniyede 10 kez yay
 setInterval(() => {
-  for (const r of rooms.values()) { if (!r.players.size) continue; const ps = {}; for (const p of r.players.values()) if (p.st) ps[p.id] = p.st; bc(r, { t: 'ps', p: ps }, null, true); }
+  for (const r of rooms.values()) { if (!r.players.size) continue; const q = [], full = (r.psN = ((r.psN || 0) + 1) % 20) === 0;
+    for (const p of r.players.values()) { const s = p.st; if (!s) continue;
+      const e = [p.id, s.x, s.y, Math.round(s.a * 100), Math.round(s.w * 10), s.mv | (s.run << 1) | (s.sw << 2) | (s.alive << 3), s.it || 0, s.hp], k = e.join(',');
+      if (!full && k === p.psK) continue; p.psK = k; q.push(e); }
+    if (q.length) bc(r, { t: 'ps', q }, null, true); }
 }, 100);
 // yerdeki eşyalar 60 dakika sonra kaybolur
 setInterval(() => { const now = Date.now(); for (const r of rooms.values()) for (const [id, g] of r.drops) if (now - g.t > 60 * 60e3) r.drops.delete(id); }, 60e3);

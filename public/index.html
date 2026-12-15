@@ -2037,7 +2037,7 @@ function onNet(m){switch(m.t){
   case 'wz':{if(!isHost())break;for(const a of m.list||[]){const [id,x,y,type,hp,mhp,gx,gy,gn,raid,dumb]=a;if(!ZD[type])continue;let z=zombies.find(o=>o.id===id);const goal={x:gx,y:gy};if(gn>=0)goal.nest=gn;
     if(z){Object.assign(z,{wave:1,goal,st:raid?'raid':'march',dumb:!!dumb,nx:null});}else{z=mkZ(x,y,type,{wave:1,goal,st:raid?'raid':'march',dumb:!!dumb});z.id=id;z.hp=hp;z.mhp=mhp;}ZID=Math.max(ZID,id);}break;}
   case 'host':NET.host=m.id;if(m.id===NET.id){for(const z of zombies){z.st=z.ch?'chase':'wander';z.wt=0;z.cd=0;z.px=z.x;z.py=z.y;z.blk=0;z.tx=z.x;z.ty=z.y;z.nx=null;ZID=Math.max(ZID,z.id||0);}feed('🧠 Zombileri artık senin cihazın yönetiyor');}break;
-  case 'ps':for(const id in m.p){if(id===NET.id)continue;const q=NET.players.get(id);if(!q)continue;applySt(q,m.p[id],!q.has);q.has=true;}break;
+  case 'ps':if(m.q){for(const e of m.q){const id=e[0];if(id===NET.id)continue;const q=NET.players.get(id);if(!q)continue;const b=e[5];applySt(q,{x:e[1],y:e[2],a:e[3]/100,w:e[4]/10,mv:b&1,run:(b>>1)&1,sw:(b>>2)&1,alive:(b>>3)&1,it:e[6]||null,hp:e[7]},!q.has);q.has=true;}break;}for(const id in m.p){if(id===NET.id)continue;const q=NET.players.get(id);if(!q)continue;applySt(q,m.p[id],!q.has);q.has=true;}break;
   case 'z':if(!isHost())netZ(m.z);break;
   case 'hitz':{if(!isHost())break;const z=zombies.find(z=>z.id===m.id&&!z.dead);if(z)dmgZombie(z,m.dmg,m.a,m.from);break;}
   case 'zhit':hurtPlayer(m.dmg,'Bir zombi seni parçaladı.');break;
@@ -2062,18 +2062,19 @@ function onNet(m){switch(m.t){
   case 'cfail':{for(const t of m.fail||[]){if(IT[t.id])invTake(t.id,t.n|0);}toast('⚠️ Biri senden önce aldı');renderHot();if(openCont)renderInv();break;}
   case 'call':NET.calls=NET.calls.filter(c=>c.from!==m.from);NET.calls.push({from:m.from,name:m.name,x:m.x,y:m.y,t:gameT+40});bigToast('📣 '+m.name+' seni yanına çağırıyor!');snd('craft');break;
 }}
-function netZ(arr){const seen=new Set();for(const r of arr){const [id,x,y,a,type,hp,mhp,walk,atk,sh,ch]=r;seen.add(id);let z=zombies.find(o=>o.id===id);
+const ZTI=['z','run','brute'];
+function netZ(arr){const seen=new Set();for(const r0 of arr){let r=r0;if(r.length===8){const f=r[7];r=[r[0],r[1],r[2],r[3]/10,ZTI[r[4]]||'z',r[5],r[6],null,f&1,f>>2,(f>>1)&1];}const [id,x,y,a,type,hp,mhp,walk0,atk,sh,ch]=r;let walk=walk0;{const oz=zombies.find(o=>o.id===id);if(walk==null)walk=oz?oz.walk:0;}seen.add(id);let z=zombies.find(o=>o.id===id);
     if(!z){const d=ZD[type]||ZD.z;z={id,x,y,nx:x,ny:y,type:ZD[type]?type:'z',hp,mhp,r:d.r,a,walk,atk:0,sh,hitT:-9,st:'wander',cd:0,wt:0,px:x,py:y,blk:0,tx:x,ty:y,dead:false};zombies.push(z);}
     z.nx=x;z.ny=y;z.a=a;z.walk=walk;z.hp=hp;z.mhp=mhp;z.atk=atk?0.25:0;z.ch=ch;z.st=ch?'chase':'wander';}
   for(const z of zombies)if(!seen.has(z.id)&&!z.dead){z.dead=true;if(z.hp<z.mhp)fx.push({t:'corpse',x:z.x,y:z.y,a:z.a,l:25,m:25,r:z.r});}
   zombies=zombies.filter(z=>!z.dead);}
 function netTick(dt){if(!NET.on)return;
   const k=Math.min(1,dt*12);for(const q of NET.players.values()){q.x+=(q.tx-q.x)*k;q.y+=(q.ty-q.y)*k;if(q.swT>0)q.swT-=dt;}
-  if(!isHost()){const k2=Math.min(1,dt*10);for(const z of zombies){if(z.nx==null)continue;z.x+=(z.nx-z.x)*k2;z.y+=(z.ny-z.y)*k2;}}
+  if(!isHost()){const k2=Math.min(1,dt*7);for(const z of zombies){if(z.nx==null)continue;const ox=z.x,oy=z.y;z.x+=(z.nx-z.x)*k2;z.y+=(z.ny-z.y)*k2;z.walk=(z.walk||0)+Math.hypot(z.x-ox,z.y-oy)/14;}}
   NET.calls=NET.calls.filter(c=>c.t>gameT);
   if((NET.sT+=dt)>0.1){NET.sT=0;const it=curItem(),w=it&&IT[it.id].w;send({t:'st',s:{x:Math.round(P.x),y:Math.round(P.y),a:+P.a.toFixed(2),w:+P.walk.toFixed(1),mv:P.moving?1:0,run:P.spr?1:0,it:it&&(w||IT[it.id].use)?it.id:null,sw:P.swing>0?1:0,hp:Math.round(P.hp),alive:P.alive?1:0}});}
   if(isHost()&&(NET.wzT=(NET.wzT||0)+dt)>3){NET.wzT=0;send({t:'wz',list:zombies.filter(z=>!z.dead&&z.wave).slice(0,80).map(z=>[z.id,Math.round(z.x),Math.round(z.y),z.type,Math.round(z.hp),Math.round(z.mhp),Math.round(z.goal?z.goal.x:z.x),Math.round(z.goal?z.goal.y:z.y),z.goal&&z.goal.nest!=null?z.goal.nest:-1,z.st==='raid'?1:0,z.dumb?1:0])});}
-  if(isHost()&&(NET.zT+=dt)>0.12){NET.zT=0;const rp=[...NET.players.values()];send({t:'z',z:zombies.filter(z=>!z.dead&&rp.some(q=>Math.abs(q.x-z.x)<1500&&Math.abs(q.y-z.y)<1500)).map(z=>[z.id,Math.round(z.x),Math.round(z.y),+(+z.a).toFixed(2),z.type,Math.round(z.hp),Math.round(z.mhp),+(+z.walk).toFixed(1),z.atk>0?1:0,z.sh,z.st==='chase'?1:0])});}}
+  if(isHost()&&(NET.zT+=dt)>0.2){NET.zT=0;const rp=[...NET.players.values()];send({t:'z',z:zombies.filter(z=>!z.dead&&rp.some(q=>Math.abs(q.x-z.x)<1500&&Math.abs(q.y-z.y)<1500)).map(z=>[z.id,Math.round(z.x),Math.round(z.y),Math.round(z.a*10),ZTI.indexOf(z.type),Math.round(z.hp),Math.round(z.mhp),(z.atk>0?1:0)|(z.st==='chase'?2:0)|((z.sh|0)<<2)])});}}
 const RCOL=['#5a6a8a','#8a5a4a','#6a5a8a','#4a7a7a','#8a7a4a','#7a4a6a'];
 function drawRemote(q){const tm=isMate(q.id),ci=[...q.id].reduce((s,c)=>s+c.charCodeAt(0),0)%RCOL.length,w=q.it&&IT[q.it]&&IT[q.it].w;
   drawHuman({x:q.x,y:q.y,a:q.a,ph:q.w,mv:q.mv,run:q.run,col:{skin:'#d9b38c',top:tm?'#4a8a4a':RCOL[ci],sleeve:tm?'#3a7a3a':shade(RCOL[ci],-15),pants:'#3c3a2e',boot:'#1c1812',hat:tm?'#2e5a2e':'#3a3a32',pack:'#5a4a30'},hold:!w&&q.it&&IT[q.it]&&IT[q.it].use?q.it:null,item:w?q.it:null,ranged:!!(w&&w.t==='r'),sw:q.swT>0?1-q.swT/0.34:0,ring:tm?'rgba(120,230,120,.85)':RCOL[ci]});
