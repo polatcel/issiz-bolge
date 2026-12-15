@@ -411,7 +411,7 @@ const IT={
 const FIST={t:'m',dmg:9,rng:38,cd:0.45,wood:1,stone:1};
 const SD={plantb:{hp:40,solid:0,sz:24},plantt:{hp:60,solid:0,sz:24},bench:{hp:450,solid:1,sz:44},wallm:{hp:800,solid:1,sz:40},fire:{hp:120,solid:0,sz:30},wallw:{hp:260,solid:1,sz:40},walls:{hp:650,solid:1,sz:40},door:{hp:320,solid:1,sz:40,door:1},box:{hp:160,solid:1,sz:30},bag:{hp:60,solid:0,sz:34}};
 const RC=[ // elle: yalnızca temel aletler, ateş, sargı, fişek ve atölyenin kendisi
- {o:'axe',c:{wood:6,stone:3}},{o:'pick',c:{wood:6,stone:5}},{o:'spear',c:{wood:10}},{o:'band',c:{cloth:3}},{o:'flare',c:{cloth:2,powder:1}},
+ {o:'axe',c:{wood:6,stone:3}},{o:'pick',c:{wood:6,stone:5}},{o:'spear',c:{wood:10}},{o:'bat',c:{wood:6}},{o:'band',c:{cloth:3}},{o:'flare',c:{cloth:2,powder:1}},
  {o:'fire',c:{wood:6,stone:4}},{o:'bench',c:{wood:20,stone:15,scrap:5}},
  {o:'bow',ws:1,c:{wood:12,cloth:3}},{o:'arrow',ws:1,n:5,c:{wood:2,stone:1}},{o:'canteen',ws:1,c:{cloth:3,scrap:2}},{o:'knife',ws:1,c:{scrap:3,wood:1}},{o:'key',ws:1,c:{scrap:2,wood:2}},
  {o:'wallw',ws:1,c:{wood:8}},{o:'walls',ws:1,c:{stone:10,wood:2}},{o:'door',ws:1,c:{wood:10,scrap:2}},{o:'box',ws:1,c:{wood:15}},
@@ -2117,8 +2117,8 @@ $('invX').addEventListener('click',closeInv);
 $('invM').addEventListener('click',e=>{if(e.target.id==='invM')closeInv();});
 $('invB').addEventListener('click',()=>openInv('inv'));
 const nearBench=()=>structs.some(s=>!s.dead&&s.t==='bench'&&D2(s.x,s.y,P.x,P.y)<160);
-function renderCraft(){let h='',hd=false;const nb=nearBench();for(const r of RC){const d=IT[r.o];if(r.ws&&!hd){hd=true;h+=nb?`<div class="wsH">🛠️ Atölye tarifleri <b>• atölyedesin</b></div>`:`<div class="wsH">🛠️ Atölyede yapılır <b>• bir atölyenin yanına git</b></div>`;}const ok=(!r.ws||nb)&&Object.entries(r.c).every(([k,v])=>invCount(k)>=v);
-  const have=invCount(r.o);h+=`<div class="rc${ok?'':' no'}"><div class="ic">${ico(r.o)}${have?`<i class="have">${have}</i>`:''}</div><div class="tx">${d.n}${r.n?' ×'+r.n:''}${have?`<span class="hv">Çantanda: ${have}</span>`:''}<small>${Object.entries(r.c).map(([k,v])=>`<img class="mi" src="${IT[k].img}">${invCount(k)}/${v}`).join('  ')}${d.d?' • '+d.d:''}</small></div><button data-o="${r.k||r.o}">${r.ws&&!nb?'Atölye':'Yap'}</button></div>`;}
+function renderCraft(){let h='',hd=false;const nb=nearBench();for(const r of RC){const d=IT[r.o];if(r.ws&&!nb){if(!hd){hd=true;h+=`<div class="wsH">🛠️ Daha fazla ürün üretmek için bir atölyenin yanına git <b>• çit, kapı, sandık, yay, kilit, silah…</b></div>`;}continue;}if(r.ws&&!hd){hd=true;h+=`<div class="wsH">🛠️ Atölye tarifleri <b>• atölyedesin</b></div>`;}const ok=(!r.ws||nb)&&Object.entries(r.c).every(([k,v])=>invCount(k)>=v);
+  const have=invCount(r.o);h+=`<div class="rc${ok?'':' no'}"><div class="ic">${ico(r.o)}${have?`<i class="have">${have}</i>`:''}</div><div class="tx">${d.n}${r.n?' ×'+r.n:''}${have?`<span class="hv">Çantanda: ${have}</span>`:''}<small>${Object.entries(r.c).map(([k,v])=>`<img class="mi" src="${IT[k].img}">${invCount(k)}/${v}`).join('  ')}${d.d?' • '+d.d:''}</small></div><button data-o="${r.k||r.o}">Yap</button></div>`;}
   $('craftBox').innerHTML=h;}
 $('craftBox').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const r=RC.find(x=>(x.k||x.o)===b.dataset.o);if(r.ws&&!nearBench()){toast('🛠️ Bunun için bir atölyenin yanında olmalısın');return;}if(!Object.entries(r.c).every(([k,v])=>invCount(k)>=v)){toast('Malzeme yetersiz');return;}if(longGrp(r.o)&&longHas(r.o)){toast(longMsg(r.o));return;}
   if(IT[r.o].st===1&&!IT[r.o].b&&invCount(r.o)&&!b.dataset.arm){b.dataset.arm=1;b.textContent='Bir tane daha?';b.classList.add('arm');setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Yap';b.classList.remove('arm');}},2500);return;}
@@ -2439,7 +2439,7 @@ const HOW=[
    <ellipse cx="248" cy="138" rx="58" ry="16" fill="#2c6a9a" opacity=".85"/><ellipse cx="240" cy="134" rx="30" ry="6" fill="#7ac0e8" opacity=".35"/>
    ${hFire(210,92,0.9)}${hT(232,56,'🍖',22)}${hT(282,74,'🍒',22)}${hT(282,120,'💧',18)}
    ${hMan(60,150,null,'<text x="9" y="-24" font-size="11">🍒</text>')}${hT(84,140,'Eline al → Ye',10,'#9fd86a','start')}`},
- {t:'Topla ve üret',e:'3',p:'Ağaca vur: odun. Kayaya vur: taş. Elle sadece balta, kazma, mızrak, ateş, sargı ve fişek yapılır. Çit, kapı, sandık, yay, kilit ve fazlası için önce bir atölye kur, yanında üret.',
+ {t:'Topla ve üret',e:'3',p:'Ağaca vur: odun. Kayaya vur: taş. Elle sadece balta, kazma, mızrak, sopa, ateş, sargı ve fişek yapılır. Çit, kapı, sandık, yay, kilit ve fazlası için önce bir atölye kur, yanında üret.',
   svg:HW+HDEF+`${hTree(46,118,1)}<path d="M74 70l16-16" stroke="#8a5a2a" stroke-width="4" stroke-linecap="round"/><path d="M84 52l10 2 2 10z" fill="#c9c9c0"/>
    ${hArr(100,90,138,90)}<g transform="translate(160 92)"><rect x="-18" y="-6" width="36" height="12" rx="6" fill="#8a5a30"/><rect x="-14" y="-18" width="36" height="12" rx="6" fill="#a06a36"/><circle cx="18" cy="0" r="6" fill="#d9a86a"/><circle cx="22" cy="-12" r="6" fill="#d9a86a"/></g>
    <ellipse cx="168" cy="138" rx="18" ry="8" fill="#777"/><ellipse cx="164" cy="134" rx="12" ry="6" fill="#999"/>
