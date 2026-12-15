@@ -1656,7 +1656,7 @@ for(const k in SPR_DATA){const [src,fw,fh]=SPR_DATA[k];const im=new Image();im.o
 // yürüme karelerinde eşyayı tutan elin yeri [yön][kare]
 const DIR8=new Map(),ANIM8=new Map();
 const HAND_W=[[[10.5,-24],[10.5,-22],[7.7,-20.5],[11.3,-21]],[[-7.8,-23],[-7.2,-23],[-10,-23.5],[-8.2,-23]],[[10,-23.7],[7.5,-23.2],[10.2,-23.5],[6.7,-22.5]],[[-10.7,-19],[-10,-20.5],[-12,-19.5],[-10.7,-18]]];
-function zDir(a,key){const fx=Math.cos(a),fy=Math.sin(a),an=Math.atan2(fy,fx);let sec=((Math.round(an/(Math.PI/4))%8)+8)%8;if(key){const pv=DIR8.get(key);if(pv!==undefined){let df=Math.abs(an-pv*Math.PI/4);df=Math.min(df,Math.PI*2-df);if(df<Math.PI/8+0.22)sec=pv;}DIR8.set(key,sec);}return [[2,false],[1,false],[0,false],[1,true],[2,true],[3,true],[4,false],[3,false]][sec];}
+function zDir(a,key){const fx=Math.cos(a),fy=Math.sin(a),an=Math.atan2(fy,fx);let sec=((Math.round(an/(Math.PI/4))%8)+8)%8;if(key){const pv=DIR8.get(key);if(pv!==undefined){const df=Math.abs(Math.atan2(Math.sin(an-pv*Math.PI/4),Math.cos(an-pv*Math.PI/4)));if(df<Math.PI/8+0.22)sec=pv;}DIR8.set(key,sec);}return [[2,false],[1,false],[0,false],[1,true],[2,true],[3,true],[4,false],[3,false]][sec];}
 function drawZ8(S,fr,d,mir,sc){const s=55/96*sc*(S===SPRS.z8_brute?0.82:1),w=S.fw*s,h=S.fh*s;g.save();if(mir)g.scale(-1,1);g.drawImage(S.im,fr*S.fw,d*S.fh,S.fw,S.fh,-64*s,-112*s+2,w,h);g.restore();}
 function drawSprite(o,S){const sc=o.sc||1,fx=Math.cos(o.a),fy=Math.sin(o.a);g.save();g.translate(o.x,o.y);
   g.fillStyle='rgba(0,0,0,.3)';g.beginPath();g.ellipse(2*sc,2*sc,12*sc,7*sc,0,0,7);g.fill();
@@ -1664,7 +1664,7 @@ function drawSprite(o,S){const sc=o.sc||1,fx=Math.cos(o.a),fy=Math.sin(o.a);g.sa
   g.scale(1,1/K);if(o.zombie&&S!==SPRS.zed){const [d,mir]=zDir(o.a,o.key);const fr=o.atk>0?8+Math.min(3,Math.floor((1-o.atk/0.25)*4)):((Math.floor((o.ph||0)/(Math.PI/4))%8)+8)%8;if(o.flash)g.globalAlpha=0.5;drawZ8(S,fr,d,mir,sc);g.globalAlpha=1;g.restore();return;}g.scale(sc,sc);const row=Math.abs(fx)>Math.abs(fy)*0.9?(fx>0?2:1):(fy>0?0:3);
   const fr=o.mv?((Math.floor((o.ph||0)/(Math.PI/2))%4)+4)%4:0,H=o.zombie?56:54,s2=H/(S.fh-4),dw=S.fw*s2,dh=S.fh*s2,lx=o.atk?fx*5:0;
   const M8=!o.zombie&&S===SPRS.man8;let d8=0,mir=false,f8=4,s8=0,bob8=0;
-  if(M8){const an=Math.atan2(fy,fx),key=o.key||'x',pv=DIR8.get(key);let sec=((Math.round(an/(Math.PI/4))%8)+8)%8;if(pv!==undefined){let df=Math.abs(an-pv*Math.PI/4);df=Math.min(df,Math.PI*2-df);if(df<Math.PI/8+0.22)sec=pv;}DIR8.set(key,sec);
+  if(M8){const an=Math.atan2(fy,fx),key=o.key||'x',pv=DIR8.get(key);let sec=((Math.round(an/(Math.PI/4))%8)+8)%8;if(pv!==undefined){const df=Math.abs(Math.atan2(Math.sin(an-pv*Math.PI/4),Math.cos(an-pv*Math.PI/4)));if(df<Math.PI/8+0.22)sec=pv;}DIR8.set(key,sec);
     [d8,mir]=[[2,true],[1,true],[0,false],[1,false],[2,false],[3,false],[4,false],[3,true]][sec];const A8=ANIM8.get(key)||{x:o.x,y:o.y,d:0},dd=Math.hypot(o.x-A8.x,o.y-A8.y),SL=o.run?84:66;if(dd<40)A8.d+=dd;A8.x=o.x;A8.y=o.y;ANIM8.set(key,A8);f8=o.mv?Math.floor(A8.d/SL*4)%4:4;bob8=o.mv?-Math.abs(Math.sin(A8.d/SL*Math.PI*2))*1.4:0;s8=53/118;}
   const HA=M8?[(HA8[d8][f8][0]-48)*s8*(mir?-1:1),(HA8[d8][f8][1]-130)*s8+2+bob8]:HAND_W[row][fr],wob=M8?0:o.mv?[-0.08,0.02,0.1,0.02][fr]*(row===1?-1:1):0;let held=null,act=-1;const A=!o.zombie&&SPRS.act;
   const FL=c=>(row===0||row===3)&&c!==2&&c!==3&&!(row===0&&(c===4||c===5)),AP=(c)=>{const q=ACT_HAND[row][c];return [((q[0]-A.fw/2)*(FL(c)?-1:1)+ACT_DX[row][c])*s2,(q[1]-A.fh)*s2+2];};
