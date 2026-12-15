@@ -1665,7 +1665,7 @@ function drawSprite(o,S){const sc=o.sc||1,fx=Math.cos(o.a),fy=Math.sin(o.a);g.sa
   const fr=o.mv?((Math.floor((o.ph||0)/(Math.PI/2))%4)+4)%4:0,H=o.zombie?56:54,s2=H/(S.fh-4),dw=S.fw*s2,dh=S.fh*s2,lx=o.atk?fx*5:0;
   const M8=!o.zombie&&S===SPRS.man8;let d8=0,mir=false,f8=4,s8=0,bob8=0;
   if(M8){const an=Math.atan2(fy,fx),key=o.key||'x',pv=DIR8.get(key);let sec=((Math.round(an/(Math.PI/4))%8)+8)%8;if(pv!==undefined){const df=Math.abs(Math.atan2(Math.sin(an-pv*Math.PI/4),Math.cos(an-pv*Math.PI/4)));if(df<Math.PI/8+0.22)sec=pv;}DIR8.set(key,sec);
-    [d8,mir]=[[2,true],[1,true],[0,false],[1,false],[2,false],[3,false],[4,false],[3,true]][sec];const A8=ANIM8.get(key)||{x:o.x,y:o.y,d:0},dd=Math.hypot(o.x-A8.x,o.y-A8.y),SL=o.run?84:66;if(dd<40)A8.d+=dd;A8.x=o.x;A8.y=o.y;ANIM8.set(key,A8);f8=o.mv?Math.floor(A8.d/SL*4)%4:4;bob8=o.mv?-Math.abs(Math.sin(A8.d/SL*Math.PI*2))*1.4:0;s8=53/118;}
+    [d8,mir]=[[2,true],[1,true],[0,false],[1,false],[2,false],[3,false],[4,false],[3,true]][sec];const A8=ANIM8.get(key)||{x:o.x,y:o.y,d:0},dd=Math.hypot(o.x-A8.x,o.y-A8.y),SL=o.run?84:66;if(dd<40)A8.d+=dd;A8.x=o.x;A8.y=o.y;ANIM8.set(key,A8);f8=o.mv?(d8>=1&&d8<=3?[0,4,2,4]:[0,1,2,3])[Math.floor(A8.d/SL*4)%4]:4;bob8=o.mv?-Math.abs(Math.sin(A8.d/SL*Math.PI*2))*1.4:0;s8=53/118;}
   const HA=M8?[(HA8[d8][f8][0]-48)*s8*(mir?-1:1),(HA8[d8][f8][1]-130)*s8+2+bob8]:HAND_W[row][fr],wob=M8?0:o.mv?[-0.08,0.02,0.1,0.02][fr]*(row===1?-1:1):0;let held=null,act=-1;const A=!o.zombie&&SPRS.act;
   const FL=c=>(row===0||row===3)&&c!==2&&c!==3&&!(row===0&&(c===4||c===5)),AP=(c)=>{const q=ACT_HAND[row][c];return [((q[0]-A.fw/2)*(FL(c)?-1:1)+ACT_DX[row][c])*s2,(q[1]-A.fh)*s2+2];};
   if(!o.zombie){const sh=Math.max(0,o.sw||0),ab=Math.atan2(fy*0.5,fx),sx=row===1?-1:1;
