@@ -135,7 +135,7 @@ async function loadStore() {
 const zb = b => zlib.deflateRawSync(b).toString('base64'), ub = s => { try { const b = zlib.inflateRawSync(Buffer.from(s, 'base64')); return b.length === EXPB ? b : Buffer.concat([b, Buffer.alloc(Math.max(0, EXPB - b.length))]).subarray(0, EXPB); } catch (_) { return Buffer.alloc(EXPB); } };
 async function saveStore() {
   if (!dirty) return; dirty = false;
-  const data = { v: 2, rooms: [...rooms.values()].map(r => ({ id: r.id, name: r.name, seed: r.seed, priv: r.priv, last: r.last, owner: r.owner || null, visits: [...(r.visits || new Map())], structs: [...r.structs.values()], drops: [...r.drops.values()], homes: homesList(r), hdoors: [...r.hdoors.values()], stash: [...r.stash], cut: [...r.cut], ninf: [...r.ninf], lakes: [...r.lakes], wz: r.wz || [], settleT: r.settleT || Date.now(), tdat: [...r.tdat.values()].map(tm => [tm.id, [...tm.m].map(([k, v]) => [k, v.n, v.t]), zb(tm.exp)]), pexp: [...r.pexp].filter(([, b]) => b.some(v => v)).map(([k, b]) => [k, zb(b)]), claims: [...r.claims], rank: [...r.rank] })) };
+  const data = { v: 2, pe: 1, rooms: [...rooms.values()].map(r => ({ id: r.id, name: r.name, seed: r.seed, priv: r.priv, last: r.last, owner: r.owner || null, visits: [...(r.visits || new Map())], structs: [...r.structs.values()], drops: [...r.drops.values()], homes: homesList(r), hdoors: [...r.hdoors.values()], stash: [...r.stash], cut: [...r.cut], ninf: [...r.ninf], lakes: [...r.lakes], wz: r.wz || [], settleT: r.settleT || Date.now(), tdat: [...r.tdat.values()].map(tm => [tm.id, [...tm.m].map(([k, v]) => [k, v.n, v.t]), zb(tm.exp)]), pexp: [...r.pexp].filter(([, b]) => b.some(v => v)).map(([k, b]) => [k, zb(b)]), claims: [...r.claims], rank: [...r.rank] })) };
   const body = JSON.stringify(data);
   try {
     if (UP_URL && UP_TOK) { await fetch(UP_URL.replace(/\/$/, '') + '/set/issiz_rooms', { method: 'POST', headers: { Authorization: 'Bearer ' + UP_TOK }, body }); }
@@ -152,7 +152,7 @@ function roomList(uid) {
   const firstFree = off.find(r => r.players.size < MAX);
   const out = [];
   for (const r of rooms.values()) {
-    const home = hasHome(r, uid), mine = !!uid && r.owner === uid, member = home || mine;
+    const home = hasHome(r, uid), mine = !!uid && r.owner === uid, member = home || mine || (!!uid && !!r.visits && r.visits.has(uid));
     const show = r.priv ? member : (r.id === 'r1' || r.players.size > 0 || home || r === firstFree);
     if (show) out.push({ id: r.id, name: r.name, n: r.players.size, max: MAX, home, mine, priv: r.priv, code: r.priv && member ? r.code : null,
       seen: uid && r.visits ? r.visits.get(uid) || null : null, del: r.priv && member });
@@ -188,7 +188,7 @@ function handle(c, m) {
     case 'hello': c.name = clean(m.name, 14) || 'Oyuncu'; if (m.uid) c.uid = String(m.uid).replace(/[^a-z0-9]/gi, '').slice(0, 32); break;
     // özel odayı listeden sil: kurucu ya da ev sahibi bırakır; başka ev sahibi varsa oda ona geçer, kimse kalmazsa silinir
     case 'rdel': if (c.uid) { const x = rooms.get(String(m.id || '')); if (!x || !x.priv) return;
-      const member = x.owner === c.uid || hasHome(x, c.uid); if (!member) return;
+      const member = x.owner === c.uid || hasHome(x, c.uid) || (x.visits && x.visits.has(c.uid)); if (!member) return;
       for (const [k, v] of [...x.homes]) if (v.uid === c.uid) x.homes.delete(k);
       if (x.visits) x.visits.delete(c.uid);
       if (x.owner === c.uid) { const f = x.homes.values().next().value; x.owner = f ? f.uid : null; }
@@ -230,7 +230,8 @@ function handle(c, m) {
     case 'unbuild': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y; if (m.st === 'box') { r.stash.delete('b' + x + '_' + y); dirty = true; }
       if (r.structs.delete(k)) { dirty = true; bc(r, { t: 'unbuild', st: m.st, x, y }, c); } } break;
     case 'door': if (r) { const s = r.structs.get('door:' + Math.round(num(m.x)) + ':' + Math.round(num(m.y)));
-      if (s) { s.op = m.op ? 1 : 0; dirty = true; bc(r, { t: 'door', x: s.x, y: s.y, op: s.op }, c); } } break;
+      if (s) { if (s.lk && s.lk !== c.uid) { c.json({ t: 'door', x: s.x, y: s.y, op: s.op || 0, lk: s.lk, ln: s.ln }); return; }
+        if (m.lk && !s.lk && c.uid) { s.lk = c.uid; s.ln = c.name; } s.op = m.op ? 1 : 0; dirty = true; bc(r, { t: 'door', x: s.x, y: s.y, op: s.op, lk: s.lk || null, ln: s.ln || null }, c); } } break;
     case 'invite': if (r) { const p = r.players.get(m.to); if (p && p !== c) p.json({ t: 'invite', from: c.id, name: c.name }); } break;
     case 'accept': if (r) {
       const p = r.players.get(m.from); if (!p || p === c) return;
@@ -238,17 +239,20 @@ function handle(c, m) {
       if (!tm) { tm = { id: 't' + Date.now().toString(36) + (nextId++), m: new Map([[ukey(p), { n: p.name, t: Date.now() }]]), exp: Buffer.from(pexpOf(r, ukey(p))) }; r.tdat.set(tm.id, tm); p.team = tm.id; }
       if (tm.m.has(ukey(c)) || tm.m.size >= MAX) return;
       leaveTeam(c); tm.m.set(ukey(c), { n: c.name, t: Date.now() }); c.team = tm.id;
-      // katılanın tek başına keşfettikleri ekibin haritasına eklenir
-      const pe = pexpOf(r, ukey(c)); for (let i = 0; i < EXPB; i++) tm.exp[i] |= pe[i];
-      dirty = true; sendTeam(r, tm); for (const q of tmOnline(r, tm)) sendExpAll(r, q); bcClaims(r); } break;
+      dirty = true; sendTeam(r, tm); bcClaims(r); } break;
     case 'leave': leaveTeam(c); break;
     // keşif: oyuncu yeni gördüğü hücreleri bildirir; kendi kaydına ve ekibinin kaydına yazılır
-    case 'exp': if (r && Array.isArray(m.c)) { const pe = pexpOf(r, ukey(c)), tm = c.team && r.tdat.get(c.team), nw = [];
-      for (const v of m.c.slice(0, 600)) { const i = v | 0; if (i < 0 || i >= EXPB * 8) continue; const B = i >> 3, b = 1 << (i & 7);
-        pe[B] |= b; if (tm && !(tm.exp[B] & b)) { tm.exp[B] |= b; nw.push(i); } }
-      dirty = true; if (tm && nw.length) for (const q of tmOnline(r, tm)) if (q !== c) q.json({ t: 'exp', c: nw }); } break;
+    case 'exp': if (r && Array.isArray(m.c)) { const pe = pexpOf(r, ukey(c)); // harita kişiseldir, ekiple paylaşılmaz
+      for (const v of m.c.slice(0, 600)) { const i = v | 0; if (i < 0 || i >= EXPB * 8) continue; pe[i >> 3] |= 1 << (i & 7); }
+      dirty = true; } break;
+    case 'died': if (r) { // tek can: keşif silinir, kilitler düşer, ekipten çıkılır
+      const k = ukey(c); r.pexp.delete(k); c.json({ t: 'expall', b: Buffer.alloc(EXPB).toString('base64') });
+      if (c.uid) { for (const [i, d] of r.hdoors) if (d[3] === c.uid) { const nd = [i, d[1], d[2]]; r.hdoors.set(i, nd); bc(r, { t: 'hdoor', i, op: nd[1], br: nd[2] }); }
+        for (const st of r.structs.values()) if (st.lk === c.uid) { delete st.lk; delete st.ln; bc(r, { t: 'door', x: st.x, y: st.y, op: st.op || 0 }); } }
+      for (const [i, cl] of [...r.claims]) if (cl.o === 'u:' + k) dropClaim(r, i, 'dead');
+      leaveTeam(c); dirty = true; } break;
     // bölge geri alma: yuvalar %70 temiz + sığınak (atölye, kamp ateşi, 8 çit)
-    case 'claim': if (m.h != null) { // ev sahipliği (bölge talebiyle aynı mesaj adı)
+    case 'claim': if (m.h != null) { return; // ev sahipliği kaldırıldı
       if (r && c.uid) { const h = Math.floor(num(m.h)); if (h < 0 || h > 5000) return; const ow = r.homes.get(h);
         if (ow && ow.uid !== c.uid) { c.json({ t: 'err', msg: 'Bu ev başka bir oyuncuya ait' }); c.json({ t: 'homes', list: homesList(r) }); return; }
         for (const [k, v] of r.homes) if (v.uid === c.uid) r.homes.delete(k); r.homes.set(h, { uid: c.uid, name: c.name }); dirty = true; bc(r, { t: 'homes', list: homesList(r) }); }
@@ -280,7 +284,11 @@ function handle(c, m) {
     case 'claim': if (r && c.uid) { const h = Math.floor(num(m.h)); if (h < 0 || h > 5000) return; const ow = r.homes.get(h);
       if (ow && ow.uid !== c.uid) { c.json({ t: 'err', msg: 'Bu ev başka bir oyuncuya ait' }); c.json({ t: 'homes', list: homesList(r) }); return; }
       for (const [k, v] of r.homes) if (v.uid === c.uid) r.homes.delete(k); r.homes.set(h, { uid: c.uid, name: c.name }); dirty = true; bc(r, { t: 'homes', list: homesList(r) }); } break;
-    case 'hdoor': if (r) { const i = Math.floor(num(m.i)); if (i < 0 || i > 5000) return; r.hdoors.set(i, [i, m.op ? 1 : 0, m.br ? 1 : 0]); dirty = true; bc(r, { t: 'hdoor', i, op: m.op ? 1 : 0, br: m.br ? 1 : 0 }, c); } break;
+    case 'hdoor': if (r) { const i = Math.floor(num(m.i)); if (i < 0 || i > 5000) return; const cur = r.hdoors.get(i), br = m.br ? 1 : 0;
+      let lk = cur && cur[3] || null, ln = cur && cur[4] || null;
+      if (lk && lk !== c.uid && !br) { c.json({ t: 'hdoor', i, op: cur[1], br: cur[2], lk, ln }); return; } // başkasının kilidi
+      if (br) lk = ln = null; else if (m.lk && !lk && c.uid) { lk = c.uid; ln = c.name; }
+      const e = lk ? [i, m.op ? 1 : 0, br, lk, ln] : [i, m.op ? 1 : 0, br]; r.hdoors.set(i, e); dirty = true; bc(r, { t: 'hdoor', i, op: e[1], br, lk, ln }, c); } break;
     case 'stash': if (r) { const k = String(m.k || ''); if (!/^(\d{1,4}:\d{1,2}|b-?\d{1,5}_-?\d{1,5})$/.test(k)) return; const items = cleanItems(m.items).slice(0, 24);
       if (!r.stash.has(k) && r.stash.size > 40000) return;
       r.stash.set(k, items); dirty = true; bc(r, { t: 'stash', k, items }, c); } break;
@@ -332,7 +340,7 @@ function sendTeam(r, tm) {
   const members = [...tm.m].sort((a, b) => a[1].t - b[1].t).map(([k, v]) => { const p = byK.get(k); return { id: p ? p.id : null, name: p ? p.name : v.n, on: p ? 1 : 0, lead: k === lead ? 1 : 0 }; });
   for (const p of on) p.json({ t: 'team', team: { id: tm.id, name: tmName(tm), members } });
 }
-function sendExpAll(r, c) { const tm = c.team && r.tdat.get(c.team); const b = tm ? tm.exp : pexpOf(r, ukey(c)); c.json({ t: 'expall', b: b.toString('base64') }); }
+function sendExpAll(r, c) { const b = pexpOf(r, ukey(c)); c.json({ t: 'expall', b: b.toString('base64') }); }
 function leaveTeam(c, keepRec) {
   const r = c.room; if (!r || !c.team) return;
   const tm = r.tdat.get(c.team); c.team = null; if (!tm) return;
@@ -415,8 +423,8 @@ process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
     for (const [k, v] of x.stash || []) r.stash.set(k, v);
     for (const k of x.cut || []) r.cut.add(k);
     for (const [i, n] of x.ninf || []) r.ninf.set(i, n);
-    for (const [id, mem, e] of x.tdat || []) r.tdat.set(id, { id, m: new Map(mem.map(([k, n, t]) => [k, { n, t }])), exp: ub(e) });
-    for (const [k, e] of x.pexp || []) r.pexp.set(k, ub(e));
+    for (const [id, mem, e] of x.tdat || []) r.tdat.set(id, { id, m: new Map(mem.map(([k, n, t]) => [k, { n, t }])), exp: d.pe ? ub(e) : Buffer.alloc(EXPB) });
+    if (d.pe) for (const [k, e] of x.pexp || []) r.pexp.set(k, ub(e)); // pe yoksa: herkesin haritası bir kez sıfırlanır
     for (const [i, cl] of x.claims || []) r.claims.set(i, cl);
     for (const [o, v] of x.rank || []) r.rank.set(o, v);
     for (const [i, t] of x.lakes || []) r.lakes.set(i, t);
@@ -428,7 +436,7 @@ process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
   }
   if (!rooms.has('r1')) newRoom('Sunucu 1', 20261213, 'r1');
   if (nextRoom < 2) nextRoom = 2;
-  dirty = d && d.v !== 2; sweep();
+  dirty = d && (d.v !== 2 || !d.pe); sweep();
   console.log('Odalar yüklendi:', rooms.size, UP_URL ? '(Upstash)' : '(dosya)');
   srv.listen(PORT, () => console.log('Issız Bölge sunucusu çalışıyor, port ' + PORT));
 })();
