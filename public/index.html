@@ -1660,8 +1660,8 @@ function drawSprite(o,S){const sc=o.sc||1,fx=Math.cos(o.a),fy=Math.sin(o.a);g.sa
       else{const sd=row===0,k=sd?(o.item==='spear'?5:2):0,b2=base+wob;held={id:o.item,x:HA[0]+Math.cos(b2)*k,y:HA[1]+Math.sin(b2)*k,a:b2,m:row===1,bk:!sd};}}
     else if(!o.item&&!o.hold&&sh>0&&A){act=sh<0.3||sh>0.8?0:1;}
     else if(o.item){const k=o.kick?3:0;held={id:o.item,x:HA[0]-Math.cos(ab)*k,y:HA[1],a:ab};if(o.item==='bow'){const pl=8.5+10*(o.drw||0);held.hx=held.x-Math.cos(ab)*pl;held.hy=held.y-Math.sin(ab)*pl;}}
-    else if(o.hold){const e=o.eat||0;const u=IT[o.hold]&&IT[o.hold].use||{};if(e>0&&u.hp&&!u.food&&!u.water){const w=e*Math.PI*6,cx=[1,-3,3,1][row],cy=-24;held={food:o.hold,x:cx+Math.cos(w)*3.5,y:cy+Math.sin(w)*2,z:12,fr:row===3};}else if(e>0&&A){act=(u.water&&!u.food)?5:4;const [x,y]=AP(act);held={food:o.hold,x,y,z:11};}else held={food:o.hold,x:HA[0],y:HA[1]+4};}}
-  if(!o.zombie&&o.reach>0&&act<0){const q=Math.sin(o.reach*Math.PI);g.translate(fx*4*q,fy*3*q);if(o.reach>0.4&&!held)held={food:'berry',x:HA[0]+fx*4*q,y:HA[1]+fy*2*q,z:9};}
+    else if(o.hold){const e=o.eat||0;const u=IT[o.hold]&&IT[o.hold].use||{};if(e>0&&u.hp&&!u.food&&!u.water){const w=e*Math.PI*6,cx=[1,-3,3,1][row],cy=-24;held={food:o.hold,x:cx+Math.cos(w)*3.5,y:cy+Math.sin(w)*2,z:9,fr:row===3};}else if(e>0&&A){act=(u.water&&!u.food)?5:4;const [x,y]=AP(act);held={food:o.hold,x,y,z:8};}else held={food:o.hold,x:HA[0]+(row===1?-1:row===2?1:0),y:HA[1]+1.5,z:9};}}
+  if(!o.zombie&&o.reach>0&&act<0){const q=Math.sin(o.reach*Math.PI);g.translate(fx*4*q,fy*3*q);if(o.reach>0.4&&!held)held={food:'berry',x:HA[0]+fx*4*q,y:HA[1]+fy*2*q,z:7};}
   let lg=0;if(row===3&&(act===1||act===0)&&o.item==='spear'&&held&&!held.food){act=0;const [x,y]=AP(0),sh=Math.max(0,o.sw||0),k=Math.sin(Math.PI*clamp(sh/0.85,0,1));held.x=x;held.y=y-4*k;}else if(row===3&&act===1)act=0;
   const dh2=()=>{if(!held)return;if(held.food){const z=held.z||15,ic=IT[held.food]&&IT[held.food].icon;if(ic)g.drawImage(ic,held.x-z/2,held.y-z/2,z,z);}else drawItem(held);};
   const bk=row===3||(held&&held.bk);if(bk)dh2();if(o.flash)g.globalAlpha=0.5;
