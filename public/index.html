@@ -1539,9 +1539,10 @@ function drawSprite(o,S){const sc=o.sc||1,fx=Math.cos(o.a),fy=Math.sin(o.a);g.sa
     else if(o.item){const k=o.kick?3:0;held={id:o.item,x:HA[0]-Math.cos(ab)*k,y:HA[1],a:ab};if(o.item==='bow'){const pl=8.5+10*(o.drw||0);held.hx=held.x-Math.cos(ab)*pl;held.hy=held.y-Math.sin(ab)*pl;}}
     else if(o.hold){const e=o.eat||0;const u=IT[o.hold]&&IT[o.hold].use||{};if(e>0&&u.hp&&!u.food&&!u.water){const w=e*Math.PI*6,cx=[1,-3,3,1][row],cy=-24;held={food:o.hold,x:cx+Math.cos(w)*3.5,y:cy+Math.sin(w)*2,z:12,fr:row===3};}else if(e>0&&A){act=(u.water&&!u.food)?5:4;const [x,y]=AP(act);held={food:o.hold,x,y,z:11};}else held={food:o.hold,x:HA[0],y:HA[1]+4};}}
   if(!o.zombie&&A&&o.reach>0&&act<0){act=o.reach<0.55?1:0;held=null;}
+  let lg=0;if(row===3&&act===1){act=0;lg=6;if(held&&!held.food){const [x,y]=AP(0);held.x=x;held.y=y-12;}}
   const dh2=()=>{if(!held)return;if(held.food){const z=held.z||15,ic=IT[held.food]&&IT[held.food].icon;if(ic)g.drawImage(ic,held.x-z/2,held.y-z/2,z,z);}else drawItem(held);};
   const bk=row===3||(held&&held.bk);if(bk)dh2();if(o.flash)g.globalAlpha=0.5;
-  if(act>=0){const aw=A.fw*s2,ah=A.fh*s2;if(FL(act)){g.save();g.scale(-1,1);}g.drawImage(A.im,act*A.fw,row*A.fh,A.fw,A.fh,-aw/2,-ah+2,aw,ah);if(FL(act))g.restore();}
+  if(act>=0){const aw=A.fw*s2,ah=A.fh*s2;if(FL(act)){g.save();g.scale(-1,1);}g.drawImage(A.im,act*A.fw,row*A.fh,A.fw,A.fh,-aw/2,-ah+2-lg,aw,ah);if(FL(act))g.restore();}
   else g.drawImage(S.im,fr*S.fw,row*S.fh,S.fw,S.fh,-dw/2+lx,-dh+2,dw,dh);
   g.globalAlpha=1;if(!bk)dh2();g.restore();}
 function drawHuman(o){{const S2=SPRS[o.zombie?'zed':'man'];if(S2){drawSprite(o,S2);return;}}const sc=o.sc||1,c=o.col;g.save();g.translate(o.x,o.y);
