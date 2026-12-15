@@ -320,6 +320,10 @@ button,.hud,#hot,.hs,.sl{-webkit-user-select:none;user-select:none;-webkit-touch
   <label class="setRow"><span><i data-ic="music"></i> Müzik</span><input type="range" id="sMus" min="0" max="100"><b id="sMusV"></b></label>
   <label class="setRow"><span><i data-ic="bolt"></i> Oyun sesleri</span><input type="range" id="sSfx" min="0" max="100"><b id="sSfxV"></b></label>
   <p class="sTxt" style="margin-top:10px">Oyundaki ses tuşu tüm sesleri birden açıp kapatır.</p>
+  <div class="setRow" style="display:block"><span><i data-ic="key"></i> Oyuncu kimliğin</span>
+  <p class="sTxt" style="margin:6px 0">Evin, takımın ve keşfettiğin harita bu koda bağlı. Başka telefonda ya da tarayıcıda aynı oyuncu olmak için orada bu kodu gir.</p>
+  <div class="codeRow"><input id="uidShow" readonly style="font-size:14px;letter-spacing:1px;text-transform:none"><button id="uidCopy">Kopyala</button></div>
+  <div class="codeRow"><input id="uidIn" placeholder="Kodu yapıştır" autocomplete="off" autocapitalize="off" style="font-size:14px;letter-spacing:1px;text-transform:none"><button id="uidSet">Aktar</button></div></div>
 </div></div>
 <div id="privM" class="modal hidden"><div class="sheet cineSheet">
   <h3><span class="h3i"><i data-ic="key"></i> Arkadaşlarla Oyna</span><button class="x" id="privX">✖</button></h3>
@@ -1629,7 +1633,9 @@ function musTick(){if(!MUS||!musOn||!AC||!running)return;const t=AC.currentTime;
   if(Math.random()<0.12){const notes=[220,233.1,277.2,311.1,329.6,207.7],f=notes[Math.random()*notes.length|0]*(Math.random()<0.5?0.5:1);const gg=AC.createGain();gg.gain.setValueAtTime(0,t);gg.gain.linearRampToValueAtTime(0.09,t+2.5);gg.gain.linearRampToValueAtTime(0,t+7);gg.connect(MUS.out);for(const k of [1,1.006]){const o=AC.createOscillator();o.type='sine';o.frequency.value=f*k;o.connect(gg);o.start(t);o.stop(t+7.2);}}
   if((isNight()||chase)&&Math.random()<(chase?0.15:0.04)){for(const d2 of [0,0.32]){const o=AC.createOscillator();o.type='sine';o.frequency.setValueAtTime(70,t+d2);o.frequency.exponentialRampToValueAtTime(40,t+d2+0.18);const gg=AC.createGain();gg.gain.setValueAtTime(0.0001,t+d2);gg.gain.exponentialRampToValueAtTime(0.3,t+d2+0.02);gg.gain.exponentialRampToValueAtTime(0.0001,t+d2+0.25);o.connect(gg);gg.connect(MUS.out);o.start(t+d2);o.stop(t+d2+0.3);}}}
 $('musB').innerHTML='<i data-ic="'+(SND.on?'music':'mute')+'"></i>';
-function openSet(){$('sOn').checked=SND.on;$('sMus').value=Math.round(SND.mus*100);$('sSfx').value=Math.round(SND.sfx*100);$('sMusV').textContent=$('sMus').value+'%';$('sSfxV').textContent=$('sSfx').value+'%';paintIcons($('setM'));$('setM').classList.remove('hidden');}
+function openSet(){$('sOn').checked=SND.on;$('sMus').value=Math.round(SND.mus*100);$('sSfx').value=Math.round(SND.sfx*100);$('sMusV').textContent=$('sMus').value+'%';$('sSfxV').textContent=$('sSfx').value+'%';$('uidShow').value=UID;$('uidIn').value='';paintIcons($('setM'));$('setM').classList.remove('hidden');}
+$('uidCopy').onclick=()=>{const v=UID;try{navigator.clipboard.writeText(v).then(()=>toast('Kod kopyalandı'),()=>{$('uidShow').select();document.execCommand('copy');toast('Kod kopyalandı');});}catch(_){$('uidShow').select();try{document.execCommand('copy');}catch(__){}toast('Kod kopyalandı');}};
+$('uidSet').onclick=()=>{const v=($('uidIn').value||'').trim().toLowerCase();if(!/^u[a-z0-9]{6,40}$/.test(v)){toast('Kod geçersiz');return;}if(v===UID){toast('Zaten bu kimliktesin');return;}if(!confirm('Bu cihaz artık o oyuncu olacak. Bu cihazdaki eski kimlik kaybolur. Devam?'))return;try{localStorage.setItem('issiz_uid_old',UID);localStorage.setItem('issiz_uid',v);}catch(_){}location.reload();};
 $('setX').onclick=()=>$('setM').classList.add('hidden');$('setM').addEventListener('click',e=>{if(e.target.id==='setM')$('setM').classList.add('hidden');});
 $('sOn').onchange=()=>{SND.on=$('sOn').checked;applySnd();};
 $('sMus').oninput=()=>{SND.mus=$('sMus').value/100;$('sMusV').textContent=$('sMus').value+'%';applySnd();};
