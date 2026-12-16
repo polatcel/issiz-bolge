@@ -731,7 +731,7 @@ function addGround(g){if(containers.some(c=>c.gid===g.id&&!c.dead))return;contai
 function dropBag(x,y,items,kind){if(!items.length)return;if(!kind||kind==='bag'){const ex=containers.find(c=>c.kind==='bag'&&!c.dead&&D2(c.x,c.y,x,y)<40);if(ex){ex.items.push(...items);ex.t=gameT;compactCont(ex);return;}}containers.push({x:x+(Math.random()-0.5)*20,y:y+(Math.random()-0.5)*20,kind:kind||'bag',items,resp:-1,t:gameT});}
 
 // ---------- game state ----------
-function newPlayer(){P={x:0,y:0,a:-Math.PI/2,r:13,hp:100,food:80,water:80,sta:100,cd:0,rl:0,alive:true,walk:0,swing:0};}
+function newPlayer(){P={fist:true,x:0,y:0,a:-Math.PI/2,r:13,hp:100,food:80,water:80,sta:100,cd:0,rl:0,alive:true,walk:0,swing:0};}
 function randomSpawn(){for(let k=0;k<300;k++){const q=segs[Math.random()*segs.length|0];if(!q||q.type!=='asfalt')continue;const t=Math.random();let x=q.x1+(q.x2-q.x1)*t,y=q.y1+(q.y2-q.y1)*t;if(towns.some(tw=>D2(tw.x,tw.y,x,y)<tw.r+350))continue;const L=Math.hypot(q.x2-q.x1,q.y2-q.y1)||1;x+=-(q.y2-q.y1)/L*(q.w/2+30);y+=(q.x2-q.x1)/L*(q.w/2+30);if(!blockedAt(x,y,20))return [x,y];}
   for(let k=0;k<200;k++){const edge=Math.random()*4|0;const t=200+Math.random()*(W-400);const m=150+Math.random()*120;const x=edge===0?m:edge===1?W-m:t,y=edge===2?m:edge===3?H-m:t;if(!blockedAt(x,y,20))return [x,y];}return [W/2,H/2];}
 function blockedAt(x,y,r){for(const o of query(x,y,r+20)){if(o.dead||(o.k==='hdoor'&&o.open)||(o.door&&o.open))continue;if(o.sh==='c'&&D2(x,y,o.x,o.y)<o.r+r)return true;if(o.sh==='r'&&x+r>o.rx&&x-r<o.rx+o.rw&&y+r>o.ry&&y-r<o.ry+o.rh)return true;}if(waters.some(w=>D2(x,y,w.x,w.y)<w.r+r))return true;return houses.some(h=>x>h.x-5&&x<h.x+h.w+5&&y>h.y-5&&y<h.y+h.h+5);}
