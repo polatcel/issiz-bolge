@@ -814,6 +814,9 @@ function spawnZombie(initial){if(NET.on&&!isHost())return;const tut=qs<TUT,C=pic
 function spawnDeer(){for(let k=0;k<30;k++){const a=Math.random()*6.283,dd=750+Math.random()*900,x=P.x+Math.cos(a)*dd,y=P.y+Math.sin(a)*dd;if(x<100||y<100||x>W-100||y>H-100||blockedAt(x,y,16)||towns.some(t=>D2(t.x,t.y,x,y)<t.r))continue;deer.push({x,y,hp:30,a:Math.random()*6.28,tx:x,ty:y,wt:0,flee:0,r:14,walk:0,px:x,py:y});return;}}
 
 // ---------- physics ----------
+// dünya kenarı: düz çizgi yerine dalgalı, sisli bir sınır
+function edgeB(t,k){return 190+70*Math.sin(t/330+k*1.7)+40*Math.sin(t/113+k*2.9)+18*Math.sin(t/41+k);}
+function edgeClamp(e){const r=e.r||10;e.x=clamp(e.x,edgeB(e.y,0)+r,W-edgeB(e.y,1)-r);e.y=clamp(e.y,edgeB(e.x,2)+r,H-edgeB(e.x,3)-r);}
 function collide(e,isZ){
   for(const o of query(e.x,e.y,e.r+4)){
     if(o.dead)continue;if(o.door&&o.open)continue;if(o.k==='hdoor'&&o.open)continue;
@@ -823,7 +826,7 @@ function collide(e,isZ){
         else{e.x+=dx/d*(e.r-d);e.y+=dy/d*(e.r-d);}if(o.k==='st'||o.k==='hdoor')e.touch=o;}}
   }
   for(const w of waters){const dx=e.x-w.x,dy=e.y-w.y,d=Math.hypot(dx,dy)||0.01;if(isZ&&e.dumb&&e.hp!=null){if(d<w.r-10){e.drownW=w;}continue;}if(d<w.r+e.r-6){e.x=w.x+dx/d*(w.r+e.r-6);e.y=w.y+dy/d*(w.r+e.r-6);}}
-  e.x=clamp(e.x,e.r,W-e.r);e.y=clamp(e.y,e.r,H-e.r);
+  edgeClamp(e);
 }
 function raycast(x,y,a,range){
   const dx=Math.cos(a),dy=Math.sin(a);let best=range,hit=null;
@@ -1061,7 +1064,7 @@ function hutOnRoad(cx,cy){for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(onRoad(
 function stAt(x,y){for(const o of query(x,y,4))if(o.k==='st'&&!o.dead&&o.solid&&Math.abs(o.x-x)<4&&Math.abs(o.y-y)<4)return o;return null;}
 function hutTiles(cx,cy){const a=Math.atan2(P.y-cy,P.x-cx),c=Math.cos(a),s=Math.sin(a);let di=0,dj=0;if(Math.abs(c)>Math.abs(s))di=c>0?2:-2;else dj=s>0?2:-2;const o=[];for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++)if(Math.abs(i)===2||Math.abs(j)===2)o.push([i===di&&j===dj?'door':'wallw',cx+i*40,cy+j*40]);return o;}
 function ghostPos(){const d=placing.dist||(placing.id==='hut'?150:60);let x=P.x+Math.cos(P.a)*d,y=P.y+Math.sin(P.a)*d;if(placing.wx!=null){x=placing.wx;y=placing.wy;}return [Math.floor(x/40)*40+20,Math.floor(y/40)*40+20];}
-function canPlaceAt(t,x,y,far){const d=SD[t],h=d.sz/2;if(!far&&D2(x,y,P.x,P.y)>190)return false;if(x<30||y<30||x>W-30||y>H-30)return false;
+function canPlaceAt(t,x,y,far){const d=SD[t],h=d.sz/2;if(!far&&D2(x,y,P.x,P.y)>190)return false;if(x<edgeB(y,0)+30||y<edgeB(x,2)+30||x>W-edgeB(y,1)-30||y>H-edgeB(x,3)-30)return false;
   for(const o of query(x,y,h+20)){if(o.dead)continue;if(o.sh==='c'&&D2(x,y,o.x,o.y)<o.r+h-2)return false;if(o.sh==='r'&&x+h>o.rx+1&&x-h<o.rx+o.rw-1&&y+h>o.ry+1&&y-h<o.ry+o.rh-1)return false;}
   for(const s of structs)if(!s.dead&&!SD[s.t].solid&&Math.abs(s.x-x)<30&&Math.abs(s.y-y)<30)return false;
   if(waters.some(w=>D2(x,y,w.x,w.y)<w.r+h))return false;
@@ -1285,7 +1288,7 @@ function drawFurn(f){const x=f.rx,y=f.ry,w=f.rw,h=f.rh,c=f.c;
   if(c){if(c.searched&&!c.items.length){g.fillStyle='rgba(0,0,0,.28)';g.fillRect(x,y,w,h);}
     else if(!c.searched&&P.alive&&D2(c.x,c.y,P.x,P.y)<140){g.strokeStyle=`rgba(255,215,90,${0.35+Math.sin(gameT*5)*0.25})`;g.lineWidth=2;g.strokeRect(x-2,y-2,w+4,h+4);}}
 }
-function viewO(){const vw=VW/(Z*ZF),vh=VH/(Z*ZF*K);return [clamp(camX-vw/2,-20,W-vw+20),clamp(camY-vh*0.38,-20,H-vh+20)];}
+function viewO(){const vw=VW/(Z*ZF),vh=VH/(Z*ZF*K);return [camX-vw/2,camY-vh*0.38];}
 function draw(){
   ZF+=((P.inH?1.35:1)-ZF)*0.06;const z=Z*ZF;
   // camera eases toward player, offset up a bit for thumbs
@@ -1404,6 +1407,17 @@ function draw(){
   if(placing&&P.alive){const it=inv[placing.slot];if(it&&IT[it.id].b==='hut'){const [x,y]=ghostPos(),tl=hutTiles(x,y),okp=D2(x,y,P.x,P.y)<=320&&!hutOnRoad(x,y)&&tl.every(([tt,a,b])=>canPlaceAt(tt,a,b,1));for(const [tt,a,b] of tl){g.fillStyle=okp?(tt==='door'?'rgba(230,200,90,.45)':'rgba(90,230,90,.32)'):'rgba(240,60,60,.38)';g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=1.5;g.fillRect(a-20,b-20,40,40);g.strokeRect(a-20,b-20,40,40);}}
   else if(it){const t=IT[it.id].b,[x,y]=ghostPos(),h=SD[t].sz/2,okp=canPlaceAt(t,x,y);if(t==='box'){g.save();g.globalAlpha=0.75;const ht=22;g.fillStyle='#6a4422';g.fillRect(x-h,y+h-ht/K,h*2,ht/K);g.translate(0,-ht/K);drawCrateTop(x,y,h);g.restore();g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=2.5;g.setLineDash([6,4]);g.strokeRect(x-h-3,y-h-3-ht/K,h*2+6,h*2+6+ht/K);g.setLineDash([]);}else if(t==='wallw'||t==='wallm'){g.fillStyle=okp?'rgba(90,230,90,.22)':'rgba(240,60,60,.3)';g.beginPath();g.ellipse(x,y,22,13,0,0,7);g.fill();g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=2;g.setLineDash([5,4]);g.stroke();g.setLineDash([]);g.save();g.globalAlpha=0.72;drawFence({t,x,y,gh:1});g.restore();}
   else{g.fillStyle=okp?'rgba(90,230,90,.35)':'rgba(240,60,60,.4)';g.strokeStyle=okp?'#7f7':'#f55';g.lineWidth=2;g.fillRect(x-h,y-h,h*2,h*2);g.strokeRect(x-h,y-h,h*2,h*2);(IT[it.id].icon?g.drawImage(IT[it.id].icon,x-14,y-14,28,28):spr(IT[it.id].i,x,y,22));}}}
+  // kenar sisi
+  {const FB=260,FA='rgba(6,8,7,',st=14;const band=(side)=>{const vert=side<2,a0=vert?oy:ox,a1=vert?oy+vh:ox+vw;for(let t=Math.floor(a0/st)*st;t<a1+st;t+=st){const b=edgeB(t+st/2,side);
+      let p0,p1,gr;if(side===0){p0=b+FB;p1=b*0.3;if(ox>p0)continue;gr=g.createLinearGradient(p0,0,p1,0);}else if(side===1){p0=W-b-FB;p1=W-b*0.3;if(ox+vw<p0)continue;gr=g.createLinearGradient(p0,0,p1,0);}
+      else if(side===2){p0=b+FB;p1=b*0.3;if(oy>p0)continue;gr=g.createLinearGradient(0,p0,0,p1);}else{p0=H-b-FB;p1=H-b*0.3;if(oy+vh<p0)continue;gr=g.createLinearGradient(0,p0,0,p1);}
+      const L=FB+b*0.7;gr.addColorStop(0,FA+'0)');gr.addColorStop((FB-60)/L,FA+'.25)');gr.addColorStop(FB/L,FA+'.4)');gr.addColorStop((FB+b*0.35)/L,FA+'.88)');gr.addColorStop(1,FA+'1)');g.fillStyle=gr;
+      if(side===0)g.fillRect(ox-10,t,p0-ox+10,st+1);else if(side===1)g.fillRect(p0,t,ox+vw-p0+10,st+1);else if(side===2)g.fillRect(t,oy-10,st+1,p0-oy+10);else g.fillRect(t,p0,st+1,oy+vh-p0+10);}};
+    const near=ox<600||oy<600||ox+vw>W-600||oy+vh>H-600;if(near){for(let sd=0;sd<4;sd++)band(sd);
+      // süzülen sis bulutları
+      for(let i=0;i<26;i++){const sd=i%4,u=((i*977)%1000)/1000,tt=(u*(sd<2?H:W)+gameT*(8+i%5*3))%(sd<2?H:W),b=edgeB(tt,sd)-60+((i*53)%140);let x,y;
+        if(sd===0){x=b;y=tt;}else if(sd===1){x=W-b;y=tt;}else if(sd===2){x=tt;y=b;}else{x=tt;y=H-b;}if(!inV(x,y,220))continue;const r=110+((i*37)%90),al=0.11+0.06*Math.sin(gameT*0.4+i);
+        const gr=g.createRadialGradient(x,y,0,x,y,r);gr.addColorStop(0,`rgba(150,160,150,${al})`);gr.addColorStop(1,'rgba(150,160,150,0)');g.fillStyle=gr;g.fillRect(x-r,y-r,r*2,r*2);}}}
   // darkness
   const dark=darkness();
   g.setTransform(1,0,0,1,0,0);
