@@ -2047,7 +2047,7 @@ function openInv(mode,cont){invMode=mode;openCont=cont||null;selSlot=-1;$('invM'
 function setTab(t){for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.tab===t);$('invBox').classList.toggle('hidden',t!=='inv');$('craftBox').classList.toggle('hidden',t!=='craft');if(t==='craft')renderCraft();}
 $('tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.tab==='map'){closeInv();openMap();return;}setTab(b.dataset.tab);});
 let PKH=[];const PKI={};for(const [k,f] of [['base','pk_base.webp?v=f70a60c1'],['front','pk_front.webp?v=236a9795'],['items','pk_items.webp?v=2ff8cdd5']]){const im=new Image();im.onload=()=>{PKI[k]=im;if(!$('invM').classList.contains('hidden'))renderPack();};im.src='spr/'+f;}
-const PKS={W:{x:107.2,y:113.1,sz:126,rot:0,flip:true},T:{x:107.2,y:113.1,sz:118,rot:0,flip:false},C:{x:33.5,y:148.2,sz:58,rot:-4},B:{x:180.4,y:104.3,sz:40,rot:4},K:{x:46,y:32.4,sz:30,rot:24}};
+const PKS={W:{x:107.2,y:113.1,sz:126,rot:0,flip:true},T:{x:107.2,y:113.1,sz:118,rot:0,flip:false},C:{x:33.5,y:148.2,sz:58,rot:-4},B:{x:180.4,y:104.3,sz:40,rot:4},K:{x:49.0,y:34.1,sz:28,rot:21}};
 const PKIX={rifle:0,bow:1,axe:2,pick:3,spear:4,bat:5,canteen:6,water:7,knife:8,pistol:0};
 function pkGhost(i){const k='g'+i;if(PKI[k])return PKI[k];const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');x.drawImage(PKI.items,i*200,0,200,200,0,0,200,200);x.globalCompositeOperation='source-in';x.fillStyle='#e8c89a';x.fillRect(0,0,200,200);PKI[k]=c;return c;}
 function renderPack(){const el=$('packV');if(!el)return;if(invMode==='cont'){el.innerHTML='';PKH=[];return;}
@@ -2061,6 +2061,7 @@ function renderPack(){const el=$('packV');if(!el)return;if(invMode==='cont'){el.
     X.drawImage(o?PKI.items:pkGhost(ix),o?ix*200:0,0,200,200,-s.sz/2,-s.sz/2,s.sz,s.sz);X.restore();};
   if(T2&&!W)put(T2,'rifle',PKS.W);else{put(W,'rifle',PKS.W);if(T2)put(T2,'pick',{...PKS.T,x:PKS.T.x+16,y:PKS.T.y+6,sz:PKS.T.sz*0.92});}put(T,'axe',PKS.T);put(C&&{...C,id:'canteen'},'canteen',PKS.C);put(Kn,'knife',PKS.K);
   X.drawImage(PKI.front,ox,oy,222.5,197);
+  if(Kn){X.save();X.translate(ox+44.8,oy+44.2);X.rotate(21*Math.PI/180);X.beginPath();X.rect(-40,-80,80,80);X.restore();X.save();X.clip();put(Kn,'knife',PKS.K);X.restore();}// bıçak kınının ağzından çıksın: sapı kının önünde
   if(selSlot>=0)for(const [o,s] of [[W,PKS.W],[T,PKS.T],[C,PKS.C],[B,PKS.B],[Kn,PKS.K]])if(o&&o.i===selSlot){X.save();X.strokeStyle='rgba(255,194,122,.9)';X.lineWidth=2;X.setLineDash([4,3]);X.beginPath();X.arc(ox+s.x,oy+s.y,Math.min(40,s.sz*0.4),0,7);X.stroke();X.restore();}
   PKH=[[Kn,ox+30,0,ox+66,55],[C,ox+8,oy+120,ox+62,oy+182],[W||T2,ox+50,oy+50,ox+107,oy+180],[T,ox+107,oy+50,ox+170,oy+180]];}
 function slotHtml(it,i,cls){const d=it&&IT[it.id];let sub='';if(it){if(d.w&&d.w.mag!=null)sub=it.mag+'/'+d.w.mag;else if(d.cap)sub=(it.q||0)+'/'+d.cap;else if(it.n>1)sub=it.n;}return `<button class="sl ${cls||''}" data-i="${i}">${it?ico(it.id):''}<small>${sub}</small></button>`;}
