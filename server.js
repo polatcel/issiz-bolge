@@ -256,11 +256,7 @@ function handle(c, m) {
       for (const [i, cl] of [...r.claims]) if (cl.o === 'u:' + k) dropClaim(r, i, 'dead');
       leaveTeam(c); dirty = true; } break;
     // bölge geri alma: yuvalar %70 temiz + sığınak (atölye, kamp ateşi, 8 çit)
-    case 'claim': if (m.h != null) { return; // ev sahipliği kaldırıldı
-      if (r && c.uid) { const h = Math.floor(num(m.h)); if (h < 0 || h > 5000) return; const ow = r.homes.get(h);
-        if (ow && ow.uid !== c.uid) { c.json({ t: 'err', msg: 'Bu ev başka bir oyuncuya ait' }); c.json({ t: 'homes', list: homesList(r) }); return; }
-        for (const [k, v] of r.homes) if (v.uid === c.uid) r.homes.delete(k); r.homes.set(h, { uid: c.uid, name: c.name }); dirty = true; bc(r, { t: 'homes', list: homesList(r) }); }
-      break; }
+    case 'claim': if (m.h != null) return; // ev sahipliği kaldırıldı
       if (r) { const i = Math.floor(num(m.i)), x = Math.round(num(m.x)), y = Math.round(num(m.y)); if (i < 0 || i > 40) return;
       const o = ownerOf(c), cur = r.claims.get(i);
       if (cur && cur.o === o) return;
@@ -319,8 +315,6 @@ function handle(c, m) {
       bc(r, { t: 'stash', k, items }); if (fail.length) c.json({ t: 'cfail', fail }); } break;
     case 'cut': if (r) { const k = m.k === 'b' ? 'b' : m.k === 'c' ? 'c' : 't', i = Math.floor(num(m.i)); if (i < 0 || i > 100000 || r.cut.size > 60000) return;
       const key = k + i; if (!r.cut.has(key)) { r.cut.add(key); dirty = true; bc(r, { t: 'cut', k, i }, c); } } break;
-    case 'call': if (false && r && c.team) { // kaldırıldı: konum yalnızca fişekle const tm = r.tdat.get(c.team);
-      if (tm) for (const p of tmOnline(r, tm)) if (p !== c) p.json({ t: 'call', from: c.id, name: c.name, x: num(m.x), y: num(m.y) }); } break;
   }
 }
 function homesList(r) { return [...r.homes].map(([i, v]) => [i, v.uid, v.name]); }
