@@ -222,7 +222,9 @@ function handle(c, m) {
     case 'lake': if (r) { const i = Math.floor(num(m.i)), t2 = Math.floor(num(m.t2)); if (i < 0 || i > 2000) return; r.lakes.set(i, t2); dirty = true; bc(r, { t: 'lake', i, t2 }, c); } break;
     case 'nz': if (r) { const h = r.players.get(r.host); if (h && h !== c && (!c.nzT || Date.now() - c.nzT > 150)) { c.nzT = Date.now(); h.json({ t: 'nz', x: num(m.x), y: num(m.y), r: Math.min(1000, num(m.r)) }); } } break;
     case 'hitz': if (r) { const h = r.players.get(r.host); if (h && h !== c) h.json({ t: 'hitz', id: num(m.id), dmg: Math.min(200, num(m.dmg)), a: num(m.a), from: c.id }); } break;
-    case 'zhit': if (r && r.host === c.id) { const p = r.players.get(m.to); if (p) p.json({ t: 'zhit', dmg: Math.min(60, num(m.dmg)) }); } break;
+    case 'zhit': if (r && r.host === c.id) { const p = r.players.get(m.to); if (!p) return; const now = Date.now();
+      if (!p.zw || now - p.zw.t > 1000) p.zw = { t: now, d: 0 }; const dmg = Math.max(0, Math.min(60, num(m.dmg), 60 - p.zw.d)); if (dmg <= 0) return; p.zw.d += dmg;
+      p.json({ t: 'zhit', dmg }); } break;
     case 'zkill': if (r && r.host === c.id) { const p = r.players.get(m.to); if (p) p.json({ t: 'zkill', x: num(m.x), y: num(m.y) }); } break;
     case 'build': if (r && m.s && ALLOWED.has(m.s.t) && r.structs.size < 4000) {
       const s = { t: m.s.t, x: Math.round(num(m.s.x)), y: Math.round(num(m.s.y)), op: m.s.op ? 1 : 0 }, k = s.t + ':' + s.x + ':' + s.y; if (m.s.pt) s.pt = Math.floor(num(m.s.pt));
@@ -247,7 +249,7 @@ function handle(c, m) {
       dirty = true; } break;
     case 'flare': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)); if (x < 0 || y < 0 || x > 10000 || y > 10000) return; const now = Date.now(); if (now - (c.flT || 0) < 1500) return; c.flT = now;
       for (const p of r.players.values()) if (p !== c) p.json({ t: 'flare', x, y, n: c.name, tm: c.team && p.team === c.team ? 1 : 0 }); } break;
-    case 'died': if (r) { // tek can: keşif silinir, kilitler düşer, ekipten çıkılır
+    case 'died': if (r) { c.diedAt = Date.now(); c.bodyDone = false; // tek can: keşif silinir, kilitler düşer, ekipten çıkılır
       const k = ukey(c); r.pexp.delete(k); c.json({ t: 'expall', b: Buffer.alloc(EXPB).toString('base64') });
       if (c.uid) { for (const [i, d] of r.hdoors) if (d[3] === c.uid) { const nd = [i, d[1], d[2]]; r.hdoors.set(i, nd); bc(r, { t: 'hdoor', i, op: nd[1], br: nd[2] }); }
         for (const st of r.structs.values()) if (st.lk === c.uid) { delete st.lk; delete st.ln; bc(r, { t: 'door', x: st.x, y: st.y, op: st.op || 0 }); } }
@@ -275,12 +277,23 @@ function handle(c, m) {
       if (r.wh == null || !r.players.has(r.whBy)) { r.wh = h; r.whBy = c.id; }
       else if (h !== r.wh) c.json({ t: 'whbad' }); } break;
     case 'gdrop': if (r) { const items = cleanItems(m.items); if (!items.length || r.drops.size >= 400) return;
-      const x = Math.round(num(m.x)), y = Math.round(num(m.y)), kind = m.kind === 'body' ? 'body' : 'bag';
+      const x = Math.round(num(m.x)), y = Math.round(num(m.y)), kind = m.kind === 'body' ? 'body' : 'bag', now = Date.now();
+      if (kind === 'body') { if (!c.diedAt || now - c.diedAt > 15000 || c.bodyDone) return; c.bodyDone = true; } // ceset: ölüm başına bir kez
+      else { if (!c.dw || now - c.dw.t > 60000) c.dw = { t: now, st: 0, gun: 0 }; // dakikada en çok 60 yığın, 3 ateşli silah
+        const guns = items.filter(o => o.id === 'pistol' || o.id === 'rifle').reduce((a, o) => a + o.n, 0);
+        if (c.dw.st + items.length > 60 || c.dw.gun + guns > 3) { c.json({ t: 'gdeny' }); return; } c.dw.st += items.length; c.dw.gun += guns; }
       if (kind === 'bag') { for (const e of r.drops.values()) if (e.kind === 'bag' && Math.hypot(e.x - x, e.y - y) < 40 && e.items.length < 30) {
         for (const it of items) { const s = it.mag == null && e.items.find(o => o.id === it.id && o.mag == null); if (s) s.n += it.n; else e.items.push(it); }
         e.items = e.items.slice(0, 30); e.t = Date.now(); dirty = true; bc(r, { t: 'gset', id: e.id, items: e.items }); return; } }
       const g = { id: 'g' + (nextId++), x, y, kind, items, t: Date.now() };
       r.drops.set(g.id, g); dirty = true; bc(r, { t: 'gdrop', g }); } break;
+    case 'gtake': if (r) { const g = r.drops.get(String(m.id)); const fail = [];
+      if (!g) { for (const t of cleanItems(m.take)) fail.push(t); c.json({ t: 'gset', id: String(m.id), items: [] }); if (fail.length) c.json({ t: 'cfail', fail }); return; }
+      for (const t of cleanItems(m.take)) { let need = t.n;
+        for (const o of g.items) { if (need <= 0) break; if (o.id === t.id && o.n > 0) { const q = Math.min(need, o.n); o.n -= q; need -= q; } }
+        if (need > 0) fail.push({ id: t.id, n: need }); }
+      g.items = g.items.filter(o => o.n > 0); if (!g.items.length) r.drops.delete(g.id); dirty = true;
+      bc(r, { t: 'gset', id: g.id, items: g.items }); if (fail.length) c.json({ t: 'cfail', fail }); } break;
     case 'gset': if (r) { const g = r.drops.get(String(m.id)); if (!g) return; g.items = cleanItems(m.items);
       if (!g.items.length) r.drops.delete(g.id); dirty = true; bc(r, { t: 'gset', id: g.id, items: g.items }, c); } break;
     case 'claim': if (r && c.uid) { const h = Math.floor(num(m.h)); if (h < 0 || h > 5000) return; const ow = r.homes.get(h);
@@ -392,7 +405,7 @@ setInterval(() => {
     if (q.length) bc(r, { t: 'ps', q }, null, true); }
 }, 100);
 // yerdeki eşyalar 60 dakika sonra kaybolur
-setInterval(() => { const now = Date.now(); for (const r of rooms.values()) for (const [id, g] of r.drops) if (now - g.t > 60 * 60e3) r.drops.delete(id); }, 60e3);
+setInterval(() => { const now = Date.now(); for (const r of rooms.values()) for (const [id, g] of r.drops) if (now - g.t > (g.kind === 'body' ? 48 * 3600e3 : 60 * 60e3)) { r.drops.delete(id); dirty = true; bc(r, { t: 'gset', id, items: [] }); } }, 60e3);
 // temizlik: resmi ek sunucu boş + evsizse 30 dk sonra kapanır; özel oda evsizse 7 gün, evliyse 60 gün girilmezse kapanır
 const DAYMS = 864e5;
 function sweep() { const now = Date.now(); for (const r of [...rooms.values()]) { if (r.players.size || r.id === 'r1') continue;

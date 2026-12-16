@@ -717,7 +717,7 @@ function invAdd(it){invAdd.blk=null;
 }
 function give(id,n,silent){const left=invAdd({id,n});const got=n-left;if(got&&!silent)feed('+'+got+' '+IT[id].i+' '+IT[id].n);if(left){const bl=invAdd.blk;dropShared(P.x,P.y,[{id,n:left}]);bigToast(bl?longMsg(id)+' – '+IT[id].n+' yere bırakıldı':'🎒 Çanta dolu – '+IT[id].n+' yere bırakıldı');snd('low');}}
 const cleanItems=a=>(Array.isArray(a)?a:[]).filter(it=>it&&IT[it.id]&&it.n>0).slice(0,30).map(it=>{const o={id:it.id,n:Math.min(IT[it.id].st*30,Math.floor(it.n))};if(it.mag!=null)o.mag=it.mag|0;if(it.q!=null)o.q=it.q|0;if(it.dq)o.dq=1;return o;});
-function dropShared(x,y,items,kind){if(!items.length)return;if(NET.on){send({t:'gdrop',x:Math.round(x+(Math.random()-0.5)*20),y:Math.round(y+(Math.random()-0.5)*20),kind:kind||'bag',items:cleanItems(items)});return;}dropBag(x,y,items,kind);}
+function dropShared(x,y,items,kind){if(!items.length)return;if(NET.on){if(kind!=='body')NET.lastDrop=items.map(o=>({...o}));send({t:'gdrop',x:Math.round(x+(Math.random()-0.5)*20),y:Math.round(y+(Math.random()-0.5)*20),kind:kind||'bag',items:cleanItems(items)});return;}dropBag(x,y,items,kind);}
 function houseOwner(h){return null;}
 function isMine(h){const o=houseOwner(h);return !!(o&&o.uid===UID);}
 function isStash(c){return !!(c&&c.f&&c.house);}
@@ -726,7 +726,7 @@ const boxKey=c=>'b'+c.x+'_'+c.y;
 function applyBoxStash(k,items){const [x,y]=String(k).slice(1).split('_').map(Number);const st=structs.find(o=>!o.dead&&o.t==='box'&&o.x===x&&o.y===y);if(st){st.items.length=0;st.items.push(...cleanItems(items));}else{(pendBox[k]=items);}}
 const pendBox={};
 function syncCont(c){if(!c)return;if(c.f&&c.house)c.mod=true;if(c.kind==='box'&&NET.on){send({t:'stash',k:boxKey(c),items:cleanItems(c.items)});return;}if(c.gid&&NET.on)send({t:'gset',id:c.gid,items:cleanItems(c.items)});else if(c.f&&c.house&&NET.on)send({t:'stash',k:stashKey(c),items:cleanItems(c.items)});}
-function takeSync(c,before,taken){if(!c)return;if(c.f&&c.house){c.mod=true;if(NET.on){send({t:'ctake',k:stashKey(c),init:c.srv?null:cleanItems(before),take:taken});c.srv=true;return;}}syncCont(c);}
+function takeSync(c,before,taken){if(!c)return;if(c.gid&&NET.on){send({t:'gtake',id:c.gid,take:cleanItems(taken)});return;}if(c.f&&c.house){c.mod=true;if(NET.on){send({t:'ctake',k:stashKey(c),init:c.srv?null:cleanItems(before),take:taken});c.srv=true;return;}}syncCont(c);}
 function addGround(g){if(containers.some(c=>c.gid===g.id&&!c.dead))return;containers.push({x:g.x,y:g.y,kind:g.kind==='body'?'body':'bag',items:cleanItems(g.items),resp:-1,t:gameT,gid:g.id});}
 function dropBag(x,y,items,kind){if(!items.length)return;if(!kind||kind==='bag'){const ex=containers.find(c=>c.kind==='bag'&&!c.dead&&D2(c.x,c.y,x,y)<40);if(ex){ex.items.push(...items);ex.t=gameT;compactCont(ex);return;}}containers.push({x:x+(Math.random()-0.5)*20,y:y+(Math.random()-0.5)*20,kind:kind||'bag',items,resp:-1,t:gameT});}
 
@@ -894,9 +894,9 @@ function lifeOf(){const b=(P&&P.born)||{};const v=k=>Math.max(0,(stats[k]||0)-(b
 function bornSnap(){return {t:gameT,kills:stats.kills||0,deer:stats.deer||0,dist:stats.dist||0,craft:stats.craft||0,srch:stats.srch||0};}
 function expPct(){let n=0;for(let i=0;i<EXP.length;i++){let v=EXP[i];while(v){n+=v&1;v>>=1;}}return Math.round(n/100);}
 function durTxt(t){const d=Math.floor(t/DAY),h=Math.floor((t%DAY)/DAY*24);return d?d+' gün '+h+' saat':h?h+' saat':'1 saatten az';}
-function die(src){P.alive=false;P.deadAt=performance.now();P.hp=0;stats.deaths++;const items=inv.filter(Boolean);inv=new Array(24).fill(null);dropShared(P.x,P.y,items,'body');
+function die(src){P.alive=false;P.deadAt=performance.now();P.hp=0;stats.deaths++;const items=inv.filter(Boolean);inv=new Array(24).fill(null);if(NET.on)send({t:'died'});dropShared(P.x,P.y,items,'body');
   const L=lifeOf(),ex=expPct(),bk='dusk_best'+(NET.on?'_on':''),best=Math.max(+(localStorage.getItem(bk)||0),0),rec=L.t>best;try{if(rec)localStorage.setItem(bk,String(Math.round(L.t)));}catch(_){}
-  P.dx=P.x;P.dy=P.y;expPend=[];if(NET.on)send({t:'died'});
+  P.dx=P.x;P.dy=P.y;expPend=[];
   $('deadP').innerHTML=deEmoji(src||'Bir zombi seni yakaladı.');
   const st=[['⏳',durTxt(L.t),'Hayatta kaldın'],['🧟',L.kills,'Öldürülen zombi'],['👣',(L.dist/2000).toFixed(1)+' km','Yürünen yol'],['🗺️','%'+ex,'Keşfedilen harita'],['🔍',L.srch,'Aranan dolap'],['🛠️',L.craft,'Üretilen eşya']];
   if(L.deer)st.push(['🦌',L.deer,'Avlanan geyik']);
@@ -2365,6 +2365,7 @@ function onNet(m){switch(m.t){
   case 'flare':{flareFx(m.x,m.y,m.x,m.y,false);if(m.tm){NET.flares=(NET.flares||[]).filter(f=>f.until>Date.now());NET.flares.push({x:m.x,y:m.y,n:m.n,until:Date.now()+90000});bigToast('🧨 '+m.n+' işaret fişeği attı – haritana bak');snd('low');}break;}
   case 'hdoor':{const d=hdoors[m.i];if(d){d.open=!!m.op;d.broken=!!m.br;d.lk=m.lk||null;d.ln=m.ln||null;if(!m.br&&d.hp<=0)d.hp=d.mhp;}break;}
   case 'stash':{if(String(m.k)[0]==='b'){applyBoxStash(m.k,m.items);if(openCont&&openCont.kind==='box')renderInv();break;}const [hi,fi]=String(m.k).split(':').map(Number);const h=houses[hi],f=h&&h.furn[fi];if(f&&f.c){f.c.items.length=0;f.c.items.push(...cleanItems(m.items));f.c.searched=true;f.c.srv=true;if(openCont===f.c)renderInv();}break;}
+  case 'gdeny':{for(const o of NET.lastDrop||[]){const l=invAdd({...o});if(l)break;}NET.lastDrop=null;toast('⚠️ Çok hızlı eşya bırakıyorsun, biraz bekle');renderHot();if(!$('invM').classList.contains('hidden'))renderInv();break;}
   case 'cfail':{for(const t of m.fail||[]){if(IT[t.id])invTake(t.id,t.n|0);}toast('⚠️ Biri senden önce aldı');renderHot();if(openCont)renderInv();break;}
   case 'call':NET.calls=NET.calls.filter(c=>c.from!==m.from);NET.calls.push({from:m.from,name:m.name,x:m.x,y:m.y,t:gameT+40});bigToast('📣 '+m.name+' seni yanına çağırıyor!');snd('craft');break;
 }}
@@ -2545,7 +2546,7 @@ updCont();paintIcons();
 ['gesturestart','gesturechange','gestureend'].forEach(ev=>document.addEventListener(ev,e=>e.preventDefault(),{passive:false}));
 document.addEventListener('dblclick',e=>{if(!/INPUT|TEXTAREA/.test(e.target.tagName))e.preventDefault();},{passive:false});
 document.addEventListener('touchmove',e=>{if(e.touches.length>1)e.preventDefault();},{passive:false});
-window.__g={give:(...a)=>give(...a),addS:(...a)=>addStruct(...a),fogT:()=>({nests,TSEEN,FOGM,fogR:()=>{FOGD=true;fogRender();return FOGM},expAt}),_snd:(ctx,ty)=>{AC=ctx;BUS=null;audioBus();snd(ty);},get placing(){return placing},EXPv:()=>EXP,sendNet:o=>send(o),respawn:()=>respawn(),get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},get fx(){return fx},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr},get waters(){return waters},get cars(){return cars},get nests(){return nests},get structs(){return structs},dropBag:(x,y,i,k)=>dropBag(x,y,i,k),get waters2(){return waters},weatherAt,cycT,mkZ:(x,y,t,e)=>mkZ(x,y,t,e),plantTick:()=>plantTick(),get bushes2(){return bushes},waveTick:()=>waveTick(),spawnWave:()=>spawnWave(),get waveI(){return waveI},get ghost(){return ghost},renderHot,useItem,craftAt:(o)=>{const r=RC.find(x=>x.o===o);return r},invTake,lockDoor,toggleDoor,get hdoors(){return hdoors},hurt:(v,s)=>hurtPlayer(v,s),get stats(){return stats}};
+if(location.hostname==='localhost'||/[?&]test\b/.test(location.search))window.__g={give:(...a)=>give(...a),addS:(...a)=>addStruct(...a),fogT:()=>({nests,TSEEN,FOGM,fogR:()=>{FOGD=true;fogRender();return FOGM},expAt}),_snd:(ctx,ty)=>{AC=ctx;BUS=null;audioBus();snd(ty);},get placing(){return placing},EXPv:()=>EXP,sendNet:o=>send(o),respawn:()=>respawn(),get trees(){return trees},get bushes(){return bushes},get wh(){return WH_HASH},get nh(){return houses.length},get nt(){return trees.length},NET,get P(){return P},get towns(){return towns},get houses(){return houses},get conts(){return containers},get roads(){return roads},interact,openMap,get near(){return near},get z(){return zombies},get fx(){return fx},update,attack,give,openInv,confirmPlace,get inv(){return inv},setPlace(i){hotSel=i;placing={slot:i,id:inv[i].id,wx:null};updPlaceUI();},stickL,stickR,newGame,addStruct,get ptr(){return ptr},get waters(){return waters},get cars(){return cars},get nests(){return nests},get structs(){return structs},dropBag:(x,y,i,k)=>dropBag(x,y,i,k),get waters2(){return waters},weatherAt,cycT,mkZ:(x,y,t,e)=>mkZ(x,y,t,e),plantTick:()=>plantTick(),get bushes2(){return bushes},waveTick:()=>waveTick(),spawnWave:()=>spawnWave(),get waveI(){return waveI},get ghost(){return ghost},renderHot,useItem,craftAt:(o)=>{const r=RC.find(x=>x.o===o);return r},invTake,lockDoor,toggleDoor,get hdoors(){return hdoors},hurt:(v,s)=>hurtPlayer(v,s),get stats(){return stats}};
 requestAnimationFrame(frame);
 })();
 </script>
