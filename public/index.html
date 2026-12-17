@@ -373,10 +373,10 @@ const IT={
  water:{n:'Su',i:'💧',st:20,use:{water:30},d:'Alınca doğrudan mataraya dolar; matara yoksa ya da doluysa susuzsan içersin'},canteen0:{n:'Basit Matara',i:'🧴',st:1,cap:10,use:{water:30},d:'10 yudum su taşır – çantada yapılır; gölde ya da bulduğun suyla dolar'},canteen:{n:'Gelişmiş Matara',i:'🧴',st:1,cap:20,use:{water:30},d:'20 yudum su taşır – atölyede yapılır; gölde ya da bulduğun suyla dolar'},soda:{n:'Kola',i:'🥤',st:10,use:{water:24,food:4}},
  band:{n:'Bandaj',i:'🩹',st:10,use:{hp:25}},med:{n:'İlk Yardım',i:'💊',st:5,use:{hp:65}},
  ammo:{n:'Mermi',i:'🔸',st:150},arrow:{n:'Ok',i:'🪶',st:60},lamp:{n:'Fener',i:'🔦',st:1,d:'Çantada olması yeter: gece görüşü'},
- axe:{n:'Taş Balta',i:'🪓',st:1,w:{t:'m',dmg:18,rng:48,cd:0.55,wood:4,stone:2}},
+ axe:{n:'Taş Balta',i:'🪓',st:1,w:{t:'m',dmg:23,rng:48,cd:0.55,wood:4,stone:2}},
  pick:{n:'Kazma',i:'⛏️',st:1,w:{t:'m',dmg:15,rng:46,cd:0.6,wood:1,stone:5,scrap:0.35}},
  spear:{n:'Mızrak',i:'🔱',st:1,w:{t:'m',dmg:28,rng:68,cd:0.7,wood:1,stone:1}},
- bat:{n:'Sopa',i:'🏏',st:1,w:{t:'m',dmg:22,rng:52,cd:0.5,wood:1,stone:1}},knife:{n:'Bıçak',i:'🔪',st:1,w:{t:'m',dmg:15,rng:40,cd:0.3},d:'Kısa ama çok hızlı. Çanta askısındaki kınında taşınır'},
+ bat:{n:'Sopa',i:'🏏',st:1,w:{t:'m',dmg:17,rng:52,cd:0.5,wood:1,stone:1}},knife:{n:'Bıçak',i:'🔪',st:1,w:{t:'m',dmg:15,rng:40,cd:0.3},d:'Kısa ama çok hızlı. Çanta askısındaki kınında taşınır'},
  bow:{n:'Yay',i:'🏹',st:1,w:{t:'r',dmg:40,rng:500,cd:0.85,ammo:'arrow',spr:0.045,noise:120}},
  pistol:{n:'Tabanca',i:'🔫',st:1,w:{t:'r',dmg:32,rng:640,cd:0.28,ammo:'ammo',mag:12,spr:0.06,noise:650,rl:1.4}},
  rifle:{n:'Tüfek',i:'🎯',st:1,w:{t:'r',dmg:80,rng:980,cd:0.95,ammo:'ammo',mag:5,spr:0.012,noise:950,rl:2.2}},
@@ -394,10 +394,10 @@ const RC=[ // elle: yalnızca temel aletler, ateş, sargı, fişek ve atölyenin
  {o:'fire',c:{wood:6,stone:4}},{o:'bench',c:{wood:25,stone:20}},
  {o:'bow',ws:1,c:{wood:12,cloth:3}},{o:'arrow',ws:1,n:5,c:{wood:2,stone:1}},{o:'canteen',ws:1,c:{cloth:3,scrap:2}},{o:'knife',ws:1,c:{scrap:3,wood:1}},{o:'key',ws:1,c:{scrap:2,wood:2}},
  {o:'wallw',ws:1,c:{wood:8}},{o:'walls',ws:1,c:{stone:10,wood:2}},{o:'door',ws:1,c:{wood:10,scrap:2}},{o:'box',ws:1,c:{wood:15}},
- {o:'wallm',ws:1,c:{scrap:6,wood:2}},{o:'ammo',ws:1,n:6,c:{scrap:2,powder:1}},{o:'flare',k:'flare_ws',ws:1,n:3,c:{scrap:2,powder:1}},{o:'pistol',ws:1,c:{scrap:35,wood:4}},{o:'rifle',ws:1,c:{scrap:60,wood:10,cloth:2}}
+ {o:'wallm',ws:1,c:{scrap:6,wood:2}},{o:'ammo',ws:1,n:3,c:{scrap:2,powder:1}},{o:'lamp',ws:1,c:{cloth:2,scrap:3}},{o:'flare',k:'flare_ws',ws:1,n:3,c:{scrap:2,powder:1}},{o:'pistol',ws:1,c:{scrap:35,wood:4}},{o:'rifle',ws:1,c:{scrap:60,wood:10,cloth:2}}
 ];
 const LT={
- cekmece:[['knife',1.2,1,1],['flare',1.5,1,1],['cloth',10,1,4],['band',5,1,2],['ammo',3,3,8],['lamp',1.5,1,1],['scrap',5,1,3],['can',2,1,1],['arrow',2,2,5]],
+ cekmece:[['knife',1.2,1,1],['powder',0.6,1,1],['flare',1.5,1,1],['cloth',10,1,4],['band',5,1,2],['ammo',3,3,8],['lamp',1.5,1,1],['scrap',5,1,3],['can',2,1,1],['arrow',2,2,5]],
  dolap:[['cloth',14,2,6],['band',3,1,1],['bat',1.5,1,1],['lamp',1,1,1],['scrap',3,1,2]],
  komodin:[['band',6,1,2],['med',2,1,1],['lamp',2,1,1],['ammo',3,2,6],['pistol',0.8,1,1],['soda',3,1,1]],
  mutfak:[['knife',2,1,1],['can',9,1,3],['bread',6,1,2],['water',7,1,2],['soda',5,1,1],['scrap',2,1,2]],
@@ -674,7 +674,8 @@ function spawnWave(){if(zombies.filter(z=>z.wave).length>=70)return;const g0=pic
   if(side===0){x=al(g0.x);y=25;}else if(side===1){x=W-25;y=al(g0.y);}else if(side===2){x=al(g0.x);y=H-25;}else{x=25;y=al(g0.y);}
   for(let k=0;k<6&&(blockedAt(x,y,16)||waters.some(w=>D2(x,y,w.x,w.y)<w.r+30));k++){if(side%2===0)x=al(g0.x);else y=al(g0.y);}
   mkZ(x,y,Math.random()<0.3?'run':'z',{wave:1,goal:g0,st:'march'});}
-function waveTick(){const now=cycT(),wi=waveIdx(now);if(waveI==null||wi-waveI>5){waveI=wi;return;}while(waveI<wi){waveI++;if(!(!NET.on&&qs<TUT))spawnWave();}}
+function waveTick(){const now=cycT(),wi=waveIdx(now);if(waveI==null||wi-waveI>5){waveI=wi;return;}while(waveI<wi){waveI++;if(!(!NET.on&&qs<TUT)){// ilk geceler daha hafif: 1. gece %40, 2. gece %70 sürü
+    const age=lifeOf().t/DAY;if(Math.random()<(age<1?0.4:age<2?0.7:1))spawnWave();}}}
 // göller: zombi boğulunca kirlenir; 3,5 gün yeni boğulma olmazsa arınır
 const lakeDirty=w=>!lakeSafe(w)&&w.dirtyT&&cycT()-w.dirtyT<3.5*DAY;
 function drownZ(z,w){z.dead=true;z.drowned=true;fx.push({t:'chip',x:z.x,y:z.y,vx:0,vy:0,l:0.6,m:0.6,c:'#9cc'});for(let i=0;i<6;i++)fx.push({t:'chip',x:z.x,y:z.y,vx:(Math.random()-0.5)*80,vy:(Math.random()-0.5)*80,l:0.7,m:0.7,c:'#7ab0c8'});
