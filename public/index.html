@@ -383,9 +383,7 @@ const IT={
  seedb:{n:'Yemiş Çekirdeği',i:'🌰',st:40,use:{plant:'b'},d:'Toprağa ek: yemiş çalısı olur'},sapling:{n:'Fidan',i:'🌱',st:20,use:{plant:'t'},d:'Toprağa dik: ağaç olur'},powder:{n:'Barut',i:'⚫',st:60,d:'Kayaları kazmayla kırarken nadiren çıkar – mermi yapımında'},
  bench:{n:'Atölye',i:'🛠️',st:1,b:'bench',d:'Yanında çit, kapı, sandık, yay, kilit, matara ve silah yapılır'},wallm:{n:'Demir Çit',i:'⛓️',st:30,b:'wallm',d:'Ahşap çitten 3 kat sağlam'},
  fire:{n:'Kamp Ateşi',i:'🔥',st:5,b:'fire',d:'Işık, sıcaklık, et pişirme'},wallw:{n:'Ahşap Çit',i:'🚧',st:30,b:'wallw',d:'Bahçe çiti – zombileri durdurur'},walls:{n:'Taş Duvar',i:'⬜',st:30,b:'walls'},
- door:{n:'Kapı',i:'🚪',st:5,b:'door',d:'Sen geçersin, zombiler geçemez'},box:{n:'Sandık',i:'📦',st:5,b:'box',d:'Eşya sakla'},flare:{n:'İşaret Fişeği',i:'🧨',st:10,use:{flare:1},d:'Kullanınca önüne fırlatırsın, kırmızı yanar. Ekip arkadaşların yerini bir süre haritasında görür. Dikkat: zombiler de görür'},key:{n:'Kilit',i:'🔒',st:5,use:{lock:1},d:'Bir kapının yanında kullan: kapıyı kilitler, yalnızca sen açabilirsin. Ölürsen kilitlerin düşer ve evin yağmalanabilir'},
- bag:{n:'Uyku Tulumu',i:'🛏️',st:2,b:'bag',d:'Öldüğünde burada doğarsın'},
- hut:{n:'Basit Kulübe',i:'🛖',st:1,b:'hut',d:'Kapılı küçük ahşap kulübe (16 parça)'}
+ door:{n:'Kapı',i:'🚪',st:5,b:'door',d:'Sen geçersin, zombiler geçemez'},box:{n:'Sandık',i:'📦',st:5,b:'box',d:'Eşya sakla'},flare:{n:'İşaret Fişeği',i:'🧨',st:10,use:{flare:1},d:'Kullanınca önüne fırlatırsın, kırmızı yanar. Ekip arkadaşların yerini bir süre haritasında görür. Dikkat: zombiler de görür'},key:{n:'Kilit',i:'🔒',st:5,use:{lock:1},d:'Bir kapının yanında kullan: kapıyı kilitler, yalnızca sen açabilirsin. Ölürsen kilitlerin düşer'}
 };
 const FIST={t:'m',dmg:9,rng:38,cd:0.45,wood:1,stone:1};
 const SD={plantb:{hp:40,solid:0,sz:24},plantt:{hp:60,solid:0,sz:24},bench:{hp:450,solid:1,sz:44},wallm:{hp:800,solid:1,sz:40},fire:{hp:120,solid:0,sz:30},wallw:{hp:260,solid:1,sz:40},walls:{hp:650,solid:1,sz:40},door:{hp:320,solid:1,sz:40,door:1},box:{hp:160,solid:1,sz:30},bag:{hp:60,solid:0,sz:34}};
@@ -744,7 +742,7 @@ function save(){if(!P||!running)return;try{localStorage.setItem(SAVEKEY,JSON.str
   structs:structs.filter(s=>!s.dead).map(s=>({t:s.t,x:s.x,y:s.y,hp:s.hp,items:s.items||null,op:s.open?1:0,pt:s.pt||0,lk:s.lk||0})),exp:NET.on?null:b64e(EXP),lcl:NET.on?null:[...LCLAIM]}));}catch(_){}}
 function load(){SAVEKEY='issiz_v2';let d;try{d=JSON.parse(localStorage.getItem('issiz_v2'));}catch(_){return false;}if(!d)return false;
   resetGhost();seed=d.seed;gen(seed);structs=[];zombies=[];deer=[];fx=[];gameT=d.gameT;day=d.day;stats=d.stats||{kills:0,deaths:0,best:0};spawnBag=d.spawnBag;qs=d.qs??99;qb=d.qb||0;qHut=!!d.qh;homeH=d.home>=0?houses[d.home]||null:null;
-  newPlayer();Object.assign(P,d.P);inv=d.inv;while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;expReset(d.exp?b64d(d.exp):null);LCLAIM=new Map(d.lcl||[]);
+  newPlayer();Object.assign(P,d.P);inv=(d.inv||[]).map(o=>o&&IT[o.id]?o:null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;expReset(d.exp?b64d(d.exp):null);LCLAIM=new Map(d.lcl||[]);
   for(const s of d.structs)if(SD[s.t]){const o=addStruct(s.t,s.x,s.y,s.hp,s.items,s.op,{pt:s.pt});if(o&&s.lk){o.lk=s.lk;o.ln='Sen';}}
   if(d.hd)for(const [i,o,hp,b,lk] of d.hd){const dr=hdoors[i];if(dr){dr.open=!!o;dr.hp=hp;dr.broken=!!b;if(lk){dr.lk=lk;dr.ln='Sen';}}}
   if(d.ninf)d.ninf.forEach((v,i)=>{if(nests[i])nests[i].inf=v;});{const k=Math.floor((Date.now()-(d.svT||Date.now()))/1800e3);for(let j=0;j<k;j++){const dn=nests.filter(n=>n.inf<n.mx);if(!dn.length)break;dn[Math.random()*dn.length|0].inf++;}}if(d.lakes)d.lakes.forEach((v,i)=>{if(waters[i]&&v)waters[i].dirtyT=v;});
@@ -2263,7 +2261,7 @@ function applyRoomState(m){if(m.wz&&m.wz.length)setTimeout(()=>onNet&&onNet({t:'
   for(const [i,v] of NET.homes)if(v.uid===UID){homeH=houses[i]||homeH;}}
 function startOnline(m){let rndSp=false;resetGhost();expReset();NET.claims=new Map();NET.rank=[];SAVEKEY='issiz_on_'+m.seed;let d=null;try{d=JSON.parse(localStorage.getItem(SAVEKEY));}catch(_){}
   seed=m.seed;gen(seed);structs=[];zombies=[];deer=[];fx=[];spawnBag=null;qHut=false;
-  if(d&&d.P&&d.P.hp>0){gameT=d.gameT||0;day=d.day||1;stats=d.stats||{kills:0,deaths:0,best:0};qs=d.qs??0;qb=d.qb||0;homeH=null;newPlayer();Object.assign(P,d.P);if(!P.born)P.born=bornSnap();inv=d.inv||new Array(24).fill(null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;}
+  if(d&&d.P&&d.P.hp>0){gameT=d.gameT||0;day=d.day||1;stats=d.stats||{kills:0,deaths:0,best:0};qs=d.qs??0;qb=d.qb||0;homeH=null;newPlayer();Object.assign(P,d.P);if(!P.born)P.born=bornSnap();inv=(d.inv||new Array(24).fill(null)).map(o=>o&&IT[o.id]?o:null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;}
   else{const old=d&&d.stats;gameT=30;day=1;stats=old||{kills:0,deaths:0,best:0};qs=d?(d.qs??0):0;qb=d?(d.qb||0):0;homeH=null;newPlayer();inv=new Array(24).fill(null);hotSel=0;give('berry',4,1);give('canteen0',1,1);{const c=inv.find(o=>o&&o.id==='canteen0');if(c)c.q=8;}give('band',1,1);const [x,y]=cabinSpawn();P.x=x;P.y=y;rndSp=true;P.bornLate=true;}
   for(const s of m.structs||[])if(SD[s.t]){const o=addStruct(s.t,s.x,s.y,undefined,undefined,s.op,{pt:s.pt,by:s.by,hp:s.hp});if(o&&s.lk){o.lk=s.lk;o.ln=s.ln;}}
   for(const g of m.drops||[])addGround(g);
