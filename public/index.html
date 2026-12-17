@@ -877,7 +877,7 @@ function attack(){
   if(best.k==='tree'){const n=Math.min(best.amt,w.wood||1);best.amt-=n;give('wood',n);snd('chop');best.shake=0.2;for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#9a6a3a'});
     if(best.amt<=0){best.dead=true;best.gone=true;if(best.st)unplant(best);else markCut('t',best.ti);give('sapling',1+(Math.random()<0.4?1:0));best.fall=1.3;best.dust=0;best.fa=Math.atan2(best.y-P.y,best.x-P.x)+(Math.random()-0.5)*0.6;best.resp=gameT+600+Math.random()*900;best.gw=1;snd('fall');feed('🌲 Ağaç devrildi');}}
   else if(best.k==='rock'){const n=Math.min(best.amt,w.stone||1);best.amt-=n;give('stone',n);{const pk=it&&(it.id==='pick'||it.id==='pick2'),ot=rockOre(best);if(pk&&Math.random()<0.1){give('powder',1);feed('⚫ Taşın içinden barut çıktı');}
-      if(ot&&pk){if(ot==='iron'&&Math.random()<(it.id==='pick2'?0.55:0.35)){give('ore',1);feed('🟫 Demir cevheri çıktı');}else if(ot==='coal'&&Math.random()<0.55){give('coal',1+(it.id==='pick2'&&Math.random()<0.5?1:0));feed('⬛ Kömür çıktı');}}
+      if(ot&&pk){if(ot==='iron'){if(best.oreN==null)best.oreN=2+(((best.seed||0)*7919|0)%3);if(best.oreN>0&&Math.random()<(it.id==='pick2'?0.55:0.35)){best.oreN--;give('ore',1);feed('🟫 Demir cevheri çıktı'+(best.oreN?'':' – bu damar tükendi'));}}else if(ot==='coal'&&Math.random()<0.55){give('coal',1+(it.id==='pick2'&&Math.random()<0.5?1:0));feed('⬛ Kömür çıktı');}}
       else if(ot&&!best.oreHint){best.oreHint=1;toast(ot==='iron'?'🟫 Bu kayada demir cevheri var – kazmayla kır':'⬛ Bu kayada kömür var – kazmayla kır');}}snd('stone');for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#aaa'});
     if(best.amt<=0){best.dead=true;best.resp=gameT+700+Math.random()*900;}}
   else if(best.k==='car'){const c=best.car;P.sta=Math.max(0,P.sta-1);c.shake=0.18;snd('metal');noise(P.x,P.y,260);
@@ -1008,7 +1008,7 @@ function update(dt){netTick(dt);
   // resources respawn
   const stNear=(x,y)=>structs.some(s=>!s.dead&&Math.abs(s.x-x)<40&&Math.abs(s.y-y)<40);
   for(const t of trees){if(t.fall>0)t.fall-=dt;if(t.dead&&!t.gone&&gameT>t.resp&&D2(t.x,t.y,P.x,P.y)>500){if(stNear(t.x,t.y)){t.resp=gameT+600;continue;}t.dead=false;t.amt=60;t.gw=0.3;}else if(!t.dead&&t.gw<1)t.gw=Math.min(1,t.gw+dt/300);}
-  for(const r of rocks)if(r.dead&&gameT>r.resp&&D2(r.x,r.y,P.x,P.y)>500){if(stNear(r.x,r.y)){r.resp=gameT+600;continue;}r.dead=false;r.amt=80;}
+  for(const r of rocks)if(r.dead&&gameT>r.resp&&D2(r.x,r.y,P.x,P.y)>500){if(stNear(r.x,r.y)){r.resp=gameT+600;continue;}r.dead=false;r.amt=80;r.oreN=null;}
   for(const b of bushes)if(!b.gone&&b.b<3&&gameT>b.resp){b.b++;b.resp=gameT+90;}
   for(const d of hdoors)if(!d.broken&&d.hp<d.mhp&&gameT-d.hitT>20)d.hp=Math.min(d.mhp,d.hp+dt*2);
   /* evlerdeki dolaplar bir kez boşalınca yenilenmez */
