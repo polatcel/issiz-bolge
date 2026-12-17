@@ -63,7 +63,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 .sl.sel{border-color:#ffd54a;box-shadow:0 0 8px #ffd54a99}
 .sl small{position:absolute;right:3px;bottom:1px;font-size:10px;font-weight:800}
 .lbl{font-size:11px;opacity:.7;margin:8px 0 4px}
-#packV{max-width:360px;margin:-2px auto 4px}#packV canvas{width:100%;height:auto;display:block}
+#invTop{display:flex;gap:10px;align-items:center;margin:0 0 4px}#packV{flex:0 0 44%;max-width:200px;margin:0}#invTop #itemAct{flex:1;min-width:0;display:flex;flex-direction:column;align-items:stretch;gap:5px;margin:0;min-height:0}#invTop #itemAct button{height:34px;font-size:13px;padding:0 8px;width:100%}#invTop .nm{font-size:13px;line-height:1.3}#invTop .nm small{font-size:11.5px}.iaRow{display:flex;gap:5px}.iaRow button{flex:1}#packV canvas{width:100%;height:auto;display:block}
 .ia{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;align-items:center;min-height:42px}
 .ia button,.btn{height:40px;padding:0 14px;border-radius:10px;border:1.5px solid #ffffff40;background:#2a3a1e;color:#fff;font-weight:800;font-size:14px}
 .ia .nm{font-size:13px;font-weight:700;flex:1}
@@ -255,8 +255,7 @@ button,.hud,#hot,.hs,.sl{-webkit-user-select:none;user-select:none;-webkit-touch
   <div class="tabs" id="tabs"><button data-tab="inv" class="on"><i data-ic="bag"></i> Çanta</button><button data-tab="craft"><i data-ic="hammer"></i> Üretim</button><button data-tab="map"><i data-ic="map"></i> Harita</button></div>
   <div id="contBox" class="hidden"><div class="lbl" id="contLbl">Kutu</div><div class="grid" id="contGrid"></div>
     <div class="ia"><button id="takeAll"><i data-ic="bag"></i> Hepsini al</button><button id="showMine" class="hidden"><i data-ic="bag"></i> Çantamdan koy</button></div></div>
-  <div id="invBox"><div id="packV"></div><div class="lbl">Dokun ve başka kutuya dokunarak taşı. Basılı tut: ikiye böl. Üst sıra alttaki kısayol çubuğudur.</div><div class="grid" id="invGrid"></div>
-    <div class="ia" id="itemAct"></div></div>
+  <div id="invBox"><div id="invTop"><div id="packV"></div><div class="ia" id="itemAct"></div></div><div class="grid" id="invGrid"></div></div>
   <div id="craftBox" class="hidden"></div>
   <div id="craftPop"></div>
 </div></div>
@@ -2141,12 +2140,12 @@ const PKS={W:{x:107.2,y:113.1,sz:126,rot:0,flip:true},T:{x:107.2,y:113.1,sz:118,
 const PKIX={rifle:0,bow:1,axe:2,pick:3,axe2:2,pick2:3,spear:4,bat:5,canteen:6,water:7,knife:8,pistol:0};
 function pkGhost(i){const k='g'+i;if(PKI[k])return PKI[k];const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d');x.drawImage(PKI.items,i*200,0,200,200,0,0,200,200);x.globalCompositeOperation='source-in';x.fillStyle='#e8c89a';x.fillRect(0,0,200,200);PKI[k]=c;return c;}
 function renderPack(){const el=$('packV');if(!el)return;if(invMode==='cont'){el.innerHTML='';PKH=[];return;}
-  let cv=el.querySelector('canvas');if(!cv){el.innerHTML='<canvas width="720" height="400"></canvas>';cv=el.querySelector('canvas');}
-  const X=cv.getContext('2d');X.setTransform(2,0,0,2,0,0);X.clearRect(0,0,360,200);if(!PKI.base||!PKI.front||!PKI.items)return;
+  let cv=el.querySelector('canvas');if(!cv){el.innerHTML='<canvas width="460" height="400"></canvas>';cv=el.querySelector('canvas');}
+  const X=cv.getContext('2d');X.setTransform(2,0,0,2,0,0);X.clearRect(0,0,230,200);if(!PKI.base||!PKI.front||!PKI.items)return;
   const find=f=>{const i=inv.findIndex(o=>o&&f(o.id));return i<0?null:{i,id:inv[i].id};};
   const W=find(id=>LONGW.has(id)),T=find(id=>LONGT.has(id)),C=find(id=>id==='canteen'||id==='canteen0'),B=find(id=>id==='water'),Kn=find(id=>id==='knife');
   const T2i=T?inv.findIndex((o,i)=>o&&i!==T.i&&LONGT.has(o.id)):-1,T2=T2i>=0?{i:T2i,id:inv[T2i].id}:null;
-  const ox=(360-222.5)/2,oy=1;X.drawImage(PKI.base,ox,oy,222.5,197);
+  const ox=(230-222.5)/2,oy=1;X.drawImage(PKI.base,ox,oy,222.5,197);
   const put=(o,def,s)=>{const id=o?o.id:def,ix=PKIX[id];if(ix==null)return;X.save();X.translate(ox+s.x,oy+s.y);if(s.rot)X.rotate(s.rot*Math.PI/180);if(s.flip)X.scale(-1,1);X.globalAlpha=o?1:0.17;
     X.drawImage(o?PKI.items:pkGhost(ix),o?ix*200:0,0,200,200,-s.sz/2,-s.sz/2,s.sz,s.sz);X.restore();};
   if(T2&&!W)put(T2,'rifle',PKS.W);else{put(W,'rifle',PKS.W);if(T2)put(T2,'pick',{...PKS.T,x:PKS.T.x+16,y:PKS.T.y+6,sz:PKS.T.sz*0.92});}put(T,'axe',PKS.T);put(C&&{...C,id:'canteen'},'canteen',PKS.C);put(Kn,'knife',PKS.K);
@@ -2157,15 +2156,15 @@ function renderPack(){const el=$('packV');if(!el)return;if(invMode==='cont'){el.
 function slotHtml(it,i,cls){const d=it&&IT[it.id];let sub='';if(it){if(d.w&&d.w.mag!=null)sub=it.mag+'/'+d.w.mag;else if(d.cap)sub=(it.q||0)+'/'+d.cap;else if(it.n>1)sub=it.n;}return `<button class="sl ${cls||''}" data-i="${i}">${it?ico(it.id):''}<small>${sub}</small></button>`;}
 function renderInv(){renderPack();
   const hdr=t=>`<div style="grid-column:1/-1;font-size:11px;font-weight:800;opacity:.85;margin:4px 0 0">${t}</div>`;
-  $('invGrid').innerHTML=deEmoji(hdr('✋ Kısayol – elinde taşıdıkların (alttaki 6 kutu)')+inv.slice(0,6).map((it,i)=>slotHtml(it,i,'hb '+(i===hotSel&&!P.fist?'act ':'')+(i===selSlot?'sel':''))).join('')+hdr('🎒 Çanta')+inv.slice(6).map((it,k)=>slotHtml(it,k+6,k+6===selSlot?'sel':'')).join(''));
+  $('invGrid').innerHTML=deEmoji(hdr('✋ Elinde (alt çubuk)')+inv.slice(0,6).map((it,i)=>slotHtml(it,i,'hb '+(i===hotSel&&!P.fist?'act ':'')+(i===selSlot?'sel':''))).join('')+hdr('🎒 Çanta')+inv.slice(6).map((it,k)=>slotHtml(it,k+6,k+6===selSlot?'sel':'')).join(''));
   if(invMode==='cont'&&openCont){$('contGrid').innerHTML=openCont.items.length?openCont.items.map((it,i)=>slotHtml(it,i)).join(''):'<div style="grid-column:1/-1;opacity:.6;font-size:13px;padding:10px">Boş</div>';}
   const ia=$('itemAct');const it=inv[selSlot];
   if(it){const d=IT[it.id];let h=`<span class="nm"><img class="fi" src="${d.img||''}"> ${d.n}${it.n>1?' ×'+it.n:''}${d.w?` <small style="opacity:.7">· ${d.w.dmg} hasar</small>`:''}${d.d?`<br><small style="opacity:.7;font-weight:500">${d.d}</small>`:''}</span>`;
     if(d.use)h+=`<button data-a="use">Kullan</button>`;if(d.w||d.b)h+=`<button data-a="equip">${d.b?'Kur':'Kuşan'}</button>`;
-    if(invMode==='cont'&&openCont&&(openCont.kind==='box'||isStash(openCont)))h+=`<button data-a="store">${openCont.kind==='box'?'Sandığa koy':'Dolaba koy'}</button>`;h+=it.n>1?`<button data-a="drop1">1 at</button><button data-a="drop">Hepsini at</button>`:`<button data-a="drop">At</button>`;ia.innerHTML=h;}
-  else ia.innerHTML='<span class="nm" style="opacity:.6;font-weight:500">Bir eşyaya dokun</span>';
+    if(invMode==='cont'&&openCont&&(openCont.kind==='box'||isStash(openCont)))h+=`<button data-a="store">${openCont.kind==='box'?'Sandığa koy':'Dolaba koy'}</button>`;h+=it.n>1?`<div class="iaRow"><button data-a="drop1">1 at</button><button data-a="drop">Hepsini at</button></div>`:`<button data-a="drop">At</button>`;ia.innerHTML=h;}
+  else ia.innerHTML='<span class="nm" style="opacity:.7;font-weight:500">Bir eşyaya dokun.<br><small style="opacity:.8">Başka kutuya dokun: taşı<br>Basılı tut: ikiye böl</small></span>';
 }
-$('packV').addEventListener('click',e=>{const cv=e.target.closest('canvas');if(!cv)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*360/r.width,y=(e.clientY-r.top)*200/r.height;for(const [o,x0,y0,x1,y1] of PKH)if(o&&x>=x0&&x<=x1&&y>=y0&&y<=y1){selSlot=o.i;renderInv();return;}});
+$('packV').addEventListener('click',e=>{const cv=e.target.closest('canvas');if(!cv)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)*230/r.width,y=(e.clientY-r.top)*200/r.height;for(const [o,x0,y0,x1,y1] of PKH)if(o&&x>=x0&&x<=x1&&y>=y0&&y<=y1){selSlot=o.i;renderInv();return;}});
 let lpT=0,lpDone=false;
 $('invGrid').addEventListener('pointerdown',e=>{const b=e.target.closest('.sl');if(!b)return;const i=+b.dataset.i;clearTimeout(lpT);lpDone=false;
   lpT=setTimeout(()=>{const it=inv[i];if(!it||it.n<2)return;lpDone=true;let j=inv.findIndex((v,k)=>!v&&k>=6);if(j<0&&hotOk(it.id))j=inv.slice(0,6).indexOf(null);if(j<0){toast('🎒 Bölmek için boş kutu yok');return;}
