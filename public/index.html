@@ -754,8 +754,9 @@ function load(){SAVEKEY='issiz_v2';let d;try{d=JSON.parse(localStorage.getItem('
 function hasSave(){try{return !!localStorage.getItem('issiz_v2');}catch(_){return false;}}
 
 // ---------- structures ----------
-function addStruct(t,x,y,hp,items,op,ex){const d=SD[t],h=d.sz/2;const o=rect({k:'st',t,x,y,hp:hp??d.hp,mhp:d.hp,door:!!d.door,open:!!op,solid:!!d.solid},x-h,y-h,d.sz,d.sz);if(ex&&ex.pt)o.pt=ex.pt;if(t==='box')o.items=items||[];structs.push(o);if(d.solid)gAdd(o);if(t==='box'){o.cont={x,y,kind:'box',items:o.items,resp:-1,st:o};containers.push(o.cont);const pk='b'+x+'_'+y;if(typeof pendBox!=='undefined'&&pendBox[pk]){o.items.push(...cleanItems(pendBox[pk]));delete pendBox[pk];}}if(t==='bag')spawnBag={x,y};return o;}
-function breakStruct(s){if(NET.on&&isHost()&&s.t!=='bag')send({t:'unbuild',st:s.t,x:s.x,y:s.y});s.dead=true;gDel(s);if(s.cont){s.cont.dead=true;if(s.items.length)dropBag(s.x,s.y,s.items);}if(s.t==='bag'&&spawnBag&&spawnBag.x===s.x&&spawnBag.y===s.y){spawnBag=null;feed('🛏️ Uyku tulumun yok edildi!');}
+function addStruct(t,x,y,hp,items,op,ex){const d=SD[t],h=d.sz/2;const o=rect({k:'st',t,x,y,hp:hp??d.hp,mhp:d.hp,door:!!d.door,open:!!op,solid:!!d.solid},x-h,y-h,d.sz,d.sz);if(ex&&ex.pt)o.pt=ex.pt;if(ex&&ex.by)o.by=ex.by;if(ex&&ex.hp!=null)o.hp=Math.min(o.hp,ex.hp);if(t==='box')o.items=items||[];structs.push(o);if(d.solid)gAdd(o);if(t==='box'){o.cont={x,y,kind:'box',items:o.items,resp:-1,st:o};containers.push(o.cont);const pk='b'+x+'_'+y;if(typeof pendBox!=='undefined'&&pendBox[pk]){o.items.push(...cleanItems(pendBox[pk]));delete pendBox[pk];}}if(t==='bag')spawnBag={x,y};return o;}
+function breakStruct(s){// çevrimiçi kırılma sunucuda (sdmg) hesaplanır
+s.dead=true;gDel(s);if(s.cont){s.cont.dead=true;if(s.items.length)dropBag(s.x,s.y,s.items);}if(s.t==='bag'&&spawnBag&&spawnBag.x===s.x&&spawnBag.y===s.y){spawnBag=null;feed('🛏️ Uyku tulumun yok edildi!');}
   for(let i=0;i<8;i++)fx.push({t:'chip',x:s.x,y:s.y,vx:(Math.random()-0.5)*160,vy:(Math.random()-0.5)*160,l:0.5,m:0.5,c:s.t==='walls'?'#999':'#8a5a2a'});}
 
 // ---------- spawning ----------
@@ -878,7 +879,7 @@ function attack(){
   else if(best.k==='st'){hitStruct(best,w.dmg*0.5);snd('chop');}
 }
 function blockedLine(ax,ay,bx,by,ign){const n=Math.max(1,Math.ceil(D2(ax,ay,bx,by)/8));for(let i=1;i<n;i++){const x=ax+(bx-ax)*i/n,y=ay+(by-ay)*i/n;for(const o of query(x,y,2)){if(o===ign||o.dead||o.sh!=='r')continue;if(!(o.k==='wall'||(o.k==='hdoor'&&!o.open)||(o.k==='st'&&o.solid&&!(o.door&&o.open))))continue;if(x>=o.rx&&x<=o.rx+o.rw&&y>=o.ry&&y<=o.ry+o.rh)return true;}}return false;}
-function hitStruct(s,v){if(s.k==='hdoor'){if(s.open||s.broken)return;s.hp-=v;s.hitT=gameT;s.shake=0.15;snd('bash');if(s.hp<=0){s.hp=0;s.broken=true;s.open=true;s.lk=null;sendHD(s);feed('🚪 Zombiler bir kapıyı kırdı!');for(let i=0;i<10;i++)fx.push({t:'chip',x:s.x,y:s.y,vx:(Math.random()-0.5)*180,vy:(Math.random()-0.5)*180,l:0.6,m:0.6,c:'#7a4a22'});}return;}s.hp-=v;s.hitT=gameT;if(s.hp<=0&&!s.dead)breakStruct(s);}
+function hitStruct(s,v){if(s.k==='hdoor'){if(s.open||s.broken)return;s.hp-=v;s.hitT=gameT;s.shake=0.15;snd('bash');if(s.hp<=0){s.hp=0;s.broken=true;s.open=true;s.lk=null;sendHD(s);feed('🚪 Zombiler bir kapıyı kırdı!');for(let i=0;i<10;i++)fx.push({t:'chip',x:s.x,y:s.y,vx:(Math.random()-0.5)*180,vy:(Math.random()-0.5)*180,l:0.6,m:0.6,c:'#7a4a22'});}return;}s.hp-=v;s.hitT=gameT;if(NET.on&&s.t!=='bag')send({t:'sdmg',st:s.t,x:s.x,y:s.y,v:Math.round(v)});if(s.hp<=0&&!s.dead)breakStruct(s);}
 function reload(){const it=curItem();if(!it)return;const w=IT[it.id].w;if(!w||!w.mag||it.mag>=w.mag||P.rl>0)return;if(!invCount(w.ammo)){toast('Mermi yok 🔸');return;}P.rl=w.rl;P.rlItem=it;snd('reload');toast('🔄 Şarjör değiştiriliyor…');}
 let hurtST=0;function hurtPlayer(v,src,quiet){if(!P.alive)return;P.hp-=v;if(!quiet){hurtFx=0.5;const n=performance.now();if(n-hurtST>180){hurtST=n;snd('hurt');if(navigator.vibrate)navigator.vibrate(40);}}if(P.hp<=0)die(src);}
 function lifeOf(){const b=(P&&P.born)||{};const v=k=>Math.max(0,(stats[k]||0)-(b[k]||0));return {t:Math.max(0,gameT-(b.t??gameT)),kills:v('kills'),deer:v('deer'),dist:v('dist'),craft:v('craft'),srch:v('srch')};}
@@ -1050,9 +1051,9 @@ function toggleDoor(d){
   if(!d.broken&&lockedOut(d))return;
   if(d.broken){if(invCount('wood')<4){toast('Kapıyı onarmak için 4 🪵 odun gerek');return;}const b=doorBlocked(d);if(b){toast(b);return;}invTake('wood',4);d.broken=false;d.lk=null;d.hp=d.mhp;d.open=false;snd('craft');feed('🔨 Kapı onarıldı ve kapatıldı');sendHD(d);renderHot();save();return;}
   if(d.open){const b=doorBlocked(d);if(b){toast(b);return;}d.open=false;}else d.open=true;sendHD(d);snd('door');noise(d.x,d.y,90);save();}
-function dismantle(s){if(s.t!=='bag')send({t:'unbuild',st:s.t,x:s.x,y:s.y});if(s.t==='box'&&s.items.length){dropBag(s.x,s.y+30,[...s.items]);s.items.length=0;}if(s.cont)s.cont.dead=true;breakStructSilent(s);give(s.t,1);snd('chop');for(let i=0;i<6;i++)fx.push({t:'chip',x:s.x,y:s.y,vx:(Math.random()-0.5)*140,vy:(Math.random()-0.5)*140,l:0.4,m:0.4,c:'#8a5a2a'});save();}
+function dismantle(s){if(NET.on&&s.by&&s.by!==UID&&s.t!=='plantb'&&s.t!=='plantt'){toast('🔨 Bu yapı başkasının – sökemezsin');return;}if(s.t!=='bag')send({t:'unbuild',st:s.t,x:s.x,y:s.y});if(s.t==='box'&&s.items.length){dropBag(s.x,s.y+30,[...s.items]);s.items.length=0;}if(s.cont)s.cont.dead=true;breakStructSilent(s);give(s.t,1);snd('chop');for(let i=0;i<6;i++)fx.push({t:'chip',x:s.x,y:s.y,vx:(Math.random()-0.5)*140,vy:(Math.random()-0.5)*140,l:0.4,m:0.4,c:'#8a5a2a'});save();}
 function tryHold(e,sx,sy){const [ox,oy]=viewO(),z=Z*ZF,wx=ox+sx/z,wy=oy+sy/(z*K);let best=null,bd=1e9;for(const s of structs){if(s.dead||s.t==='plantb'||s.t==='plantt')continue;const h=SD[s.t].sz/2+8;if(Math.abs(s.x-wx)>h||Math.abs(s.y-wy)>h)continue;const d=D2(s.x,s.y,wx,wy);if(d<bd){bd=d;best=s;}}
-  if(!best)return false;if(D2(best.x,best.y,P.x,P.y)>140){toast('Sökmek için yaklaş');return true;}hold={s:best,t0:performance.now(),id:e.pointerId,sx,sy};return true;}
+  if(!best)return false;if(D2(best.x,best.y,P.x,P.y)>140){toast('Sökmek için yaklaş');return true;}if(NET.on&&best.by&&best.by!==UID){toast('🔨 Bu yapı başkasının – sökemezsin, ancak vurarak kırabilirsin');return true;}hold={s:best,t0:performance.now(),id:e.pointerId,sx,sy};return true;}
 function breakStructSilent(s){s.dead=true;gDel(s);if(s.obj){s.obj.gone=true;s.obj.dead=true;if(s.obj.k==='tree')gDel(s.obj);}if(s.t==='bag'&&spawnBag&&spawnBag.x===s.x&&spawnBag.y===s.y)spawnBag=null;}
 
 // ---------- placing ----------
@@ -1073,7 +1074,7 @@ function confirmPlace(){if(!placing)return;const it=inv[placing.slot];if(!it||it
   if(!canPlaceAt(t,x,y)){toast('❌ '+(canPlaceAt.why||'Buraya koyulamaz'));return;}
   if(t==='bag'){const old=structs.find(s=>!s.dead&&s.t==='bag');if(old){breakStructSilent(old);toast('Eski uyku tulumu kaldırıldı');}
 }
-  addStruct(t,x,y);snd(t==='fire'?'place':'place');if(t!=='bag')send({t:'build',s:{t,x,y}});if(t==='walls')stats.walls=(stats.walls||0)+1;it.n--;if(it.n<=0){if(placing.slot<6)ghost[placing.slot]=it.id;inv[placing.slot]=null;placing=null;}snd('craft');if(placing)placing.wx=null;updPlaceUI();renderHot();save();}
+  {const o=addStruct(t,x,y);if(o)o.by=UID;}snd(t==='fire'?'place':'place');if(t!=='bag')send({t:'build',s:{t,x,y}});if(t==='walls')stats.walls=(stats.walls||0)+1;it.n--;if(it.n<=0){if(placing.slot<6)ghost[placing.slot]=it.id;inv[placing.slot]=null;placing=null;}snd('craft');if(placing)placing.wx=null;updPlaceUI();renderHot();save();}
 function updPlaceUI(){$('placeBar').classList.toggle('hidden',!placing);}
 
 // ---------- drawing ----------
@@ -2263,7 +2264,7 @@ function startOnline(m){let rndSp=false;resetGhost();expReset();NET.claims=new M
   seed=m.seed;gen(seed);structs=[];zombies=[];deer=[];fx=[];spawnBag=null;qHut=false;
   if(d&&d.P&&d.P.hp>0){gameT=d.gameT||0;day=d.day||1;stats=d.stats||{kills:0,deaths:0,best:0};qs=d.qs??0;qb=d.qb||0;homeH=null;newPlayer();Object.assign(P,d.P);if(!P.born)P.born=bornSnap();inv=d.inv||new Array(24).fill(null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;}
   else{const old=d&&d.stats;gameT=30;day=1;stats=old||{kills:0,deaths:0,best:0};qs=d?(d.qs??0):0;qb=d?(d.qb||0):0;homeH=null;newPlayer();inv=new Array(24).fill(null);hotSel=0;give('berry',4,1);give('canteen0',1,1);{const c=inv.find(o=>o&&o.id==='canteen0');if(c)c.q=8;}give('band',1,1);const [x,y]=cabinSpawn();P.x=x;P.y=y;rndSp=true;P.bornLate=true;}
-  for(const s of m.structs||[])if(SD[s.t]){const o=addStruct(s.t,s.x,s.y,undefined,undefined,s.op,{pt:s.pt});if(o&&s.lk){o.lk=s.lk;o.ln=s.ln;}}
+  for(const s of m.structs||[])if(SD[s.t]){const o=addStruct(s.t,s.x,s.y,undefined,undefined,s.op,{pt:s.pt,by:s.by,hp:s.hp});if(o&&s.lk){o.lk=s.lk;o.ln=s.ln;}}
   for(const g of m.drops||[])addGround(g);
   applyRoomState(m);
   start();if(P.bornLate){P.bornLate=false;P.born=bornSnap();}send({t:'wh',h:WH_HASH});}
@@ -2294,7 +2295,9 @@ function onNet(m){switch(m.t){
   case 'hitz':{if(!isHost())break;const z=zombies.find(z=>z.id===m.id&&!z.dead);if(z)dmgZombie(z,m.dmg,m.a,m.from);break;}
   case 'zhit':hurtPlayer(m.dmg,'Bir zombi seni parçaladı.');break;
   case 'zkill':stats.kills++;feed('🧟 Zombi öldürüldü');if(Math.random()<0.38)dropBag(m.x,m.y,rollLoot('zed'),'bag');break;
-  case 'build':{const t=m.s;if(SD[t.t]&&!structs.some(o=>!o.dead&&o.t===t.t&&o.x===t.x&&o.y===t.y))addStruct(t.t,t.x,t.y,undefined,undefined,t.op,{pt:t.pt});break;}
+  case 'build':{const t=m.s;if(SD[t.t]&&!structs.some(o=>!o.dead&&o.t===t.t&&o.x===t.x&&o.y===t.y))addStruct(t.t,t.x,t.y,undefined,undefined,t.op,{pt:t.pt,by:t.by});break;}
+  case 'shp':{const o=structs.find(o=>!o.dead&&o.t===m.st&&o.x===m.x&&o.y===m.y);if(o){o.hp=m.hp;o.hitT=gameT;}break;}
+  case 'nodis':toast('🔨 Bu yapı başkasının – sökemezsin, ancak kırabilirsin');break;
   case 'unbuild':{const o=structs.find(o=>!o.dead&&o.t===m.st&&o.x===m.x&&o.y===m.y);if(o){if(o.cont){o.cont.dead=true;if(o.items&&o.items.length)dropBag(o.x,o.y,o.items);}breakStructSilent(o);}break;}
   case 'door':{const o=structs.find(o=>!o.dead&&o.t==='door'&&o.x===m.x&&o.y===m.y);if(o){o.open=!!m.op;o.lk=m.lk||null;o.ln=m.ln||null;}break;}
   case 'invite':NET.inv={from:m.from,name:m.name};$('invTxt').textContent='📨 '+m.name+' seni takımına çağırıyor';$('inviteM').classList.remove('hidden');snd('craft');break;

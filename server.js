@@ -113,6 +113,8 @@ class Conn {
 let nextId = 1, nextRoom = 1;
 const rooms = new Map(), clients = new Map();
 const ALLOWED = new Set(['fire', 'wallw', 'walls', 'door', 'box', 'wallm', 'bench', 'plantb', 'plantt']);
+const SHP = { plantb: 40, plantt: 60, bench: 450, wallm: 800, fire: 120, wallw: 260, walls: 650, door: 320, box: 160 };
+const PLANTS = new Set(['plantb', 'plantt']), SDW = new Map();
 const clean = (s, n) => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const CODE_CH = 'ABCDEFGHJKLMNPRSTUVYZ';
 function newCode() { for (;;) { let k = ''; for (let i = 0; i < 4; i++) k += CODE_CH[(Math.random() * CODE_CH.length) | 0]; if (!rooms.has('p' + k)) return k; } }
@@ -227,10 +229,18 @@ function handle(c, m) {
       p.json({ t: 'zhit', dmg }); } break;
     case 'zkill': if (r && r.host === c.id) { const p = r.players.get(m.to); if (p) p.json({ t: 'zkill', x: num(m.x), y: num(m.y) }); } break;
     case 'build': if (r && m.s && ALLOWED.has(m.s.t) && r.structs.size < 4000) {
-      const s = { t: m.s.t, x: Math.round(num(m.s.x)), y: Math.round(num(m.s.y)), op: m.s.op ? 1 : 0 }, k = s.t + ':' + s.x + ':' + s.y; if (m.s.pt) s.pt = Math.floor(num(m.s.pt));
+      const s = { t: m.s.t, x: Math.round(num(m.s.x)), y: Math.round(num(m.s.y)), op: m.s.op ? 1 : 0, by: c.uid || null }, k = s.t + ':' + s.x + ':' + s.y; if (m.s.pt) s.pt = Math.floor(num(m.s.pt));
       if (!r.structs.has(k)) { r.structs.set(k, s); dirty = true; bc(r, { t: 'build', s }, c); } } break;
-    case 'unbuild': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y; if (m.st === 'box') { r.stash.delete('b' + x + '_' + y); dirty = true; }
-      if (r.structs.delete(k)) { dirty = true; bc(r, { t: 'unbuild', st: m.st, x, y }, c); } } break;
+    case 'unbuild': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y, s = r.structs.get(k); if (!s) break;
+      // sökme yalnız kurana (eski, sahipsiz yapılar ve ekinler serbest); başkasınınki ancak kırılarak (sdmg) yıkılır
+      if (!PLANTS.has(s.t) && s.by && s.by !== c.uid) { c.json({ t: 'nodis', st: s.t, x, y }); break; }
+      if (m.st === 'box') r.stash.delete('b' + x + '_' + y);
+      r.structs.delete(k); dirty = true; bc(r, { t: 'unbuild', st: m.st, x, y }, c); } break;
+    case 'sdmg': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y, s = r.structs.get(k); if (!s) break; const now = Date.now();
+      let dw = SDW.get(k); if (!dw || now - dw.t > 1000) SDW.set(k, dw = { t: now, d: 0 }); const cap = r.host === c.id ? 200 : 80, v = Math.max(0, Math.min(num(m.v), cap - dw.d)); if (v <= 0) break; dw.d += v;
+      if (s.hp == null) s.hp = SHP[s.t] || 200; s.hp -= v; dirty = true;
+      if (s.hp <= 0) { if (s.t === 'box') r.stash.delete('b' + x + '_' + y); r.structs.delete(k); bc(r, { t: 'unbuild', st: s.t, x, y, brk: 1 }); }
+      else bc(r, { t: 'shp', st: s.t, x, y, hp: s.hp }, c); } break;
     case 'door': if (r) { const s = r.structs.get('door:' + Math.round(num(m.x)) + ':' + Math.round(num(m.y)));
       if (s) { if (s.lk && s.lk !== c.uid) { c.json({ t: 'door', x: s.x, y: s.y, op: s.op || 0, lk: s.lk, ln: s.ln }); return; }
         if (m.lk && !s.lk && c.uid) { s.lk = c.uid; s.ln = c.name; } s.op = m.op ? 1 : 0; dirty = true; bc(r, { t: 'door', x: s.x, y: s.y, op: s.op, lk: s.lk || null, ln: s.ln || null }, c); } } break;
