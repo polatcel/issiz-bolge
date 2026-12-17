@@ -112,8 +112,8 @@ class Conn {
 // ---------- odalar ----------
 let nextId = 1, nextRoom = 1;
 const rooms = new Map(), clients = new Map();
-const ALLOWED = new Set(['fire', 'wallw', 'walls', 'door', 'box', 'wallm', 'bench', 'furnace', 'plantb', 'plantt']);
-const SHP = { furnace: 500, plantb: 40, plantt: 60, bench: 450, wallm: 800, fire: 120, wallw: 260, walls: 650, door: 320, box: 160 };
+const ALLOWED = new Set(['fire', 'wallw', 'walls', 'door', 'box', 'wallm', 'bench', 'tezgah', 'furnace', 'plantb', 'plantt']);
+const SHP = { tezgah: 420, furnace: 500, plantb: 40, plantt: 60, bench: 450, wallm: 800, fire: 120, wallw: 260, walls: 650, door: 320, box: 160 };
 const PLANTS = new Set(['plantb', 'plantt']), SDW = new Map();
 const clean = (s, n) => String(s || '').replace(/[<>&"'`\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 const CODE_CH = 'ABCDEFGHJKLMNPRSTUVYZ';
