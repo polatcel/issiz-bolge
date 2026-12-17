@@ -1054,7 +1054,7 @@ function interact(){
   else if(n.t==='bench'){openInv('inv');setTab('craft');setTimeout(()=>{const h=document.querySelector('#craftBox .wsH');if(h)h.scrollIntoView({block:'start'});},50);}
   else if(n.t==='cook'){const k=invCount('meatr');invTake('meatr',k);give('meat',k);stats.cook=(stats.cook||0)+k;snd('cook');}
   else if(n.t==='char'){const k=Math.min(5,Math.floor(invCount('wood')/3)),d=20+6*k;invTake('wood',k*3);n.s.job={o:'coal',n:k,t:gameT+d,d};snd('place');toast('⬛ '+(k*3)+' odun yanıyor – '+d+' sn sonra '+k+' kömür');}
-  else if(n.t==='smelt'){const k=Math.min(5,Math.floor(invCount('ore')/2),invCount('coal')),d=20+10*k;invTake('ore',k*2);invTake('coal',k);n.s.job={o:'iron',n:k,t:gameT+d,d};snd('place');toast('🔥 Ocak yandı – '+d+' sn sonra '+k+' demir külçe');}
+  else if(n.t==='smelt'){const k=Math.min(5,Math.floor(invCount('ore')/2),invCount('coal')),d=20+10*k;invTake('ore',k*2);invTake('coal',k);n.s.job={o:'iron',n:k,t:gameT+d,d};send({t:'sjob',st:'furnace',x:n.s.x,y:n.s.y,d});snd('place');toast('🔥 Ocak yandı – '+d+' sn sonra '+k+' demir külçe');}
   else if(n.t==='fjob'){const j=n.s.job;if(!j)return;n.s.job=null;give(j.o,j.n);snd('craft');stats.craft=(stats.craft||0)+j.n;feed(j.o==='iron'?'▬ '+j.n+' demir külçe hazır':'⬛ '+j.n+' kömür hazır');}
   else if(n.t==='wait'){toast(n.l);}
   else if(n.t==='bush'){P.reachT=0.45;snd('pluck');P.a=Math.atan2(n.b.y-P.y,n.b.x-P.x);n.b.b--;n.b.resp=gameT+90;give('berry',2+(Math.random()*2|0));}
@@ -1120,7 +1120,7 @@ function drawGate(s){const n=fenceN(s),PH=30/K,x=s.x,y=s.y,hz=n.w||n.e||!(n.n||n
   if(hz){for(const r of [0.3,0.7]){g.fillStyle='#8a5a2a';g.fillRect(x-18,y-PH*r-2,36,5);}for(let i=-15;i<=15;i+=7.5){g.fillStyle='#7a4e24';g.fillRect(i+x-2,y-PH*0.86,5,PH*0.8);}g.strokeStyle='#5a3a1a';g.lineWidth=3;g.beginPath();g.moveTo(x-16,y-PH*0.25);g.lineTo(x+16,y-PH*0.75);g.stroke();fPost(x-20,y,PH+6);fPost(x+20,y,PH+6);}
   else{for(const r of [0.3,0.7]){g.fillStyle='#8a5a2a';g.fillRect(x-2,y-20-PH*r,5,40);}g.fillStyle='#7a4e24';g.fillRect(x-3,y-20-PH*0.85,6,40);fPost(x,y-20,PH+6);fPost(x,y+20,PH+6);}
   g.fillStyle='#e0c060';g.beginPath();g.arc(hz?x+10:x,hz?y-PH*0.5:y+8-PH*0.5,2.5,0,7);g.fill();}
-function drawFurnace(s,h){const x=s.x,y=s.y,on=s.job&&gameT<s.job.t;g.fillStyle='#7a746a';g.beginPath();g.roundRect(x-h,y-h,h*2,h*2,10);g.fill();g.strokeStyle='#2a2620';g.lineWidth=2;g.stroke();
+function drawFurnace(s,h){const x=s.x,y=s.y,on=(s.job&&gameT<s.job.t)||(s.vjob&&gameT<s.vjob);g.fillStyle='#7a746a';g.beginPath();g.roundRect(x-h,y-h,h*2,h*2,10);g.fill();g.strokeStyle='#2a2620';g.lineWidth=2;g.stroke();
   const rn=mulberry(((x*7+y*13)|0)>>>0);g.strokeStyle='rgba(40,36,30,.55)';g.lineWidth=1.2;for(let i=0;i<9;i++){const px=x-h+6+rn()*(h*2-12),py=y-h+6+rn()*(h*2-12),r=4+rn()*4;g.beginPath();g.arc(px,py,r,0,7);g.stroke();}
   g.fillStyle='#3a342c';g.beginPath();g.arc(x,y-2,h*0.42,0,7);g.fill();if(on){const gr=g.createRadialGradient(x,y-2,1,x,y-2,h*0.42);gr.addColorStop(0,'#fff0a0');gr.addColorStop(0.5,'#ff8a20');gr.addColorStop(1,'#7a1a04');g.fillStyle=gr;g.beginPath();g.arc(x,y-2,h*0.36,0,7);g.fill();}
   g.strokeStyle='#1a1612';g.lineWidth=2;g.beginPath();g.arc(x,y-2,h*0.42,0,7);g.stroke();}
@@ -1154,7 +1154,7 @@ function drawCrateTop(x,y,h,al){g.fillStyle='#a0703a';g.fillRect(x-h,y-h,h*2,h*2
 function solidFace(s,h,ht){if(!ht)return;const x0=s.x-h,w=h*2,y1=s.y+h,fh=ht/K,y0=y1-fh;g.save();
   if(s.t==='furnace'){const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,'#7a746a');gr.addColorStop(1,'#4e4a42');g.fillStyle=gr;g.beginPath();g.roundRect(x0,y0-4,w,fh+4,[0,0,8,8]);g.fill();g.strokeStyle='#2a2620';g.lineWidth=1.6;g.stroke();
     const rn=mulberry(((s.x*3+s.y)|0)>>>0);g.strokeStyle='rgba(30,26,22,.55)';g.lineWidth=1.2;for(let i=0;i<7;i++){const px=x0+5+rn()*(w-10),py=y0+3+rn()*(fh-6);g.beginPath();g.ellipse(px,py,5+rn()*3,3.5,0,0,7);g.stroke();}
-    const on=s.job&&gameT<s.job.t,ax=s.x,ay=y1-2;g.fillStyle='#16120e';g.beginPath();g.moveTo(ax-9,ay);g.lineTo(ax-9,ay-fh*0.45);g.quadraticCurveTo(ax,ay-fh*0.8,ax+9,ay-fh*0.45);g.lineTo(ax+9,ay);g.closePath();g.fill();
+    const on=(s.job&&gameT<s.job.t)||(s.vjob&&gameT<s.vjob),ax=s.x,ay=y1-2;g.fillStyle='#16120e';g.beginPath();g.moveTo(ax-9,ay);g.lineTo(ax-9,ay-fh*0.45);g.quadraticCurveTo(ax,ay-fh*0.8,ax+9,ay-fh*0.45);g.lineTo(ax+9,ay);g.closePath();g.fill();
     if(on){const gl=g.createRadialGradient(ax,ay-4,1,ax,ay-4,14);gl.addColorStop(0,'#fff2a8');gl.addColorStop(0.5,'#ff8a20');gl.addColorStop(1,'rgba(160,40,8,0)');g.fillStyle=gl;g.beginPath();g.moveTo(ax-8,ay);g.lineTo(ax-8,ay-fh*0.42);g.quadraticCurveTo(ax,ay-fh*0.76,ax+8,ay-fh*0.42);g.lineTo(ax+8,ay);g.closePath();g.fill();}
     g.restore();return;}
   if(s.t==='walls'){const gr=g.createLinearGradient(0,y0,0,y1);gr.addColorStop(0,'#7c7a74');gr.addColorStop(1,'#56544f');g.fillStyle=gr;g.fillRect(x0,y0,w,fh);
@@ -2307,7 +2307,7 @@ function startOnline(m){let rndSp=false;resetGhost();expReset();NET.claims=new M
   seed=m.seed;gen(seed);structs=[];zombies=[];deer=[];fx=[];spawnBag=null;qHut=false;
   if(d&&d.P&&d.P.hp>0){gameT=d.gameT||0;day=d.day||1;stats=d.stats||{kills:0,deaths:0,best:0};qs=d.qs??0;qb=d.qb||0;homeH=null;newPlayer();Object.assign(P,d.P);if(!P.born)P.born=bornSnap();inv=(d.inv||new Array(24).fill(null)).map(o=>o&&IT[o.id]?o:null);while(inv.length<24)inv.push(null);hotSel=d.hotSel||0;}
   else{const old=d&&d.stats;gameT=30;day=1;stats=old||{kills:0,deaths:0,best:0};qs=d?(d.qs??0):0;qb=d?(d.qb||0):0;homeH=null;newPlayer();inv=new Array(24).fill(null);hotSel=0;give('berry',4,1);give('canteen0',1,1);{const c=inv.find(o=>o&&o.id==='canteen0');if(c)c.q=8;}give('band',1,1);const [x,y]=cabinSpawn();P.x=x;P.y=y;rndSp=true;P.bornLate=true;}
-  for(const s of m.structs||[])if(SD[s.t]){const o=addStruct(s.t,s.x,s.y,undefined,undefined,s.op,{pt:s.pt,by:s.by,hp:s.hp});if(o&&s.lk){o.lk=s.lk;o.ln=s.ln;}}
+  for(const s of m.structs||[])if(SD[s.t]){const o=addStruct(s.t,s.x,s.y,undefined,undefined,s.op,{pt:s.pt,by:s.by,hp:s.hp});if(o&&s.until&&s.until>Date.now()+(NET.off||0))o.vjob=gameT+(s.until-Date.now()-(NET.off||0))/1000;if(o&&s.lk){o.lk=s.lk;o.ln=s.ln;}}
   for(const g of m.drops||[])addGround(g);
   applyRoomState(m);
   start();if(P.bornLate){P.bornLate=false;P.born=bornSnap();}send({t:'wh',h:WH_HASH});}
@@ -2340,6 +2340,7 @@ function onNet(m){switch(m.t){
   case 'zkill':stats.kills++;feed('🧟 Zombi öldürüldü');if(Math.random()<0.38)dropBag(m.x,m.y,rollLoot('zed'),'bag');break;
   case 'build':{const t=m.s;if(SD[t.t]&&!structs.some(o=>!o.dead&&o.t===t.t&&o.x===t.x&&o.y===t.y))addStruct(t.t,t.x,t.y,undefined,undefined,t.op,{pt:t.pt,by:t.by});break;}
   case 'shp':{const o=structs.find(o=>!o.dead&&o.t===m.st&&o.x===m.x&&o.y===m.y);if(o){o.hp=m.hp;o.hitT=gameT;}break;}
+  case 'sjob':{const o=structs.find(o=>!o.dead&&o.t===m.st&&o.x===m.x&&o.y===m.y);if(o)o.vjob=gameT+m.d;break;}
   case 'nodis':toast('🔨 Bu yapı başkasının – sökemezsin, ancak kırabilirsin');break;
   case 'unbuild':{const o=structs.find(o=>!o.dead&&o.t===m.st&&o.x===m.x&&o.y===m.y);if(o){if(o.cont){o.cont.dead=true;if(o.items&&o.items.length)dropBag(o.x,o.y,o.items);}breakStructSilent(o);}break;}
   case 'door':{const o=structs.find(o=>!o.dead&&o.t==='door'&&o.x===m.x&&o.y===m.y);if(o){o.open=!!m.op;o.lk=m.lk||null;o.ln=m.ln||null;}break;}

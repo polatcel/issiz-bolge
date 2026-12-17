@@ -236,6 +236,8 @@ function handle(c, m) {
       if (!PLANTS.has(s.t) && s.by && s.by !== c.uid) { c.json({ t: 'nodis', st: s.t, x, y }); break; }
       if (m.st === 'box') r.stash.delete('b' + x + '_' + y);
       r.structs.delete(k); dirty = true; bc(r, { t: 'unbuild', st: m.st, x, y }, c); } break;
+    case 'sjob': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y, s = r.structs.get(k); if (!s || s.t !== 'furnace') break;
+      const d = Math.max(0, Math.min(120, num(m.d))); s.until = Date.now() + d * 1000; dirty = true; bc(r, { t: 'sjob', st: s.t, x, y, d }, c); } break;
     case 'sdmg': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y, s = r.structs.get(k); if (!s) break; const now = Date.now();
       let dw = SDW.get(k); if (!dw || now - dw.t > 1000) SDW.set(k, dw = { t: now, d: 0 }); const cap = r.host === c.id ? 200 : 80, v = Math.max(0, Math.min(num(m.v), cap - dw.d)); if (v <= 0) break; dw.d += v;
       if (s.hp == null) s.hp = SHP[s.t] || 200; s.hp -= v; dirty = true;
