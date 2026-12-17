@@ -229,16 +229,19 @@ function handle(c, m) {
       p.json({ t: 'zhit', dmg }); } break;
     case 'zkill': if (r && r.host === c.id) { const p = r.players.get(m.to); if (p) p.json({ t: 'zkill', x: num(m.x), y: num(m.y) }); } break;
     case 'build': if (r && m.s && ALLOWED.has(m.s.t) && r.structs.size < 4000) {
-      const s = { t: m.s.t, x: Math.round(num(m.s.x)), y: Math.round(num(m.s.y)), op: m.s.op ? 1 : 0, by: c.uid || null }, k = s.t + ':' + s.x + ':' + s.y; if (m.s.pt) s.pt = Math.floor(num(m.s.pt));
+      const s = { t: m.s.t, x: Math.round(num(m.s.x)), y: Math.round(num(m.s.y)), op: m.s.op ? 1 : 0, by: c.uid || null }, k = s.t + ':' + s.x + ':' + s.y; if (s.t === 'fire') s.fuelUntil = Date.now() + 1500e3; if (m.s.pt) s.pt = Math.floor(num(m.s.pt));
       if (!r.structs.has(k)) { r.structs.set(k, s); dirty = true; bc(r, { t: 'build', s }, c); } } break;
     case 'unbuild': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y, s = r.structs.get(k); if (!s) break;
       // sökme yalnız kurana (eski, sahipsiz yapılar ve ekinler serbest); başkasınınki ancak kırılarak (sdmg) yıkılır
       if (!PLANTS.has(s.t) && s.by && s.by !== c.uid) { c.json({ t: 'nodis', st: s.t, x, y }); break; }
       if (m.st === 'box') r.stash.delete('b' + x + '_' + y);
       r.structs.delete(k); dirty = true; bc(r, { t: 'unbuild', st: m.st, x, y }, c); } break;
-    case 'sjob': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y, s = r.structs.get(k); if (!s || s.t !== 'furnace') break;
-      if (s.until && s.jn > 0) break; // ocakta bekleyen iş var
-      const d = Math.max(5, Math.min(120, num(m.d))), n = Math.max(1, Math.min(5, num(m.n) | 0)); s.until = Date.now() + d * 1000; s.jo = 'iron'; s.jn = n; dirty = true; bc(r, { t: 'sjob', st: s.t, x, y, d, n, o: 'iron' }, c); } break;
+    case 'sjob': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y, s = r.structs.get(k); if (!s || (s.t !== 'furnace' && s.t !== 'fire')) break;
+      if (s.until && s.jn > 0) break; // bekleyen iş var
+      const o = s.t === 'furnace' ? 'iron' : (m.o === 'meat' ? 'meat' : 'coal'); if (s.t === 'fire' && !(s.fuelUntil > Date.now())) break; // sönük ateşte iş olmaz
+      const d = Math.max(5, Math.min(150, num(m.d))), n = Math.max(1, Math.min(10, num(m.n) | 0)); s.until = Date.now() + d * 1000; s.jo = o; s.jn = n; dirty = true; bc(r, { t: 'sjob', st: s.t, x, y, d, n, o }, c); } break;
+    case 'sfuel': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), s = r.structs.get('fire:' + x + ':' + y); if (!s) break; const now = Date.now(), add = Math.max(0, Math.min(1500, num(m.add)));
+      s.fuelUntil = Math.min(now + 7200e3, Math.max(now, s.fuelUntil || 0) + add * 1000); dirty = true; bc(r, { t: 'sfuel', x, y, rem: Math.round((s.fuelUntil - now) / 1000) }); } break;
     case 'scol': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y, s = r.structs.get(k); if (!s || !s.until || !(s.jn > 0) || Date.now() < s.until - 800) { c.json({ t: 'scolno' }); break; }
       const o = s.jo, n = s.jn; delete s.until; delete s.jo; delete s.jn; dirty = true; c.json({ t: 'scolok', o, n }); bc(r, { t: 'sjob', st: s.t, x, y, clr: 1 }); } break;
     case 'sdmg': if (r) { const x = Math.round(num(m.x)), y = Math.round(num(m.y)), k = m.st + ':' + x + ':' + y, s = r.structs.get(k); if (!s) break; const now = Date.now();
