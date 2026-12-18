@@ -183,7 +183,7 @@ function onConn(c) {
 const num = v => { v = +v; return Number.isFinite(v) ? v : 0; };
 function sanSt(s) {
   return { x: Math.round(num(s.x)), y: Math.round(num(s.y)), a: +num(s.a).toFixed(2), w: +num(s.w).toFixed(1), mv: s.mv ? 1 : 0, run: s.run ? 1 : 0,
-    it: typeof s.it === 'string' ? s.it.replace(/[^a-z]/g, '').slice(0, 10) : null, sw: s.sw ? 1 : 0, hp: Math.round(num(s.hp)), alive: s.alive ? 1 : 0 };
+    it: typeof s.it === 'string' ? s.it.replace(/[^a-z0-9_]/g, '').slice(0, 12) : null, sw: s.sw ? 1 : 0, hp: Math.round(num(s.hp)), alive: s.alive ? 1 : 0 };
 }
 function handle(c, m) {
   const r = c.room;
@@ -437,6 +437,9 @@ setInterval(() => { const now = Date.now(); for (const c of [...clients.values()
 setInterval(saveStore, 10e3);
 async function shutdown() { try { dirty = true; await saveStore(); } catch (_) {} process.exit(0); }
 process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
+// beklenmeyen bir hata sunucuyu düşürmesin: logla, çalışmaya devam et
+process.on('uncaughtException', e => { console.error('YAKALANMAYAN HATA:', e && e.stack || e); });
+process.on('unhandledRejection', e => { console.error('YAKALANMAYAN SÖZ HATASI:', e && e.stack || e); });
 (async () => {
   const d = await loadStore();
   if (d && Array.isArray(d.rooms)) for (const x of d.rooms) try {
