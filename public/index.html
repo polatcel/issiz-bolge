@@ -373,12 +373,12 @@ function mulberry(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a
 
 // ---------- items ----------
 const IT={
- wood:{n:'Odun',i:'🪵',st:250},stone:{n:'Taş',i:'🪨',st:250},scrap:{n:'Hurda',i:'⚙️',st:150},cloth:{n:'Kumaş',i:'🧵',st:60},
- meatr:{n:'Çiğ Et',i:'🥩',st:20,use:{food:8,hp:-6},d:'Ateşte pişir'},meat:{n:'Pişmiş Et',i:'🍖',st:20,use:{food:32,hp:4}},
- berry:{n:'Yemiş',i:'🍒',st:40,use:{food:6,water:4}},can:{n:'Konserve',i:'🥫',st:10,use:{food:35}},bread:{n:'Ekmek',i:'🍞',st:10,use:{food:22}},
- water:{n:'Su',i:'💧',st:20,use:{water:30},d:'Alınca doğrudan mataraya dolar; matara yoksa ya da doluysa susuzsan içersin'},canteen0:{n:'Basit Matara',i:'🧴',st:1,cap:10,use:{water:30},d:'10 yudum su taşır – çantada yapılır; gölde ya da bulduğun suyla dolar'},canteen:{n:'Gelişmiş Matara',i:'🧴',st:1,cap:20,use:{water:30},d:'20 yudum su taşır – çalışma masasında yapılır; gölde ya da bulduğun suyla dolar'},soda:{n:'Kola',i:'🥤',st:10,use:{water:24,food:4}},
- band:{n:'Bandaj',i:'🩹',st:10,use:{hp:25}},med:{n:'İlk Yardım',i:'💊',st:5,use:{hp:65}},
- ammo:{n:'Mermi',i:'🔸',st:150},arrow:{n:'Ok',i:'🪶',st:60},lamp:{n:'Fener',i:'🔦',st:1,d:'Çantada olması yeter: gece görüşü'},
+ wood:{n:'Odun',i:'🪵',st:50},stone:{n:'Taş',i:'🪨',st:50},scrap:{n:'Hurda',i:'⚙️',st:50},cloth:{n:'Kumaş',i:'🧵',st:50},
+ meatr:{n:'Çiğ Et',i:'🥩',st:50,use:{food:8,hp:-6},d:'Ateşte pişir'},meat:{n:'Pişmiş Et',i:'🍖',st:50,use:{food:32,hp:4}},
+ berry:{n:'Yemiş',i:'🍒',st:50,use:{food:6,water:4}},can:{n:'Konserve',i:'🥫',st:50,use:{food:35}},bread:{n:'Ekmek',i:'🍞',st:50,use:{food:22}},
+ water:{n:'Su',i:'💧',st:50,use:{water:30},d:'Alınca doğrudan mataraya dolar; matara yoksa ya da doluysa susuzsan içersin'},canteen0:{n:'Basit Matara',i:'🧴',st:1,cap:10,use:{water:30},d:'10 yudum su taşır – çantada yapılır; gölde ya da bulduğun suyla dolar'},canteen:{n:'Gelişmiş Matara',i:'🧴',st:1,cap:20,use:{water:30},d:'20 yudum su taşır – çalışma masasında yapılır; gölde ya da bulduğun suyla dolar'},soda:{n:'Kola',i:'🥤',st:50,use:{water:24,food:4}},
+ band:{n:'Bandaj',i:'🩹',st:50,use:{hp:25}},med:{n:'İlk Yardım',i:'💊',st:50,use:{hp:65}},
+ ammo:{n:'Mermi',i:'🔸',st:50},arrow:{n:'Ok',i:'🪶',st:50},lamp:{n:'Fener',i:'🔦',st:1,d:'Çantada olması yeter: gece görüşü'},
  axe:{n:'Taş Balta',i:'🪓',st:1,w:{t:'m',dmg:23,rng:48,cd:0.55,wood:4,stone:2}},
  pick:{n:'Kazma',i:'⛏️',st:1,w:{t:'m',dmg:15,rng:46,cd:0.6,wood:1,stone:4,scrap:0.35}},
  spear:{n:'Mızrak',i:'🔱',st:1,w:{t:'m',dmg:28,rng:68,cd:0.7,wood:1,stone:1}},
@@ -386,17 +386,17 @@ const IT={
  bow:{n:'Yay',i:'🏹',st:1,w:{t:'r',dmg:40,rng:500,cd:0.85,ammo:'arrow',spr:0.045,noise:120}},
  pistol:{n:'Tabanca',i:'🔫',st:1,w:{t:'r',dmg:32,rng:640,cd:0.28,ammo:'ammo',mag:12,spr:0.06,noise:650,rl:1.4}},
  rifle:{n:'Tüfek',i:'🎯',st:1,w:{t:'r',dmg:80,rng:980,cd:0.95,ammo:'ammo',mag:5,spr:0.012,noise:950,rl:2.2}},
- seedb:{n:'Yemiş Çekirdeği',i:'🌰',st:40,use:{plant:'b'},d:'Toprağa ek: yemiş çalısı olur'},sapling:{n:'Fidan',i:'🌱',st:20,use:{plant:'t'},d:'Toprağa dik: ağaç olur'},powder:{n:'Barut',i:'⚫',st:60,d:'Silah atölyesinde kükürt + kömürden yapılır; askeri binalarda nadiren bulunur – demirle mermi olur'},
- bench:{n:'Çalışma Masası',i:'🛠️',st:1,b:'bench',d:'Temel eşyalar (bıçak, yay, ok, matara, fener, ceket), çit, kapı, sandık, kilit, ocak ve tarifini bildiğin atölyeler yapılır'},wallm:{n:'Demir Çit',i:'⛓️',st:30,b:'wallm',d:'Ahşap çitten 3 kat sağlam'},
- fire:{n:'Kamp Ateşi',i:'🔥',st:5,b:'fire',d:'Işık, sıcaklık, et pişirme'},wallw:{n:'Ahşap Çit',i:'🚧',st:30,b:'wallw',d:'Bahçe çiti – zombileri durdurur'},walls:{n:'Taş Duvar',i:'⬜',st:30,b:'walls'},
- door:{n:'Kapı',i:'🚪',st:5,b:'door',d:'Sen geçersin, zombiler geçemez'},box:{n:'Sandık',i:'📦',st:5,b:'box',d:'Eşya sakla'},flare:{n:'İşaret Fişeği',i:'🧨',st:10,use:{flare:1},d:'Kullanınca önüne fırlatırsın, kırmızı yanar. Ekip arkadaşların yerini bir süre haritasında görür. Dikkat: zombiler de görür'},key:{n:'Kilit',i:'🔒',st:5,use:{lock:1},d:'Bir kapının yanında kullan: kapıyı kilitler, yalnızca sen açabilirsin. Ölürsen kilitlerin düşer'},
- coal:{n:'Kömür',i:'⬛',st:60,d:'Kömür damarından (kazma), soba ve şömineden ya da kamp ateşinde odun yakarak'},
- ore:{n:'Demir Cevheri',i:'🟫',st:60,d:'Pas renkli kayalardan kazmayla çıkar (taş kazmayla çok nadir, demir kazmayla kolay); ocakta erit'},
- sulfur:{n:'Kükürt',i:'🟡',st:40,d:'Demir damarlarından yan ürün. Silah atölyesinde kömürle karışıp barut olur'},
- iron:{n:'Demir Külçe',i:'▬',st:40,d:'Ocakta 2 cevher + 1 kömürle erir'},
+ seedb:{n:'Yemiş Çekirdeği',i:'🌰',st:50,use:{plant:'b'},d:'Toprağa ek: yemiş çalısı olur'},sapling:{n:'Fidan',i:'🌱',st:50,use:{plant:'t'},d:'Toprağa dik: ağaç olur'},powder:{n:'Barut',i:'⚫',st:50,d:'Silah atölyesinde kükürt + kömürden yapılır; askeri binalarda nadiren bulunur – demirle mermi olur'},
+ bench:{n:'Çalışma Masası',i:'🛠️',st:1,b:'bench',d:'Temel eşyalar (bıçak, yay, ok, matara, fener, ceket), çit, kapı, sandık, kilit, ocak ve tarifini bildiğin atölyeler yapılır'},wallm:{n:'Demir Çit',i:'⛓️',st:50,b:'wallm',d:'Ahşap çitten 3 kat sağlam'},
+ fire:{n:'Kamp Ateşi',i:'🔥',st:50,b:'fire',d:'Işık, sıcaklık, et pişirme'},wallw:{n:'Ahşap Çit',i:'🚧',st:50,b:'wallw',d:'Bahçe çiti – zombileri durdurur'},walls:{n:'Taş Duvar',i:'⬜',st:50,b:'walls'},
+ door:{n:'Kapı',i:'🚪',st:50,b:'door',d:'Sen geçersin, zombiler geçemez'},box:{n:'Sandık',i:'📦',st:50,b:'box',d:'Eşya sakla'},flare:{n:'İşaret Fişeği',i:'🧨',st:50,use:{flare:1},d:'Kullanınca önüne fırlatırsın, kırmızı yanar. Ekip arkadaşların yerini bir süre haritasında görür. Dikkat: zombiler de görür'},key:{n:'Kilit',i:'🔒',st:50,use:{lock:1},d:'Bir kapının yanında kullan: kapıyı kilitler, yalnızca sen açabilirsin. Ölürsen kilitlerin düşer'},
+ coal:{n:'Kömür',i:'⬛',st:50,d:'Kömür damarından (kazma), soba ve şömineden ya da kamp ateşinde odun yakarak'},
+ ore:{n:'Demir Cevheri',i:'🟫',st:50,d:'Pas renkli kayalardan kazmayla çıkar (taş kazmayla çok nadir, demir kazmayla kolay); ocakta erit'},
+ sulfur:{n:'Kükürt',i:'🟡',st:50,d:'Demir damarlarından yan ürün. Silah atölyesinde kömürle karışıp barut olur'},
+ iron:{n:'Demir Külçe',i:'▬',st:50,d:'Ocakta 2 cevher + 1 kömürle erir'},
  axe2:{n:'Demir Balta',i:'🪓',st:1,w:{t:'m',dmg:30,rng:50,cd:0.5,wood:7,stone:3}},
  pick2:{n:'Demir Kazma',i:'⛏️',st:1,w:{t:'m',dmg:20,rng:48,cd:0.55,wood:2,stone:9,scrap:0.45}},
- hide:{n:'Ham Deri',i:'🟫',st:20,d:'Geyikten çıkar; bıçağın varsa iki kat. Çalışma masasında ceket, giysi atölyesinde zırh ve bot yapılır'},
+ hide:{n:'Ham Deri',i:'🟫',st:50,d:'Geyikten çıkar; bıçağın varsa iki kat. Çalışma masasında ceket, giysi atölyesinde zırh ve bot yapılır'},
  jacket:{n:'Deri Ceket',i:'🧥',st:1,d:'Çantada olması yeter: gece soğuğu seni acıktırmaz, zombi hasarı %15 azalır'},
  armor:{n:'Deri Zırh',i:'🦺',st:1,d:'Çantada olması yeter: zombi hasarı %30 azalır (ceketle birlikte %40)'},
  tezgah:{n:'Tezgah',i:'🪚',st:1,b:'tezgah',d:'Temel eşyalar: bıçak, yay, ok, matara, fener, fişek, ceket'},
@@ -404,8 +404,8 @@ const IT={
  spear2:{n:'Demir Mızrak',i:'🔱',st:1,w:{t:'m',dmg:36,rng:70,cd:0.65,wood:1,stone:1}},
  armor2:{n:'Demir Zırh',i:'🛡️',st:1,d:'Çantada olması yeter: zombi hasarı %45 azalır (ceketle birlikte %50)'},
  boots:{n:'Sessiz Bot',i:'🥾',st:1,d:'Çantada olması yeter: koşarken çıkardığın ses neredeyse yarıya iner, zombiler seni daha geç duyar'},
- jerky:{n:'Kurutulmuş Et',i:'🥓',st:30,use:{food:26,water:-3},d:'Ateş istemez, hafif ve doyurucu'},stew:{n:'Et Yahnisi',i:'🍲',st:10,use:{food:48,water:18,hp:12},d:'Hem doyurur hem susuzluğu giderir, biraz da iyileştirir'},
- trap:{n:'Kapan',i:'🪤',st:5,b:'trap',d:'Yere kur: üstüne basan zombi yaralanır ve sersemler. Üç kez çalışır'},post:{n:'Sokak Lambası',i:'🏮',st:3,b:'post',d:'Geceleri çevresini aydınlatır, yakıt istemez'},
+ jerky:{n:'Kurutulmuş Et',i:'🥓',st:50,use:{food:26,water:-3},d:'Ateş istemez, hafif ve doyurucu'},stew:{n:'Et Yahnisi',i:'🍲',st:50,use:{food:48,water:18,hp:12},d:'Hem doyurur hem susuzluğu giderir, biraz da iyileştirir'},
+ trap:{n:'Kapan',i:'🪤',st:50,b:'trap',d:'Yere kur: üstüne basan zombi yaralanır ve sersemler. Üç kez çalışır'},post:{n:'Sokak Lambası',i:'🏮',st:50,b:'post',d:'Geceleri çevresini aydınlatır, yakıt istemez'},
  wsilah:{n:'Silah Atölyesi',i:'🔫',st:1,b:'wsilah',d:'Yanında tabanca, tüfek, mermi ve demir mızrak yapılır'},wgiysi:{n:'Giysi Atölyesi',i:'🧵',st:1,b:'wgiysi',d:'Yanında deri ve demir zırh, sessiz bot yapılır'},
  wecza:{n:'Ecza ve Mutfak',i:'💊',st:1,b:'wecza',d:'Yanında ilk yardım çantası, kurutulmuş et ve yahni yapılır'},wmuh:{n:'Mühendis Atölyesi',i:'⚙️',st:1,b:'wmuh',d:'Yanında demir çit, kapan ve sokak lambası yapılır'},
  bp_silah:{n:'Tarif: Silah Atölyesi',i:'📜',st:1,use:{learn:'wsilah'},d:'Oku: çalışma masasında Silah Atölyesi kurmayı öğrenirsin. Ölünce unutulur'},
@@ -726,6 +726,12 @@ function rollLoot(kind,rnd){rnd=rnd||Math.random;const tb=LT[kind];const empty=k
   const m={};const o2=[];for(const it of out){if(IT[it.id].st>1&&m[it.id]){m[it.id].n+=it.n;continue;}m[it.id]=it;o2.push(it);}return o2;}
 
 // ---------- inventory ----------
+// ağırlık (kg): çanta 50 kg'a kadar rahat, üstünde yavaşlarsın (en çok %45)
+const WG={wood:0.8,stone:0.8,scrap:0.5,cloth:0.1,iron:1,ore:1.5,coal:0.3,sulfur:0.2,powder:0.05,ammo:0.02,arrow:0.05,meat:0.3,meatr:0.3,berry:0.02,can:0.4,bread:0.3,soda:0.35,water:0.5,band:0.05,med:0.3,canteen:0.6,canteen0:0.3,
+  axe:1.5,axe2:2,pick:2,pick2:2.5,spear:1.5,spear2:2,bat:1.2,knife:0.3,bow:1,pistol:1,rifle:3.5,lamp:0.5,flare:0.3,hide:1,jacket:1.5,armor:4,armor2:7,boots:1,jerky:0.1,stew:0.5,
+  seedb:0.01,sapling:0.3,key:0.05,bench:10,tezgah:10,furnace:12,fire:3,wallw:4,walls:8,wallm:6,door:5,box:4,trap:2,post:4,wsilah:10,wgiysi:10,wecza:10,wmuh:10};
+const WMAX=50;function invWeight(){let w=0;for(const o of inv)if(o)w+=(WG[o.id]??(o.id.startsWith('bp_')?0.05:0.5))*o.n+(IT[o.id].cap?(o.q||0)*0.05:0);return Math.round(w*10)/10;}
+function wSlow(){const w=invWeight();return w<=WMAX?1:Math.max(0.55,1-(w-WMAX)/110);}
 function invCount(id){let n=0;for(const s of inv)if(s&&s.id===id)n+=s.n;return n;}
 function invTake(id,n){for(let i=inv.length-1;i>=0&&n>0;i--){const s=inv[i];if(s&&s.id===id){const t=Math.min(n,s.n);s.n-=t;n-=t;if(s.n<=0)inv[i]=null;}}}
 const hotOk=id=>{const d=IT[id];return !!(d&&(d.use||d.w||d.b||id==='lamp'));};
@@ -749,7 +755,7 @@ function invAdd(it){invAdd.blk=null;
   if(it.n-n>0)bagWarn();return n;
 }
 function give(id,n,silent){const left=invAdd({id,n});const got=n-left;if(got&&!silent)feed('+'+got+' '+IT[id].i+' '+IT[id].n);if(left&&id==='water'){if(invAdd.wm)toast(invAdd.wm);return;}if(left){const bl=invAdd.blk;dropShared(P.x,P.y,[{id,n:left}]);bigToast(bl?longMsg(id)+' – '+IT[id].n+' yere bırakıldı':'🎒 Çanta dolu – '+IT[id].n+' yere bırakıldı');snd('low');}}
-const cleanItems=a=>(Array.isArray(a)?a:[]).filter(it=>it&&IT[it.id]&&it.n>0).slice(0,30).map(it=>{const o={id:it.id,n:Math.min(IT[it.id].st*30,Math.floor(it.n))};if(it.mag!=null)o.mag=it.mag|0;if(it.q!=null)o.q=it.q|0;if(it.dq)o.dq=1;return o;});
+const cleanItems=a=>(Array.isArray(a)?a:[]).filter(it=>it&&IT[it.id]&&it.n>0).slice(0,60).map(it=>{const o={id:it.id,n:Math.min(IT[it.id].st*30,Math.floor(it.n))};if(it.mag!=null)o.mag=it.mag|0;if(it.q!=null)o.q=it.q|0;if(it.dq)o.dq=1;return o;});
 function dropShared(x,y,items,kind){if(!items.length)return;if(NET.on){if(kind!=='body')NET.lastDrop=items.map(o=>({...o}));send({t:'gdrop',x:Math.round(x+(Math.random()-0.5)*20),y:Math.round(y+(Math.random()-0.5)*20),kind:kind||'bag',items:cleanItems(items)});return;}dropBag(x,y,items,kind);}
 function houseOwner(h){return null;}
 function isStash(c){return !!(c&&c.f&&c.house);}
@@ -991,7 +997,8 @@ function update(dt){netTick(dt);
     let m=Math.hypot(mx,my);if(m>1){mx/=m;my/=m;m=1;}
     if(P.sta<=3&&!P.exh){P.exh=true;feed('😮‍💨 Nefes nefese kaldın');}if(P.exh&&P.sta>25)P.exh=false;
     const sprint=(m>0.92||keys.ShiftLeft)&&!P.exh&&m>0.1;P.spr=sprint;const hIn=houses.find(h=>P.x>h.x&&P.x<h.x+h.w&&P.y>h.y&&P.y<h.y+h.h)||null;const inH=!!hIn;
-    const sp=(sprint&&!P.drawing?160:100)*(P.hp<25?0.8:1)*(P.exh?0.82:1)*(P.drawing?0.55:1);
+    const wsl=wSlow();if(wsl<1&&!P.heavy){P.heavy=1;toast('⚖️ Çantan ağır – yavaşladın');}else if(wsl>=1)P.heavy=0;
+    const sp=(sprint&&!P.drawing?160:100)*wsl*(P.hp<25?0.8:1)*(P.exh?0.82:1)*(P.drawing?0.55:1);
     if(P.hitT>0){P.hitT-=dt;P.x+=(P.kbx||0)*dt;P.y+=(P.kby||0)*dt;P.kbx*=0.82;P.kby*=0.82;mx*=0.25;my*=0.25;}
     P.x+=mx*sp*dt;P.y+=my*sp*dt;P.moving=m>0.1;if(P.moving)stats.dist=(stats.dist||0)+Math.hypot(mx,my)*sp*dt;if(sprint&&P.moving&&!P.inH&&(P.stepN=(P.stepN||0)-dt)<=0){P.stepN=0.6;noise(P.x,P.y,110);}if(P.moving)P.walk+=dt*(sprint?14:10)*(P.exh?0.8:1);
     if(P.moving){P.stepD=(P.stepD||0)+Math.hypot(mx,my)*sp*dt;const sl=sprint?38:29;if(P.stepD>=sl){P.stepD-=sl;if(!inH||true)snd(sprint?'run':'step');}
@@ -1123,7 +1130,7 @@ function interact(){
   const n=near;if(!n)return;
   if(n.t==='hdoor'){toggleDoor(n.d);return;}
   if(n.t==='sdoor'){const s=n.s;if(lockedOut(s))return;if(s.open){const b=doorBlocked(s);if(b){toast(b);return;}s.open=false;}else s.open=true;send({t:'door',x:s.x,y:s.y,op:s.open?1:0});snd('door');save();return;}
-  if(n.t==='cont'){if(n.c.f&&!n.c.searched){if(!P.search){P.search={c:n.c,t:0,dur:n.c.kind==='crate'||n.c.kind==='silah'?1.8:1.2};snd('search');}}else openInv('cont',n.c);}
+  if(n.t==='cont'){if(n.c.f&&!n.c.searched){if(!P.search){P.search={c:n.c,t:0,dur:n.c.kind==='crate'||n.c.kind==='silah'?1.8:1.2};snd('search');}}else openInv('cont',boxRoot(n.c));}
   else if(n.t==='bench'){craftSt=n.st||craftSt;craftCat=null;craftSel=null;openInv('inv');setTab('craft');setTimeout(()=>{const h=document.querySelector('#craftBox .wsH');if(h)h.scrollIntoView({block:'start'});},50);}
   else if(n.t==='fireui'){openFire(n.s);}
   else if(n.t==='cook'){const k=invCount('meatr');invTake('meatr',k);give('meat',k);stats.cook=(stats.cook||0)+k;snd('cook');}
@@ -1250,6 +1257,12 @@ function drawCarcass(c){const a=((c.x*7.13+c.y*3.7)%6.283),full=c.items.length>0
   g.fillStyle='#eee';g.beginPath();g.arc(-15,0,2.6,0,7);g.fill();
   if(!full){g.strokeStyle='rgba(220,200,180,.7)';g.lineWidth=1;for(let k=-8;k<=8;k+=4){g.beginPath();g.moveTo(k,-6);g.lineTo(k+1,6);g.stroke();}}
   g.restore();if(full){g.strokeStyle='rgba(255,220,80,'+(0.35+Math.sin(gameT*5)*0.25)+')';g.lineWidth=2;g.beginPath();g.ellipse(c.x,c.y,24,15,0,0,7);g.stroke();}}
+function drawBigCrateTop(a,b,h){const x0=Math.min(a.x,b.x)-h,y0=Math.min(a.y,b.y)-h,w=Math.abs(a.x-b.x)+h*2,hh=Math.abs(a.y-b.y)+h*2,hor=w>=hh;
+  g.fillStyle='#8a5a2c';g.fillRect(x0,y0,w,hh);g.fillStyle='#a8743c';if(hor){for(let k=y0+3;k<y0+hh-3;k+=7.5)g.fillRect(x0+3,k,w-6,5.5);}else{for(let k=x0+3;k<x0+w-3;k+=7.5)g.fillRect(k,y0+3,5.5,hh-6);}
+  g.fillStyle='#4a4e54';if(hor){for(const f of [0.22,0.78])g.fillRect(x0+w*f-2.5,y0,5,hh);}else{for(const f of [0.22,0.78])g.fillRect(x0,y0+hh*f-2.5,w,5);}
+  g.strokeStyle='#3a2210';g.lineWidth=2.2;g.strokeRect(x0,y0,w,hh);g.strokeStyle='rgba(58,34,16,.6)';g.lineWidth=1.2;g.strokeRect(x0+3,y0+3,w-6,hh-6);
+  const cx=x0+w/2,cy=y0+hh/2;g.fillStyle='#c9a24a';g.fillRect(cx-5,cy-4,10,8);g.fillStyle='#3a2a10';g.fillRect(cx-1.2,cy-1.5,2.4,4);
+  g.fillStyle='#2e3236';for(const [px,py] of [[x0+4,y0+4],[x0+w-4,y0+4],[x0+4,y0+hh-4],[x0+w-4,y0+hh-4]]){g.beginPath();g.arc(px,py,1.8,0,7);g.fill();}}
 function drawCrateTop(x,y,h,al){g.fillStyle='#a0703a';g.fillRect(x-h,y-h,h*2,h*2);g.strokeStyle='#4a2a10';g.lineWidth=2;g.strokeRect(x-h,y-h,h*2,h*2);
   g.fillStyle='#b8844a';for(let k=-h+2;k<h-2;k+=7.5){g.fillRect(x-h+2,y+k,h*2-4,5.5);}g.strokeStyle='#5a3a18';g.lineWidth=3;g.beginPath();g.moveTo(x-h+2,y-h+2);g.lineTo(x+h-2,y+h-2);g.moveTo(x+h-2,y-h+2);g.lineTo(x-h+2,y+h-2);g.stroke();
   g.strokeStyle='#4a2a10';g.lineWidth=1.5;g.strokeRect(x-h+2,y-h+2,h*2-4,h*2-4);g.fillStyle='#3a3a3a';for(const [a,b] of [[-1,-1],[1,-1],[-1,1],[1,1]]){g.beginPath();g.arc(x+a*(h-4),y+b*(h-4),1.6,0,7);g.fill();}}
@@ -1509,7 +1522,7 @@ function draw(){
     else if(s.t==='walls'){g.fillStyle='#8a8a86';g.fillRect(s.x-h,s.y-h,h*2,h*2);g.strokeStyle='#5a5a56';g.lineWidth=2;g.strokeRect(s.x-h,s.y-h,h*2,h*2);g.beginPath();g.moveTo(s.x-h,s.y);g.lineTo(s.x+h,s.y);g.moveTo(s.x,s.y-h);g.lineTo(s.x,s.y);g.moveTo(s.x-h/2,s.y);g.lineTo(s.x-h/2,s.y+h);g.moveTo(s.x+h/2,s.y);g.lineTo(s.x+h/2,s.y+h);g.stroke();}
     else if(s.t==='door'){if(s.open&&fenceN(s)){const n=fenceN(s),PH=30/K,x=s.x,y=s.y,hz=n.w||n.e||!(n.n||n.s);if(hz){g.fillStyle='#7a4e24';g.fillRect(x-20,y-PH*0.86,5,PH*0.8);for(const r of [0.3,0.7]){g.fillStyle='#8a5a2a';g.fillRect(x-19,y-PH*r-24,4,26);}fPost(x-20,y,PH+6);fPost(x+20,y,PH+6);}else{fPost(x,y-20,PH+6);g.fillStyle='#8a5a2a';for(const r of [0.3,0.7])g.fillRect(x,y-20-PH*r,30,5);fPost(x,y+20,PH+6);}}else if(s.open){const hz=!!(stAt(s.x-40,s.y)||stAt(s.x+40,s.y));g.fillStyle='#5a3a1a';if(hz){g.fillRect(s.x-h,s.y-h,5,h*2);g.fillRect(s.x+h-5,s.y-h,5,h*2);g.fillStyle='#8a5a2a';g.fillRect(s.x-h+5,s.y-h-28,6,32);}else{g.fillRect(s.x-h,s.y-h,h*2,5);g.fillRect(s.x-h,s.y+h-5,h*2,5);g.fillStyle='#8a5a2a';g.fillRect(s.x-h-28,s.y-h+5,32,6);}}
       else if(fenceN(s))drawGate(s);else{g.fillStyle='#4a2e14';g.fillRect(s.x-h,s.y-h,h*2,h*2);g.fillStyle='#7a5028';g.fillRect(s.x-h+3,s.y-h+3,h*2-6,h*2-6);g.strokeStyle='#4a2e14';g.lineWidth=1.5;g.beginPath();for(let k=1;k<4;k++){g.moveTo(s.x-h+3,s.y-h+3+k*(h*2-6)/4);g.lineTo(s.x+h-3,s.y-h+3+k*(h*2-6)/4);}g.stroke();}}
-    else if(s.t==='box'){drawCrateTop(s.x,s.y,h);}
+    else if(s.t==='box'){const q=boxPairs().get(s);if(!q)drawCrateTop(s.x,s.y,h);else if(q.p)drawBigCrateTop(s,q.m,h);}
     if(s.hp<s.mhp){g.fillStyle='#000a';g.fillRect(s.x-16,s.y-h-7,32,4);g.fillStyle='#e9a23b';g.fillRect(s.x-16,s.y-h-7,32*s.hp/s.mhp,4);}g.restore();}});}
   // furniture
   for(const h of houses){if(!inV(h.x+h.w/2,h.y+h.h/2,h.w)||h.ra>0.97)continue;for(const f of h.furn){const ht=FH[f.type]||16;dl.push({y:f.ry+f.rh,f:()=>{g.fillStyle=FC[f.type]||'#3a2a1a';g.fillRect(f.rx,f.ry+f.rh-ht/K,f.rw,ht/K);g.save();g.translate(0,-ht/K);drawFurn(f);g.restore();}});}}
@@ -2237,7 +2250,7 @@ $('plNo').addEventListener('click',()=>{placing=null;updPlaceUI();});
 let invMode='inv',openCont=null,selSlot=-1;
 function openInv(mode,cont){invMode=mode;openCont=cont||null;selSlot=-1;$('invM').classList.remove('hidden');
   $('tabs').classList.toggle('hidden',mode==='cont');$('contBox').classList.toggle('hidden',mode!=='cont');
-  if(mode==='cont'){$('craftBox').classList.add('hidden');$('invBox').classList.add('hidden');{const st=cont.kind==='box'||isStash(cont);$('showMine').classList.toggle('hidden',!st);$('showMine').classList.remove('on');}$('invTitle').innerHTML=deEmoji(cont.f?('🔍 '+FD[cont.f.type].n+(cont.items.length?'':' – boş')):{cab:'🗄️ Dolap',fridge:'🧊 Buzdolabı',crate:'🧰 Askeri Sandık',bag:'📦 Yere bırakılanlar',zbag:'🎒 Zombinin çantası',box:'📦 Sandığın',body:'🎒 Senin eşyaların',deer:'🦌 Geyik'}[cont.kind]||'Kutu');$('contLbl').innerHTML=deEmoji(isStash(cont)?'Dokun: al — bırakmak için "Çantamdan koy"':cont.kind==='box'?'Sandık içeriği (dokun: al) — bırakmak için "Çantamdan koy"':'İçindekiler (dokun: al)');}
+  if(mode==='cont'){$('craftBox').classList.add('hidden');$('invBox').classList.add('hidden');{const st=cont.kind==='box'||isStash(cont);$('showMine').classList.toggle('hidden',!st);$('showMine').classList.remove('on');}$('invTitle').innerHTML=deEmoji(cont.f?('🔍 '+FD[cont.f.type].n+(cont.items.length?'':' – boş')):{cab:'🗄️ Dolap',fridge:'🧊 Buzdolabı',crate:'🧰 Askeri Sandık',bag:'📦 Yere bırakılanlar',zbag:'🎒 Zombinin çantası',box:boxTitle(cont),body:'🎒 Senin eşyaların',deer:'🦌 Geyik'}[cont.kind]||'Kutu');$('contLbl').innerHTML=deEmoji(isStash(cont)?'Dokun: al — bırakmak için "Çantamdan koy"':cont.kind==='box'?'Sandık içeriği (dokun: al) — bırakmak için "Çantamdan koy"':'İçindekiler (dokun: al)');}
   else{$('invTitle').innerHTML='Envanter';setTab('inv');}
   renderInv();}
 function setTab(t){for(const b of $('tabs').children)b.classList.toggle('on',b.dataset.tab===t);$('invBox').classList.toggle('hidden',t!=='inv');$('craftBox').classList.toggle('hidden',t!=='craft');if(t==='craft')renderCraft();else if(t==='inv')renderInv();}
@@ -2261,9 +2274,9 @@ function renderPack(){const el=$('packV');if(!el)return;if(invMode==='cont'){el.
   if(selSlot>=0)for(const [o,s] of [[W,PKS.W],[T,PKS.T],[C,PKS.C],[B,PKS.B],[Kn,PKS.K]])if(o&&o.i===selSlot){X.save();X.strokeStyle='rgba(255,194,122,.9)';X.lineWidth=2;X.setLineDash([4,3]);X.beginPath();X.arc(ox+s.x,oy+s.y,Math.min(40,s.sz*0.4),0,7);X.stroke();X.restore();}
   PKH=[[Kn,ox+30,0,ox+66,55],[C,ox+8,oy+120,ox+62,oy+182],[W||T2,ox+50,oy+50,ox+107,oy+180],[T,ox+107,oy+50,ox+170,oy+180]];}
 function slotHtml(it,i,cls){const d=it&&IT[it.id];let sub='';if(it){if(d.w&&d.w.mag!=null)sub=it.mag+'/'+d.w.mag;else if(d.cap)sub=(it.q||0)+'/'+d.cap;else if(it.n>1)sub=it.n;}return `<button class="sl ${cls||''}" data-i="${i}">${it?ico(it.id):''}<small>${sub}</small></button>`;}
-function renderInv(){renderPack();
+function renderInv(){renderPack();if(invMode==='cont'&&openCont&&openCont.kind==='box')$('invTitle').innerHTML=deEmoji(boxTitle(openCont));
   const hdr=t=>`<div style="grid-column:1/-1;font-size:11px;font-weight:800;opacity:.85;margin:4px 0 0">${t}</div>`;
-  $('invGrid').innerHTML=deEmoji(hdr('✋ Elinde (alt çubuk)')+inv.slice(0,6).map((it,i)=>slotHtml(it,i,'hb '+(i===hotSel&&!P.fist?'act ':'')+(i===selSlot?'sel':''))).join('')+hdr('🎒 Çanta')+inv.slice(6).map((it,k)=>slotHtml(it,k+6,k+6===selSlot?'sel':'')).join(''));
+  $('invGrid').innerHTML=deEmoji(hdr('✋ Elinde (alt çubuk)')+inv.slice(0,6).map((it,i)=>slotHtml(it,i,'hb '+(i===hotSel&&!P.fist?'act ':'')+(i===selSlot?'sel':''))).join('')+hdr('🎒 Çanta'+(()=>{const w=invWeight();return `<span style="float:right;font-weight:800;color:${w>WMAX?'#ff8a5a':w>WMAX*0.8?'#ffc85a':'#cfe6b0'}">⚖️ ${w} / ${WMAX} kg${w>WMAX?' – yavaşsın':''}</span>`;})())+inv.slice(6).map((it,k)=>slotHtml(it,k+6,k+6===selSlot?'sel':'')).join(''));
   if(invMode==='cont'&&openCont){$('contGrid').innerHTML=openCont.items.length?openCont.items.map((it,i)=>slotHtml(it,i)).join(''):'<div style="grid-column:1/-1;opacity:.6;font-size:13px;padding:10px">Boş</div>';}
   const ia=$('itemAct');const it=inv[selSlot];
   if(it){const d=IT[it.id];let h=`<span class="nm"><img class="fi" src="${d.img||''}"> ${d.n}${it.n>1?' ×'+it.n:''}${d.w?` <small style="opacity:.7">· ${d.w.dmg} hasar</small>`:''}${d.d?`<br><small style="opacity:.7;font-weight:500">${d.d}</small>`:''}</span>`;
@@ -2284,11 +2297,18 @@ $('invGrid').addEventListener('click',e=>{const b=e.target.closest('.sl');if(!b)
 $('itemAct').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a,it=inv[selSlot];if(!it)return;
   if(a==='use'){useItem(selSlot);if(!inv[selSlot])selSlot=-1;}
   else if(a==='equip'){let t=selSlot;if(t>=6){let free=inv.slice(0,6).indexOf(null);if(free<0)free=hotSel;[inv[free],inv[t]]=[inv[t],inv[free]];t=free;}hotSel=t;P.fist=false;closeInv();if(IT[inv[t].id].b){placing={slot:t,id:inv[t].id,wx:null};updPlaceUI();}else{placing=null;updPlaceUI();}renderHot();return;}
-  else if(a==='store'){if(openCont.items.length>=24){toast('Dolap dolu');return;}openCont.items.push(it);inv[selSlot]=null;selSlot=-1;compactCont(openCont);syncCont(openCont);save();}
+  else if(a==='store'){const cap=openCont.kind==='box'?boxCap(openCont):24;const t2=[...openCont.items,it];const tmp={items:t2};compactCont(tmp);if(tmp.items.length>cap){toast(openCont.kind==='box'?'📦 Sandık dolu ('+cap+' yer)':'Dolap dolu');return;}openCont.items.push(it);inv[selSlot]=null;selSlot=-1;compactCont(openCont);syncCont(openCont);save();}
   else if(a==='drop'){dropShared(P.x,P.y,[it]);inv[selSlot]=null;selSlot=-1;}
   else if(a==='drop1'||a==='droph'){const k=a==='drop1'?1:Math.floor(it.n/2);dropShared(P.x,P.y,[{id:it.id,n:k}]);it.n-=k;if(it.n<=0){inv[selSlot]=null;selSlot=-1;}feed('⬇ '+k+' '+IT[it.id].i+' '+IT[it.id].n+' yere bırakıldı');}
   renderInv();renderHot();});
-function compactCont(c){const m={};const out=[];for(const it of c.items){const d=IT[it.id];if(d.st>1){if(m[it.id]){m[it.id].n+=it.n;continue;}m[it.id]={...it};out.push(m[it.id]);}else out.push(it);}c.items.length=0;c.items.push(...out);}
+// sandık: 20 yer; iki sandık yan yana gelirse büyük sandık olur (50 yer, eşyalar soldaki/üstteki sandıkta durur)
+let BOXP=new Map(),boxPT=-1;function boxPairs(){if(boxPT===gameT)return BOXP;boxPT=gameT;BOXP=new Map();const bs=structs.filter(o=>!o.dead&&o.t==='box').sort((a,b)=>a.x-b.x||a.y-b.y);
+  for(const a of bs){if(BOXP.has(a))continue;for(const b of bs){if(b===a||BOXP.has(b))continue;const dx=b.x-a.x,dy=b.y-a.y;if((dx>0&&dx<=46&&Math.abs(dy)<=8)||(dy>0&&dy<=46&&Math.abs(dx)<=8)){BOXP.set(a,{m:b,p:true});BOXP.set(b,{m:a,p:false});break;}}}return BOXP;}
+function boxTitle(c){return (c.st&&boxPairs().has(c.st)?'📦 Büyük sandık':'📦 Sandığın')+' ('+c.items.length+'/'+boxCap(c)+')';}
+function boxCap(c){const st=c.st;return st&&boxPairs().has(st)?50:20;}
+function boxRoot(c){if(!c||c.kind!=='box'||!c.st)return c;const q=boxPairs().get(c.st);if(!q||q.p)return c;const pr=q.m.cont;if(c.items.length){pr.items.push(...c.items);c.items.length=0;compactCont(pr);syncCont(c);syncCont(pr);}return pr;}
+function compactCont(c){const m={};const out=[];for(const it of c.items){const d=IT[it.id];if(d.st>1){if(m[it.id]){m[it.id].n+=it.n;continue;}m[it.id]={...it};out.push(m[it.id]);}else out.push(it);}
+  const o2=[];for(const it of out){const st=IT[it.id].st;if(st>1&&it.n>st){let n=it.n;while(n>0){const k=Math.min(st,n);o2.push({...it,n:k});n-=k;}}else o2.push(it);}c.items.length=0;c.items.push(...o2);}
 $('contGrid').addEventListener('click',e=>{const b=e.target.closest('.sl');if(!b||!openCont)return;const i=+b.dataset.i;const it=openCont.items[i];if(!it)return;const left=invAdd(it);
   if(left===it.n){toast(invAdd.wm||(invAdd.blk?longMsg(it.id):'Çanta dolu'));return;}const before=openCont.items.map(o=>({...o}));feed('+'+(it.n-left)+' '+IT[it.id].i+' '+IT[it.id].n);const tk=[{id:it.id,n:it.n-left}];if(['bag','zbag','body','deer'].includes(openCont.kind))kneel('pick',0.6);if(left)it.n=left;else openCont.items.splice(i,1);takeSync(openCont,before,tk);snd('loot');renderInv();renderHot();});
 $('showMine').addEventListener('click',()=>{const on=$('invBox').classList.toggle('hidden');$('showMine').classList.toggle('on',!on);if(!on)renderInv();});

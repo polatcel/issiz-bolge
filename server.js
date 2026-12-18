@@ -319,7 +319,7 @@ function handle(c, m) {
       if (lk && lk !== c.uid && !br) { c.json({ t: 'hdoor', i, op: cur[1], br: cur[2], lk, ln }); return; } // başkasının kilidi
       if (br) lk = ln = null; else if (m.lk && !lk && c.uid) { lk = c.uid; ln = c.name; }
       const e = lk ? [i, m.op ? 1 : 0, br, lk, ln] : [i, m.op ? 1 : 0, br]; r.hdoors.set(i, e); dirty = true; bc(r, { t: 'hdoor', i, op: e[1], br, lk, ln }, c); } break;
-    case 'stash': if (r) { const k = String(m.k || ''); if (!/^(\d{1,4}:\d{1,2}|b-?\d{1,5}_-?\d{1,5})$/.test(k)) return; const items = cleanItems(m.items).slice(0, 24);
+    case 'stash': if (r) { const k = String(m.k || ''); if (!/^(\d{1,4}:\d{1,2}|b-?\d{1,5}_-?\d{1,5})$/.test(k)) return; const items = cleanItems(m.items).slice(0, 60);
       if (!r.stash.has(k) && r.stash.size > 40000) return;
       r.stash.set(k, items); dirty = true; bc(r, { t: 'stash', k, items }, c); } break;
     // dolaptan alma: ilk açan içeriği bildirir, sonra sunucu neyin kaldığını tutar; olmayanı alan geri verir
@@ -337,8 +337,8 @@ function handle(c, m) {
   }
 }
 function homesList(r) { return [...r.homes].map(([i, v]) => [i, v.uid, v.name]); }
-function cleanItems(a) { return (Array.isArray(a) ? a : []).slice(0, 30).map(it => {
-  const o = { id: String(it && it.id || '').replace(/[^a-z]/g, '').slice(0, 10), n: Math.max(0, Math.min(9999, Math.floor(num(it && it.n)))) };
+function cleanItems(a) { return (Array.isArray(a) ? a : []).slice(0, 60).map(it => {
+  const o = { id: String(it && it.id || '').replace(/[^a-z0-9_]/g, '').slice(0, 12), n: Math.max(0, Math.min(9999, Math.floor(num(it && it.n)))) };
   if (it && it.mag != null) o.mag = Math.max(0, Math.min(99, Math.floor(num(it.mag)))); if (it && it.q != null) o.q = Math.max(0, Math.min(9, Math.floor(num(it.q)))); return o; }).filter(o => o.id && o.n > 0); }
 function joinRoom(c, room) {
   // aynı oyuncunun eski (kopmuş ama kapanmamış) bağlantısı odada hayalet olarak kalmasın
