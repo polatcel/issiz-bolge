@@ -1543,9 +1543,9 @@ function draw(){
   if(P.say&&P.say.t>gameT&&P.alive)drawSay(P.x,P.y,P.say.msg);if(NET.on)for(const q of NET.players.values())if(q.say&&q.say.t>gameT&&q.alive&&inV(q.x,q.y,60))drawSay(q.x,q.y,q.say.msg);
   // dropped bags: ağaç tepesinin altında kalmasın diye tekrar çizilir – ama üstünde biri duruyorsa çizilmez (karakter önde kalsın)
   for(const c of containers){if(!(c.kind==='bag'||c.kind==='body')||!inV(c.x,c.y,30))continue;if(bagOcc(c))continue;drawDropBag(c);}
-  function drawDropBag(c){const has=c.items.length,on=bagOcc(c,24);
+  function drawDropBag(c){const has=c.items.length;
     if(has&&c.kind!=='deer'){g.fillStyle='rgba(255,220,80,.18)';g.beginPath();g.arc(c.x,c.y,18,0,7);g.fill();g.strokeStyle='rgba(255,220,80,'+(0.45+Math.sin(gameT*5)*0.3)+')';g.lineWidth=2;g.beginPath();g.arc(c.x,c.y,17,0,7);g.stroke();}
-    if(on)return;g.globalAlpha=has?1:0.4;sprW({bag:'💼',body:'🎒',deer:'🦌'}[c.kind],c.x,c.y+6,c.kind==='deer'?24:22);g.globalAlpha=1;}
+    g.globalAlpha=has?1:0.4;sprW({bag:'💼',body:'🎒',deer:'🦌'}[c.kind],c.x,c.y+6,c.kind==='deer'?24:22);g.globalAlpha=1;}
   // roofs
   for(const h of houses){if(h.ra<0.02||!inV(h.x+h.w/2,h.y+h.h/2,h.w))continue;const hid=(x,y)=>x>h.x-14&&x<h.x+h.w+14&&y>h.y-WH/K-14&&y<h.y+46&&!(x>h.x&&x<h.x+h.w&&y>h.y&&y<h.y+h.h);const occ=(P.alive&&hid(P.x,P.y))||nearZ.some(z=>hid(z.x,z.y));g.globalAlpha=occ?Math.min(h.ra,0.32):h.ra;g.save();g.translate(0,-WH/K);const x0=h.x-8,y0=h.y-8,w=h.w+16,hh=h.h+16;const horiz=w>=hh;
     const half=(a,b,c1,c2)=>{const gr=horiz?g.createLinearGradient(0,a,0,b):g.createLinearGradient(a,0,b,0);gr.addColorStop(0,c1);gr.addColorStop(1,c2);return gr;};
