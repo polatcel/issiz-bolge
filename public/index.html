@@ -386,12 +386,13 @@ const IT={
  bow:{n:'Yay',i:'🏹',st:1,w:{t:'r',dmg:40,rng:500,cd:0.85,ammo:'arrow',spr:0.045,noise:120}},
  pistol:{n:'Tabanca',i:'🔫',st:1,w:{t:'r',dmg:32,rng:640,cd:0.28,ammo:'ammo',mag:12,spr:0.06,noise:650,rl:1.4}},
  rifle:{n:'Tüfek',i:'🎯',st:1,w:{t:'r',dmg:80,rng:980,cd:0.95,ammo:'ammo',mag:5,spr:0.012,noise:950,rl:2.2}},
- seedb:{n:'Yemiş Çekirdeği',i:'🌰',st:40,use:{plant:'b'},d:'Toprağa ek: yemiş çalısı olur'},sapling:{n:'Fidan',i:'🌱',st:20,use:{plant:'t'},d:'Toprağa dik: ağaç olur'},powder:{n:'Barut',i:'⚫',st:60,d:'Kayaları kazmayla kırarken nadiren çıkar – mermi yapımında'},
+ seedb:{n:'Yemiş Çekirdeği',i:'🌰',st:40,use:{plant:'b'},d:'Toprağa ek: yemiş çalısı olur'},sapling:{n:'Fidan',i:'🌱',st:20,use:{plant:'t'},d:'Toprağa dik: ağaç olur'},powder:{n:'Barut',i:'⚫',st:60,d:'Silah atölyesinde kükürt + kömürden yapılır; nadiren kayalardan ve çekmecelerden de çıkar – demirle mermi olur'},
  bench:{n:'Çalışma Masası',i:'🛠️',st:1,b:'bench',d:'Temel eşyalar (bıçak, yay, ok, matara, fener, ceket), çit, kapı, sandık, kilit, ocak ve tarifini bildiğin atölyeler yapılır'},wallm:{n:'Demir Çit',i:'⛓️',st:30,b:'wallm',d:'Ahşap çitten 3 kat sağlam'},
  fire:{n:'Kamp Ateşi',i:'🔥',st:5,b:'fire',d:'Işık, sıcaklık, et pişirme'},wallw:{n:'Ahşap Çit',i:'🚧',st:30,b:'wallw',d:'Bahçe çiti – zombileri durdurur'},walls:{n:'Taş Duvar',i:'⬜',st:30,b:'walls'},
  door:{n:'Kapı',i:'🚪',st:5,b:'door',d:'Sen geçersin, zombiler geçemez'},box:{n:'Sandık',i:'📦',st:5,b:'box',d:'Eşya sakla'},flare:{n:'İşaret Fişeği',i:'🧨',st:10,use:{flare:1},d:'Kullanınca önüne fırlatırsın, kırmızı yanar. Ekip arkadaşların yerini bir süre haritasında görür. Dikkat: zombiler de görür'},key:{n:'Kilit',i:'🔒',st:5,use:{lock:1},d:'Bir kapının yanında kullan: kapıyı kilitler, yalnızca sen açabilirsin. Ölürsen kilitlerin düşer'},
  coal:{n:'Kömür',i:'⬛',st:60,d:'Kömür damarından (kazma), soba ve şömineden ya da kamp ateşinde odun yakarak'},
- ore:{n:'Demir Cevheri',i:'🟫',st:60,d:'Pas renkli kayalardan yalnız kazmayla çıkar; ocakta erit'},
+ ore:{n:'Demir Cevheri',i:'🟫',st:60,d:'Pas renkli kayalardan kazmayla çıkar (taş kazmayla çok nadir, demir kazmayla kolay); ocakta erit'},
+ sulfur:{n:'Kükürt',i:'🟡',st:40,d:'Demir damarlarından yan ürün. Silah atölyesinde kömürle karışıp barut olur'},
  iron:{n:'Demir Külçe',i:'▬',st:40,d:'Ocakta 2 cevher + 1 kömürle erir'},
  axe2:{n:'Demir Balta',i:'🪓',st:1,w:{t:'m',dmg:30,rng:50,cd:0.5,wood:7,stone:3}},
  pick2:{n:'Demir Kazma',i:'⛏️',st:1,w:{t:'m',dmg:20,rng:48,cd:0.55,wood:2,stone:9,scrap:0.45}},
@@ -421,7 +422,7 @@ const RC=[ // st: hangi istasyonun yanında yapılır (yoksa elle). bench = çal
  {o:'furnace',st:'bench',c:{stone:30,scrap:5}},
  {o:'knife',st:'bench',c:{scrap:3,wood:1}},{o:'bow',st:'bench',c:{wood:12,cloth:3}},{o:'arrow',st:'bench',n:5,c:{wood:2,stone:1}},{o:'pistol',st:'wsilah',c:{scrap:35,wood:4}},{o:'rifle',st:'wsilah',c:{scrap:60,wood:10,cloth:2}},
  {o:'canteen',st:'bench',c:{cloth:3,scrap:2}},{o:'lamp',st:'bench',c:{cloth:2,scrap:3}},{o:'flare',k:'flare_ws',st:'bench',n:3,c:{scrap:2,powder:1}},{o:'jacket',st:'bench',c:{hide:3,cloth:2}},{o:'armor',st:'wgiysi',c:{hide:5,cloth:2,scrap:3}},
- {o:'axe2',st:'furnace',c:{iron:3,wood:3}},{o:'pick2',st:'furnace',c:{iron:3,wood:3}},{o:'wallm',st:'wmuh',c:{scrap:6,wood:2}},{o:'ammo',st:'wsilah',n:3,c:{scrap:2,powder:1}}
+ {o:'axe2',st:'furnace',c:{iron:3,wood:3}},{o:'pick2',st:'furnace',c:{iron:3,wood:3}},{o:'wallm',st:'wmuh',c:{scrap:6,wood:2}},{o:'ammo',st:'wsilah',n:5,c:{iron:1,powder:1}},{o:'powder',st:'wsilah',n:2,c:{sulfur:1,coal:1}}
   ,{o:'wsilah',st:'bench',bp:'wsilah',c:{wood:20,scrap:15,iron:2}},{o:'wgiysi',st:'bench',bp:'wgiysi',c:{wood:15,cloth:10,scrap:4}},{o:'wecza',st:'bench',bp:'wecza',c:{wood:12,stone:8,scrap:6}},{o:'wmuh',st:'bench',bp:'wmuh',c:{wood:20,scrap:20,iron:3}},
   {o:'spear2',st:'wsilah',c:{iron:2,wood:4}},{o:'armor2',st:'wgiysi',c:{iron:4,hide:3,cloth:2}},{o:'boots',st:'wgiysi',c:{hide:2,cloth:3}},
   {o:'med',st:'wecza',c:{band:2,cloth:2,coal:1}},{o:'jerky',st:'wecza',n:3,c:{meatr:2,coal:1}},{o:'stew',st:'wecza',c:{meat:1,berry:3}},
@@ -936,7 +937,7 @@ function attack(){
     if(best.amt<=0){best.dead=true;best.gone=true;if(best.st)unplant(best);else markCut('t',best.ti);give('sapling',1+(Math.random()<0.4?1:0));best.fall=1.3;best.dust=0;best.fa=Math.atan2(best.y-P.y,best.x-P.x)+(Math.random()-0.5)*0.6;best.resp=gameT+600+Math.random()*900;best.gw=1;snd('fall');feed('🌲 Ağaç devrildi');}}
   else if(best.k==='rock'){const pk0=it&&(it.id==='pick'||it.id==='pick2');const n=pk0?Math.min(best.amt,toolN(it.id,w.stone||1)):(Math.random()<0.22?1:0);// kazmasız: ~4-5 vuruşta 1 taş
     if(!pk0&&!handHint.r){handHint.r=1;toast('⛏️ Kazmasız taş zor çıkar – taş kazma yap (🪵5 🪨2)');}best.amt-=n;if(n)give('stone',n);{const pk=pk0,ot=rockOre(best);if(pk&&Math.random()<0.1){give('powder',1);feed('⚫ Taşın içinden barut çıktı');}
-      if(ot&&pk){if(ot==='iron'){if(best.oreN==null)best.oreN=2+(((best.seed||0)*7919|0)%3);if(best.oreN>0&&Math.random()<(it.id==='pick2'?0.55:0.35)){best.oreN--;give('ore',1);feed('🟫 Demir cevheri çıktı'+(best.oreN?'':' – bu damar tükendi'));}}else if(ot==='coal'&&Math.random()<0.55){give('coal',1+(it.id==='pick2'&&Math.random()<0.5?1:0));feed('⬛ Kömür çıktı');}}
+      if(ot&&pk){if(ot==='iron'){if(best.oreN==null)best.oreN=2+(((best.seed||0)*7919|0)%3);if(Math.random()<0.18){give('sulfur',1);feed('🟡 Kükürt çıktı');}if(best.oreN>0&&Math.random()<(it.id==='pick2'?0.6:0.06)){best.oreN--;give('ore',1);feed('🟫 Demir cevheri çıktı'+(best.oreN?'':' – bu damar tükendi'));}}else if(ot==='coal'&&Math.random()<0.55){give('coal',1+(it.id==='pick2'&&Math.random()<0.5?1:0));feed('⬛ Kömür çıktı');}}
       else if(ot&&!best.oreHint){best.oreHint=1;toast(ot==='iron'?'🟫 Bu kayada demir cevheri var – kazmayla kır':'⬛ Bu kayada kömür var – kazmayla kır');}}snd('stone');for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#aaa'});
     if(best.amt<=0){best.dead=true;best.resp=gameT+700+Math.random()*900;}}
   else if(best.k==='car'){const c=best.car;P.sta=Math.max(0,P.sta-1);c.shake=0.18;snd('metal');noise(P.x,P.y,260);
@@ -1775,6 +1776,7 @@ function makeIcons(){const EXT={axe:[-5,32],pick:[-5,28],bat:[-5,31],spear:[-16,
   MK('soda',X=>{X.strokeStyle='#f4f4f4';X.lineWidth=5;X.beginPath();X.moveTo(54,22);X.lineTo(64,6);X.lineTo(76,8);X.stroke();X.strokeStyle='#c83a3a';X.lineWidth=2;X.setLineDash([3,3]);X.beginPath();X.moveTo(54,22);X.lineTo(64,6);X.stroke();X.setLineDash([]);
     RR(X,24,20,48,8,3,'#f4f4f4','#8a8a8a',2);X.beginPath();X.moveTo(26,28);X.lineTo(70,28);X.lineTo(64,86);X.lineTo(32,86);X.closePath();X.fillStyle=LG(X,26,0,70,0,['#a81e24','#e8444a','#c02a30','#8a1418']);X.fill();X.strokeStyle='#5a0a0e';X.lineWidth=2.5;X.stroke();
     X.fillStyle='#fff';X.beginPath();X.moveTo(29,50);X.quadraticCurveTo(48,40,68,50);X.lineTo(67,58);X.quadraticCurveTo(48,48,30,58);X.closePath();X.fill();HL(X,34,40,3,12,.35);});
+  MK('sulfur',X=>{const P=[[32,62,15],[56,52,17],[46,72,12],[68,70,11]];for(const [x,y,r] of P){X.beginPath();X.moveTo(x-r,y);X.lineTo(x-r*0.3,y-r);X.lineTo(x+r*0.8,y-r*0.7);X.lineTo(x+r,y+r*0.3);X.lineTo(x+r*0.1,y+r);X.lineTo(x-r*0.8,y+r*0.6);X.closePath();X.fillStyle=LG(X,x-r,y-r,x+r,y+r,['#fff07a','#e0b820','#9a7a10']);X.fill();X.strokeStyle='#4a3a08';X.lineWidth=2;X.stroke();X.fillStyle='rgba(255,255,230,.6)';X.fillRect(x-r*0.4,y-r*0.6,r*0.5,r*0.25);}});
   MK('coal',X=>{const P=[[30,60,16],[56,48,18],[48,70,14],[66,68,12]];for(const [x,y,r] of P){X.beginPath();X.moveTo(x-r,y);X.lineTo(x-r*0.4,y-r);X.lineTo(x+r*0.7,y-r*0.8);X.lineTo(x+r,y+r*0.2);X.lineTo(x+r*0.2,y+r);X.lineTo(x-r*0.8,y+r*0.6);X.closePath();X.fillStyle=LG(X,x-r,y-r,x+r,y+r,['#4a4a50','#1c1c20','#0a0a0c']);X.fill();X.strokeStyle='#000';X.lineWidth=2.2;X.stroke();X.fillStyle='rgba(200,210,230,.45)';X.beginPath();X.moveTo(x-r*0.4,y-r*0.8);X.lineTo(x+r*0.3,y-r*0.6);X.lineTo(x-r*0.2,y-r*0.3);X.closePath();X.fill();}});
   MK('ore',X=>{X.beginPath();X.moveTo(18,62);X.lineTo(30,28);X.lineTo(60,20);X.lineTo(80,44);X.lineTo(74,74);X.lineTo(36,80);X.closePath();X.fillStyle=LG(X,18,20,80,80,['#8a8680','#6a645c','#4a4640']);X.fill();X.strokeStyle='#26221e';X.lineWidth=2.6;X.stroke();
     for(const [x,y,r] of [[40,44,7],[58,38,5],[62,60,8],[44,64,5],[30,56,4]]){X.fillStyle='#3a1a08';X.beginPath();X.arc(x,y,r+1.5,0,7);X.fill();X.fillStyle=RG(X,x-1,y-1,1,r,['#f0a060','#c86a2a','#8a3a12']);X.beginPath();X.arc(x,y,r,0,7);X.fill();}HL(X,34,32,10,4,.35);});
@@ -2275,7 +2277,7 @@ const nearSt=t=>structs.some(s=>!s.dead&&(s.t===t||t==='bench'&&s.t==='tezgah')&
 const STAS=[['hand','Elle','✋',[['all','',['axe','pick','spear','bat','fire','bench','band','canteen0','flare']]]],
   ['bench','Çalışma Masası','🛠️',[['tool','Alet',['knife','bow','arrow']],['gear','Donanım',['canteen','lamp','flare_ws','jacket']],['base','Üs',['wallw','walls','door','box','key']],['ws','Atölye',['furnace','wsilah','wgiysi','wecza','wmuh']]]],
   ['furnace','Ocak','🔥',[['all','',['axe2','pick2']]]],
-  ['wsilah','Silah Atölyesi','🔫',[['all','',['spear2','pistol','rifle','ammo']]]],
+  ['wsilah','Silah Atölyesi','🔫',[['all','',['spear2','pistol','rifle','powder','ammo']]]],
   ['wgiysi','Giysi Atölyesi','🧵',[['all','',['armor','armor2','boots']]]],
   ['wecza','Ecza ve Mutfak','💊',[['all','',['med','jerky','stew']]]],
   ['wmuh','Mühendis','⚙️',[['all','',['wallm','trap','post']]]]];
