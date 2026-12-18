@@ -41,7 +41,7 @@ html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:syste
 #ammoT{right:12px;bottom:296px;font-size:14px;font-weight:800;text-shadow:0 1px 3px #000;pointer-events:none}
 #placeBar{left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 70px);display:flex;gap:8px}
 #placeBar button{height:46px;padding:0 16px;border-radius:12px;border:2px solid #ffffff50;background:#1a221ae8;color:#fff;font-size:15px;font-weight:800}
-#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 205px);transform:translateX(-50%);background:#000c;border:1px solid #ffffff30;padding:6px 14px;border-radius:16px;font-size:13px;font-weight:700;z-index:9;pointer-events:none;opacity:0;transition:opacity .25s;white-space:nowrap}
+#toast{position:fixed;left:50%;top:calc(env(safe-area-inset-top) + 205px);transform:translateX(-50%);background:#000c;border:1px solid #ffffff30;padding:6px 14px;border-radius:16px;font-size:13px;font-weight:700;z-index:30;pointer-events:none;opacity:0;transition:opacity .25s;max-width:92vw;text-align:center}
 #quest{left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 74px);max-width:min(205px,calc(100vw - 180px));background:#000b;border:1px solid #ffd54a80;border-radius:10px;padding:5px 9px;font-size:12px;font-weight:700;line-height:1.35;pointer-events:none;text-shadow:0 1px 2px #000}
 #deadS:not(.hidden){animation:fdin 1s ease}@keyframes fdin{from{opacity:0}}
 #feed{position:fixed;left:calc(env(safe-area-inset-left) + 8px);top:calc(env(safe-area-inset-top) + 186px);z-index:5;pointer-events:none;font-size:12px;font-weight:700;display:flex;flex-direction:column;gap:2px}
@@ -734,6 +734,8 @@ function bagWarn(){const f=bagFree();if(f<=2&&gameT-fullT>20){fullT=gameT;toast(
 const LONGT=new Set(['axe','pick','spear','bat','axe2','pick2','spear2']),LONGW=new Set(['rifle','bow']);
 function longGrp(id){return LONGT.has(id)?LONGT:LONGW.has(id)?LONGW:null;}
 function longHas(id){const g=longGrp(id);if(!g)return null;const hs=inv.filter(o=>o&&g.has(o.id));return hs.length>=(g===LONGT?2:1)?hs[0]:null;}
+function craftBlk(id){return (longGrp(id)&&longHas(id))||(IT[id].w&&inv.some(o=>o&&o.id===id));}
+function noRoomMsg(id){if(IT[id].w&&inv.some(o=>o&&o.id===id))return '🎒 Çantada bunun için yer yok – zaten bir '+IT[id].n+' taşıyorsun';return LONGT.has(id)?'🎒 Çantada bunun için yer yok – en fazla iki uzun alet taşıyabilirsin, önce birini bırak':'🎒 Çantada bunun için yer yok – tek tüfek ya da yay taşıyabilirsin, önce birini bırak';}
 function longMsg(id){if(invAdd.dup||(IT[id]&&IT[id].w&&inv.some(o=>o&&o.id===id)))return '🎒 Zaten üzerinde bir '+IT[id].n+' var – ikincisini taşıyamazsın';return LONGT.has(id)?'🎒 Sırtında zaten iki uzun alet var – aynı anda en fazla iki uzun alet (balta, kazma, mızrak, sopa) taşıyabilirsin':'🎒 Sırtında zaten '+((longHas(id)&&IT[longHas(id).id].n)||'bir silah')+' var – aynı anda tek tüfek ya da yay taşıyabilirsin';}
 function invAdd(it){invAdd.blk=null;
   invAdd.wm=null;if(it.id==='water'&&it.n>0){let n=it.n;for(const c of inv.filter(o=>o&&IT[o.id].cap&&!o.dq&&(o.q||0)<IT[o.id].cap).sort((a,b)=>IT[b.id].cap-IT[a.id].cap)){if(n<=0)break;const k=Math.min(n,IT[c.id].cap-(c.q||0));c.q=(c.q||0)+k;n-=k;feed('🧴 Mataraya '+k+' yudum su doldu ('+c.q+'/'+IT[c.id].cap+')');snd('fill');}
@@ -1478,6 +1480,7 @@ function draw(){
     else if(s.t==='plantb'||s.t==='plantt'){if(!s.grown)dl.push({y:s.y,f:()=>drawSprout(s)});}
     else if(s.t==='bag'){g.save();g.translate(s.x,s.y);g.fillStyle='rgba(0,0,0,.25)';g.beginPath();g.ellipse(2,3,15,20,0,0,7);g.fill();g.fillStyle='#24507c';g.beginPath();g.roundRect(-13,-18,26,36,8);g.fill();g.fillStyle='#2f68a0';g.beginPath();g.roundRect(-11,-6,22,22,6);g.fill();g.strokeStyle='#1c3e60';g.lineWidth=1.2;g.beginPath();for(const yy of [-1,5,11]){g.moveTo(-11,yy);g.lineTo(11,yy);}g.stroke();g.fillStyle='#ddd4b4';g.beginPath();g.roundRect(-10,-16,20,9,4);g.fill();g.strokeStyle='#b0a888';g.beginPath();g.moveTo(-6,-11.5);g.lineTo(6,-11.5);g.stroke();g.fillStyle='#c9a24a';g.fillRect(9,-5,2,20);g.restore();}}
   for(const c of containers){if(c.kind!=='deer'||c.dead||!inV(c.x,c.y,40))continue;dl.push({y:c.y,f:()=>drawCarcass(c)});}
+  for(const c of containers){if(!(c.kind==='bag'||c.kind==='body')||c.dead||!inV(c.x,c.y,30))continue;dl.push({y:c.y-22,f:()=>drawDropBag(c)});}
   for(const c of containers){if(c.f||c.kind==='box'||c.kind==='bag'||c.kind==='body'||c.kind==='deer'||!inV(c.x,c.y,30))continue;const ic={cab:'🗄️',fridge:'🧊',crate:'🧰',bag:'💼',body:'🎒',deer:'🦌'}[c.kind];g.globalAlpha=c.items.length?1:0.45;if(OBJ.ok&&(c.kind==='crate'||c.kind==='cab'||c.kind==='fridge')){const k=c.kind==='crate'?'crate':'barrel',w=k==='crate'?28:20;g.save();g.translate(c.x,c.y);g.scale(1,1/K);g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(3,3,w*0.55,w*0.22,0,0,7);g.fill();objD(k,-w/2,4-w*objR(k),w,w*objR(k));g.restore();}else spr(ic,c.x,c.y,c.kind==='deer'?24:22);g.globalAlpha=1;
     if(c.items.length&&(c.kind==='bag'||c.kind==='body')){g.strokeStyle='rgba(255,220,80,'+(0.4+Math.sin(gameT*5)*0.3)+')';g.lineWidth=2;g.beginPath();g.arc(c.x,c.y,16,0,7);g.stroke();}}
   // rocks
@@ -1538,10 +1541,11 @@ function draw(){
     for(const q of NET.players.values()){if(!q.alive||!inV(q.x,q.y,40))continue;dl.push({y:q.y,f:()=>drawRemote(q)});}}
   dl.sort((a,b)=>a.y-b.y);for(const d of dl)d.f();
   if(P.say&&P.say.t>gameT&&P.alive)drawSay(P.x,P.y,P.say.msg);if(NET.on)for(const q of NET.players.values())if(q.say&&q.say.t>gameT&&q.alive&&inV(q.x,q.y,60))drawSay(q.x,q.y,q.say.msg);
-  // dropped bags (above canopies so they never hide)
-  for(const c of containers){if(!(c.kind==='bag'||c.kind==='body')||!inV(c.x,c.y,30))continue;const has=c.items.length;
+  // dropped bags: ağaç tepesinin altında kalmasın diye tekrar çizilir – ama üstünde biri duruyorsa çizilmez (karakter önde kalsın)
+  for(const c of containers){if(!(c.kind==='bag'||c.kind==='body')||!inV(c.x,c.y,30))continue;if(bagOcc(c))continue;drawDropBag(c);}
+  function drawDropBag(c){const has=c.items.length,on=bagOcc(c,24);
     if(has&&c.kind!=='deer'){g.fillStyle='rgba(255,220,80,.18)';g.beginPath();g.arc(c.x,c.y,18,0,7);g.fill();g.strokeStyle='rgba(255,220,80,'+(0.45+Math.sin(gameT*5)*0.3)+')';g.lineWidth=2;g.beginPath();g.arc(c.x,c.y,17,0,7);g.stroke();}
-    g.globalAlpha=has?1:0.4;sprW({bag:'💼',body:'🎒',deer:'🦌'}[c.kind],c.x,c.y+6,c.kind==='deer'?24:22);g.globalAlpha=1;}
+    if(on)return;g.globalAlpha=has?1:0.4;sprW({bag:'💼',body:'🎒',deer:'🦌'}[c.kind],c.x,c.y+6,c.kind==='deer'?24:22);g.globalAlpha=1;}
   // roofs
   for(const h of houses){if(h.ra<0.02||!inV(h.x+h.w/2,h.y+h.h/2,h.w))continue;const hid=(x,y)=>x>h.x-14&&x<h.x+h.w+14&&y>h.y-WH/K-14&&y<h.y+46&&!(x>h.x&&x<h.x+h.w&&y>h.y&&y<h.y+h.h);const occ=(P.alive&&hid(P.x,P.y))||nearZ.some(z=>hid(z.x,z.y));g.globalAlpha=occ?Math.min(h.ra,0.32):h.ra;g.save();g.translate(0,-WH/K);const x0=h.x-8,y0=h.y-8,w=h.w+16,hh=h.h+16;const horiz=w>=hh;
     const half=(a,b,c1,c2)=>{const gr=horiz?g.createLinearGradient(0,a,0,b):g.createLinearGradient(a,0,b,0);gr.addColorStop(0,c1);gr.addColorStop(1,c2);return gr;};
@@ -1849,6 +1853,7 @@ function makeIcons(){const EXT={axe:[-5,32],pick:[-5,28],bat:[-5,31],spear:[-16,
 }
 const ico=id=>IT[id]&&IT[id].img?`<img class="ii" src="${IT[id].img}" alt="">`:(IT[id]?IT[id].i:'');
 function sprW(ch,x,y,sz){const s=sz*1.333;g.drawImage(S(ch),x-s/2,y-s/K*0.85,s,s/K);}
+function bagOcc(c,r){const near=r?(x,y)=>Math.abs(x-c.x)<r&&Math.abs(y-c.y)<r:(x,y)=>Math.abs(x-c.x)<30&&y>c.y-46&&y<c.y+40;if(P.alive&&near(P.x,P.y))return true;if(NET.on)for(const q of NET.players.values())if(q.alive&&near(q.x,q.y))return true;for(const z of zombies)if(!z.dead&&near(z.x,z.y))return true;for(const d of deer)if(!d.dead&&near(d.x,d.y))return true;return false;}
 function drawFire(s){const x=s.x,y=s.y,t=gameT;
   g.fillStyle='rgba(0,0,0,.35)';g.beginPath();g.ellipse(x,y+2,21,17,0,0,7);g.fill();
   for(let i=0;i<9;i++){const a=i/9*6.283,sx=x+Math.cos(a)*15,sy=y+Math.sin(a)*15;g.fillStyle='#1e1c18';g.beginPath();g.ellipse(sx,sy,5.6,5.1,0,0,7);g.fill();g.fillStyle=i%2?'#6e6c64':'#7e7c74';g.beginPath();g.ellipse(sx,sy,4.6,4.2,0,0,7);g.fill();g.fillStyle='#a2a096';g.beginPath();g.ellipse(sx-1.2,sy-1.4,2.6,1.8,-0.3,0,7);g.fill();}
@@ -2299,13 +2304,13 @@ function renderCraft(){const av=STAS.filter(x=>x[0]==='hand'||nearSt(x[0]));let 
   const list=cat[2].map(rcOf).filter(Boolean);
   const sel=list.find(r=>rcKey(r)===craftSel)||list.find(r=>rcOk(r))||list[0];
   if(sel){const d=IT[sel.o],ok=rcOk(sel),have=invCount(sel.o);
-    h+=`<div class="rcSel"><div class="ic">${ico(sel.o)}</div><div class="tx"><b>${d.n}${sel.n?' ×'+sel.n:''}</b>${have?`<span class="hv">Çantanda: ${have}</span>`:''}<small class="cost">${Object.entries(sel.c).map(([k,v])=>`<span class="${invCount(k)>=v?'y':'n'}"><img class="mi" src="${IT[k].img}">${invCount(k)}/${v}</span>`).join('')}</small>${sel.bp&&!KNOWN.has(sel.bp)?`<small class="lockT">📜 Tarif gerekli – evlerde ve sandıklarda arayarak bul</small>`:''}${d.d?`<small>${d.d}</small>`:''}</div><button data-o="${rcKey(sel)}" class="${ok?'':'off'}">Yap</button></div>`;}
+    h+=`<div class="rcSel"><div class="ic">${ico(sel.o)}</div><div class="tx"><b>${d.n}${sel.n?' ×'+sel.n:''}</b>${have?`<span class="hv">Çantanda: ${have}</span>`:''}<small class="cost">${Object.entries(sel.c).map(([k,v])=>`<span class="${invCount(k)>=v?'y':'n'}"><img class="mi" src="${IT[k].img}">${invCount(k)}/${v}</span>`).join('')}</small>${sel.bp&&!KNOWN.has(sel.bp)?`<small class="lockT">📜 Tarif gerekli – evlerde ve sandıklarda arayarak bul</small>`:''}${craftBlk(sel.o)?`<small class="lockT" style="color:#ffb05a;font-weight:800">${noRoomMsg(sel.o)}</small>`:''}${d.d?`<small>${d.d}</small>`:''}</div><button data-o="${rcKey(sel)}" class="${ok&&!craftBlk(sel.o)?'':'off'}">${craftBlk(sel.o)?'Yer yok':'Yap'}</button></div>`;}
   h+='<div class="rcGrid">'+list.map(r=>{const ok=rcOk(r),have=invCount(r.o);return `<div class="rcC${ok?'':' no'}${r===sel?' sel':''}" data-sel="${rcKey(r)}"><div class="ic">${ico(r.o)}${have?`<i class="have">${have}</i>`:''}</div><div class="nm">${r.bp&&!KNOWN.has(r.bp)?'🔒 ':''}${IT[r.o].n}${r.n?' ×'+r.n:''}</div></div>`;}).join('')+'</div>';
   if(av.length===1)h+=`<div class="wsH">🛠️ Çalışma masası ve atölyelerin yanında daha fazla şey yapabilirsin</div>`;
   else if(st[0]==='furnace')h+=`<div class="rcHd" style="margin-top:8px">Demir külçe için ocağa dokun: 2 cevher + 1 kömür</div>`;
   $('craftBox').innerHTML=h;}
 
-$('craftBox').addEventListener('click',e=>{const c=e.target.closest('[data-sel]');if(c){craftSel=c.dataset.sel;renderCraft();return;}const b=e.target.closest('button');if(!b)return;if(b.dataset.cat){craftCat=b.dataset.cat;craftSel=null;renderCraft();return;}if(b.dataset.st){craftSt=b.dataset.st;craftCat=null;craftSel=null;renderCraft();return;}const r=RC.find(x=>(x.k||x.o)===b.dataset.o);if(!r)return;if(r.bp&&!KNOWN.has(r.bp)){toast('📜 Önce '+IT[r.o].n+' tarifini bulmalısın');return;}if(r.st&&!nearSt(r.st)){toast('🛠️ Bunun için '+STN[r.st]+' yanında olmalısın');return;}if(!Object.entries(r.c).every(([k,v])=>invCount(k)>=v)){toast('Malzeme yetersiz');return;}if((longGrp(r.o)&&longHas(r.o))||(IT[r.o].w&&inv.some(o=>o&&o.id===r.o))){toast(longMsg(r.o));return;}
+$('craftBox').addEventListener('click',e=>{const c=e.target.closest('[data-sel]');if(c){craftSel=c.dataset.sel;renderCraft();return;}const b=e.target.closest('button');if(!b)return;if(b.dataset.cat){craftCat=b.dataset.cat;craftSel=null;renderCraft();return;}if(b.dataset.st){craftSt=b.dataset.st;craftCat=null;craftSel=null;renderCraft();return;}const r=RC.find(x=>(x.k||x.o)===b.dataset.o);if(!r)return;if(r.bp&&!KNOWN.has(r.bp)){toast('📜 Önce '+IT[r.o].n+' tarifini bulmalısın');return;}if(r.st&&!nearSt(r.st)){toast('🛠️ Bunun için '+STN[r.st]+' yanında olmalısın');return;}if(!Object.entries(r.c).every(([k,v])=>invCount(k)>=v)){toast('Malzeme yetersiz');return;}if(craftBlk(r.o)){toast(noRoomMsg(r.o));snd('low');return;}
   if(IT[r.o].st===1&&!IT[r.o].b&&invCount(r.o)&&!b.dataset.arm){b.dataset.arm=1;b.textContent='Bir tane daha?';b.classList.add('arm');setTimeout(()=>{if(b.isConnected){delete b.dataset.arm;b.textContent='Yap';b.classList.remove('arm');}},2500);return;}
   const before=inv.map(x=>x?x.id+':'+x.n:'');
   for(const [k,v] of Object.entries(r.c))invTake(k,v);const it={id:r.o,n:r.n||1};if(IT[r.o].w&&IT[r.o].w.mag)it.mag=0;const left=invAdd(it);if(left)dropBag(P.x,P.y,[{id:r.o,n:left}]);
