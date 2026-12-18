@@ -380,7 +380,7 @@ const IT={
  band:{n:'Bandaj',i:'🩹',st:10,use:{hp:25}},med:{n:'İlk Yardım',i:'💊',st:5,use:{hp:65}},
  ammo:{n:'Mermi',i:'🔸',st:150},arrow:{n:'Ok',i:'🪶',st:60},lamp:{n:'Fener',i:'🔦',st:1,d:'Çantada olması yeter: gece görüşü'},
  axe:{n:'Taş Balta',i:'🪓',st:1,w:{t:'m',dmg:23,rng:48,cd:0.55,wood:4,stone:2}},
- pick:{n:'Kazma',i:'⛏️',st:1,w:{t:'m',dmg:15,rng:46,cd:0.6,wood:1,stone:5,scrap:0.35}},
+ pick:{n:'Kazma',i:'⛏️',st:1,w:{t:'m',dmg:15,rng:46,cd:0.6,wood:1,stone:4,scrap:0.35}},
  spear:{n:'Mızrak',i:'🔱',st:1,w:{t:'m',dmg:28,rng:68,cd:0.7,wood:1,stone:1}},
  bat:{n:'Sopa',i:'🏏',st:1,w:{t:'m',dmg:17,rng:52,cd:0.5,wood:1,stone:1}},knife:{n:'Bıçak',i:'🔪',st:1,w:{t:'m',dmg:15,rng:40,cd:0.3},d:'Kısa ama çok hızlı. Çanta askısındaki kınında taşınır'},
  bow:{n:'Yay',i:'🏹',st:1,w:{t:'r',dmg:40,rng:500,cd:0.85,ammo:'arrow',spr:0.045,noise:120}},
@@ -901,7 +901,8 @@ function dmgZombie(z,v,a,from){if(NET.on&&!isHost()){send({t:'hitz',id:z.id,dmg:
   if(ch>=(z.type==='brute'?2:3)){z.cd=Math.min(z.cd,(z.type==='brute'?0.5:0.3)+Math.random()*0.3);z.rage=gameT+1.6;}}if(Math.random()<.6)fx.push({t:'blood',x:z.x+(Math.random()-.5)*14,y:z.y+(Math.random()-.5)*14,r:3+Math.random()*6,l:30,m:30});z.hitT=gameT;z.st='chase';if(z.stagT>0){z.x+=Math.cos(a)*6;z.y+=Math.sin(a)*6;}for(let i=0;i<5;i++)fx.push({t:'chip',x:z.x,y:z.y,vx:Math.cos(a+(Math.random()-0.5))*120,vy:Math.sin(a+(Math.random()-0.5))*120,l:0.4,m:0.4,c:'#5a7a2a'});
   if(z.hp<=0&&!z.dead){z.dead=true;nestKill(z);fx.push({t:'corpse',x:z.x,y:z.y,a:z.a,l:25,m:25,r:z.r,zt:z.type});DIR8.delete('z'+z.id);if(from)send({t:'zkill',to:from,x:Math.round(z.x),y:Math.round(z.y)});else{stats.kills++;feed('🧟 Zombi öldürüldü');if(Math.random()<0.38)dropBag(z.x,z.y,rollLoot('zed'),'bag');}}}
 function dmgDeer(d,v,a){d.hp-=v;d.flee=6;d.a=a;fx.push({t:'chip',x:d.x,y:d.y,vx:Math.cos(a)*100,vy:Math.sin(a)*100,l:0.4,m:0.4,c:'#a33'});if(d.hp<=0&&!d.dead){d.dead=true;stats.deer=(stats.deer||0)+1;dropBag(d.x,d.y,[{id:'meatr',n:3},{id:'hide',n:invCount('knife')?2:1},{id:'cloth',n:1}],'deer');feed('🦌 Geyik avlandı');}}
-const handHint={};
+const handHint={};// alet verimi rastgele: taş aletler 1..en çok, demir aletler yarısı..en çok
+const toolN=(id,mx)=>{const lo=(id==='axe2'||id==='pick2')?Math.ceil(mx/2):1;return lo+Math.floor(Math.random()*(mx-lo+1));};
 function attack(){
   if(!P.alive||P.cd>0||placing)return;const w=curWeapon(),it=curItem();P.aimT=0.4;
   if(w.t==='r'){
@@ -930,10 +931,10 @@ function attack(){
       if(bb.hits>=2){bb.gone=true;if(bb.b>0)give('berry',bb.b*2);give('wood',1);give('seedb',1+(Math.random()*2|0));feed('🌿 Çalı kesildi – çekirdek düştü');if(bb.st)unplant(bb);else markCut('b',bb.bi);}return;}}
   if(!best)return;
   if(best.k!=='st'){P.sta=Math.max(0,P.sta-1.5);if(best.k!=='car')noise(P.x,P.y,100);}
-  if(best.k==='tree'){const ax=it&&(it.id==='axe'||it.id==='axe2');const n=ax?Math.min(best.amt,w.wood||1):(Math.random()<0.22?1:0);// baltasız: ~4-5 vuruşta 1 odun
+  if(best.k==='tree'){const ax=it&&(it.id==='axe'||it.id==='axe2');const n=ax?Math.min(best.amt,toolN(it.id,w.wood||1)):(Math.random()<0.22?1:0);// baltasız: ~4-5 vuruşta 1 odun
     if(!ax&&!handHint.t){handHint.t=1;toast('🪓 Baltasız odun zor çıkar – taş balta yap (🪵5 🪨2)');}best.amt-=n;if(n)give('wood',n);snd('chop');best.shake=0.2;for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#9a6a3a'});
     if(best.amt<=0){best.dead=true;best.gone=true;if(best.st)unplant(best);else markCut('t',best.ti);give('sapling',1+(Math.random()<0.4?1:0));best.fall=1.3;best.dust=0;best.fa=Math.atan2(best.y-P.y,best.x-P.x)+(Math.random()-0.5)*0.6;best.resp=gameT+600+Math.random()*900;best.gw=1;snd('fall');feed('🌲 Ağaç devrildi');}}
-  else if(best.k==='rock'){const pk0=it&&(it.id==='pick'||it.id==='pick2');const n=pk0?Math.min(best.amt,w.stone||1):(Math.random()<0.22?1:0);// kazmasız: ~4-5 vuruşta 1 taş
+  else if(best.k==='rock'){const pk0=it&&(it.id==='pick'||it.id==='pick2');const n=pk0?Math.min(best.amt,toolN(it.id,w.stone||1)):(Math.random()<0.22?1:0);// kazmasız: ~4-5 vuruşta 1 taş
     if(!pk0&&!handHint.r){handHint.r=1;toast('⛏️ Kazmasız taş zor çıkar – taş kazma yap (🪵5 🪨2)');}best.amt-=n;if(n)give('stone',n);{const pk=pk0,ot=rockOre(best);if(pk&&Math.random()<0.1){give('powder',1);feed('⚫ Taşın içinden barut çıktı');}
       if(ot&&pk){if(ot==='iron'){if(best.oreN==null)best.oreN=2+(((best.seed||0)*7919|0)%3);if(best.oreN>0&&Math.random()<(it.id==='pick2'?0.55:0.35)){best.oreN--;give('ore',1);feed('🟫 Demir cevheri çıktı'+(best.oreN?'':' – bu damar tükendi'));}}else if(ot==='coal'&&Math.random()<0.55){give('coal',1+(it.id==='pick2'&&Math.random()<0.5?1:0));feed('⬛ Kömür çıktı');}}
       else if(ot&&!best.oreHint){best.oreHint=1;toast(ot==='iron'?'🟫 Bu kayada demir cevheri var – kazmayla kır':'⬛ Bu kayada kömür var – kazmayla kır');}}snd('stone');for(let i=0;i<3;i++)fx.push({t:'chip',x:best.x,y:best.y,vx:(Math.random()-0.5)*120,vy:(Math.random()-0.5)*120,l:0.35,m:0.35,c:'#aaa'});
