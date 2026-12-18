@@ -127,20 +127,21 @@ function newRoom(name, seed, id, priv) {
 // ---------- kalıcı kayıt (Upstash Redis varsa orada, yoksa dosyada) ----------
 const UP_URL = process.env.UPSTASH_REDIS_REST_URL, UP_TOK = process.env.UPSTASH_REDIS_REST_TOKEN;
 const FILE = path.join(__dirname, 'data', 'rooms.json');
-let dirty = false;
+let dirty = false, loadFailed = false; // kayıt okunamadıysa üstüne boş veri yazmayalım
 async function loadStore() {
   try {
-    if (UP_URL && UP_TOK) { const r = await fetch(UP_URL.replace(/\/$/, '') + '/get/issiz_rooms', { headers: { Authorization: 'Bearer ' + UP_TOK } }); const j = await r.json(); return j && j.result ? JSON.parse(j.result) : null; }
+    if (UP_URL && UP_TOK) { const r = await fetch(UP_URL.replace(/\/$/, '') + '/get/issiz_rooms', { headers: { Authorization: 'Bearer ' + UP_TOK }, signal: AbortSignal.timeout(15000) }); if (!r.ok) throw new Error('Upstash HTTP ' + r.status); const j = await r.json(); return j && j.result ? JSON.parse(j.result) : null; }
+    if (!fs.existsSync(FILE)) return null;
     return JSON.parse(fs.readFileSync(FILE, 'utf8'));
-  } catch (e) { console.log('kayıt okunamadı:', e.message); return null; }
+  } catch (e) { console.log('KAYIT OKUNAMADI (kayıt yazma kapalı):', e.message); loadFailed = true; return null; }
 }
 const zb = b => zlib.deflateRawSync(b).toString('base64'), ub = s => { try { const b = zlib.inflateRawSync(Buffer.from(s, 'base64')); return b.length === EXPB ? b : Buffer.concat([b, Buffer.alloc(Math.max(0, EXPB - b.length))]).subarray(0, EXPB); } catch (_) { return Buffer.alloc(EXPB); } };
 async function saveStore() {
-  if (!dirty) return; dirty = false;
+  if (loadFailed || !dirty) return; dirty = false;
   const data = { v: 2, pe: 1, rooms: [...rooms.values()].map(r => ({ id: r.id, name: r.name, seed: r.seed, priv: r.priv, last: r.last, owner: r.owner || null, visits: [...(r.visits || new Map())], structs: [...r.structs.values()], drops: [...r.drops.values()], homes: homesList(r), hdoors: [...r.hdoors.values()], stash: [...r.stash], cut: [...r.cut], ninf: [...r.ninf], lakes: [...r.lakes], wz: r.wz || [], settleT: r.settleT || Date.now(), tdat: [...r.tdat.values()].map(tm => [tm.id, [...tm.m].map(([k, v]) => [k, v.n, v.t]), zb(tm.exp)]), pexp: [...r.pexp].filter(([, b]) => b.some(v => v)).map(([k, b]) => [k, zb(b)]), claims: [...r.claims], rank: [...r.rank] })) };
   const body = JSON.stringify(data);
   try {
-    if (UP_URL && UP_TOK) { await fetch(UP_URL.replace(/\/$/, '') + '/set/issiz_rooms', { method: 'POST', headers: { Authorization: 'Bearer ' + UP_TOK }, body }); }
+    if (UP_URL && UP_TOK) { await fetch(UP_URL.replace(/\/$/, '') + '/set/issiz_rooms', { method: 'POST', headers: { Authorization: 'Bearer ' + UP_TOK }, body, signal: AbortSignal.timeout(20000) }); }
     else { fs.mkdirSync(path.dirname(FILE), { recursive: true }); fs.writeFileSync(FILE, body); }
   } catch (e) { dirty = true; console.log('kayıt yazılamadı:', e.message); }
 }
@@ -438,7 +439,7 @@ async function shutdown() { try { dirty = true; await saveStore(); } catch (_) {
 process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
 (async () => {
   const d = await loadStore();
-  if (d && Array.isArray(d.rooms)) for (const x of d.rooms) {
+  if (d && Array.isArray(d.rooms)) for (const x of d.rooms) try {
     // eski sürümde oyuncuların açtığı odalar: evi olan özel odaya dönüşür, evsiz olanlar kapanır
     let id = x.id, priv = !!x.priv;
     if (d.v !== 2 && id !== 'r1' && !/^Sunucu \d+$/.test(x.name || '')) { if (!(x.homes || []).length) continue; priv = true; id = 'p' + newCode(); }
@@ -460,10 +461,10 @@ process.on('SIGTERM', shutdown); process.on('SIGINT', shutdown);
     if (r.priv && !r.owner) { const f = r.homes.values().next().value; r.owner = f ? f.uid : null; }
     const n = r.priv ? 0 : parseInt(String(r.id).slice(1)); if (n >= nextRoom) nextRoom = n + 1;
     for (const g of r.drops.values()) { const k = parseInt(String(g.id).slice(1)); if (k >= nextId) nextId = k + 1; }
-  }
+  } catch (e) { console.log('ODA YÜKLENEMEDİ (kayıt yazma kapalı):', x && x.id, e.message); loadFailed = true; }
   if (!rooms.has('r1')) newRoom('Sunucu 1', 20261213, 'r1');
   if (nextRoom < 2) nextRoom = 2;
-  dirty = d && (d.v !== 2 || !d.pe); sweep();
+  dirty = !!(d && (d.v !== 2 || !d.pe)); try { sweep(); } catch (e) { console.log('sweep hatası:', e.message); }
   console.log('Odalar yüklendi:', rooms.size, UP_URL ? '(Upstash)' : '(dosya)');
   srv.listen(PORT, () => console.log('Issız Bölge sunucusu çalışıyor, port ' + PORT));
 })();
