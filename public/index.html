@@ -571,9 +571,9 @@ function makeHouse(x,y,w,h,door,kind,town){
       if(dz.some(([dx,dy])=>clamp(dx,fx,fx+fw)===dx&&clamp(dy,fy,fy+fh)===dy||D2(clamp(dx,fx,fx+fw),clamp(dy,fy,fy+fh),dx,dy)<52))continue;
       if(hs.furn.some(o=>fx<o.rx+o.rw+32&&fx+fw>o.rx-32&&fy<o.ry+o.rh+32&&fy+fh>o.ry-32))continue;
       const o=rect({k:'furn',type,sd,house:hs,hue:R0()},fx,fy,fw,fh);o.x=fx+fw/2;o.y=fy+fh/2;gAdd(o);hs.furn.push(o);
-      if(f.s){const c={x:o.x,y:o.y,kind:f.s,items:rollLoot(f.s,R0),resp:0,house:hs,f:o,searched:false};o.c=c;containers.push(c);}
+      if(f.s){const c={x:o.x,y:o.y,kind:f.s,items:rollLootGen(f.s,R0),resp:0,house:hs,f:o,searched:false};o.c=c;containers.push(c);}
       return;}};
-  if(kind==='market'){const [rx,ry,rw,rh]=rooms[0];for(let yy=ry+50;yy<ry+rh-50;yy+=62){for(let xx=rx+30;xx+96<rx+rw-30;xx+=120){const o=rect({k:'furn',type:'shelf',sd:'c',house:hs,hue:R()},xx,yy,96,20);o.x=xx+48;o.y=yy+10;if(dz.some(([dx,dy])=>D2(clamp(dx,xx,xx+96),clamp(dy,yy,yy+20),dx,dy)<50))continue;gAdd(o);hs.furn.push(o);const c={x:o.x,y:o.y,kind:'raf',items:rollLoot('raf',R),resp:0,house:hs,f:o,searched:false};o.c=c;containers.push(c);}}
+  if(kind==='market'){const [rx,ry,rw,rh]=rooms[0];for(let yy=ry+50;yy<ry+rh-50;yy+=62){for(let xx=rx+30;xx+96<rx+rw-30;xx+=120){const o=rect({k:'furn',type:'shelf',sd:'c',house:hs,hue:R()},xx,yy,96,20);o.x=xx+48;o.y=yy+10;if(dz.some(([dx,dy])=>D2(clamp(dx,xx,xx+96),clamp(dy,yy,yy+20),dx,dy)<50))continue;gAdd(o);hs.furn.push(o);const c={x:o.x,y:o.y,kind:'raf',items:rollLootGen('raf',R),resp:0,house:hs,f:o,searched:false};o.c=c;containers.push(c);}}
     putF('fridge',rooms[0]);putF('fridge',rooms[0]);putF('counter',rooms[0]);}
   else if(kind==='karakol'){for(const t of ['gunlocker','gunlocker','desk','desk','dresser','toolbox'])putF(t,rooms[0]);}
   else if(kind==='kisla'){for(const t of ['crate','crate','crate','gunlocker','bed','bed'])putF(t,rooms[0]);}
@@ -721,6 +721,27 @@ function drownZ(z,w){z.dead=true;z.drowned=true;fx.push({t:'chip',x:z.x,y:z.y,vx
   w.dirtyT=cycT();const wi=waters.indexOf(w);if(NET.on)send({t:'lake',i:wi,t2:Math.round(w.dirtyT)});nestKill(z);if(D2(z.x,z.y,P.x,P.y)<700)feed('🌊 Bir zombi gölde boğuldu – su kirlendi');}
 const LX={silah:[['ammo',0.2,4,10],['powder',0.12,1,2]],crate:[['ammo',0.2,4,10],['powder',0.15,1,3]],masa:[['ammo',0.2,3,8],['powder',0.06,1,1]],
   cekmece:[['ammo',0.1,2,6]],komodin:[['ammo',0.1,2,6],['pistol',0.03,1,1]],cab:[['ammo',0.1,2,6],['pistol',0.03,1,1]]};
+// Dünya üretimi ganimet tablolarından bağımsız: R ilk sürümdeki (LT0) gibi tüketilir, böylece evler ve haritalar
+// tablolar değişince yer değiştirmez; asıl ganimet bu tüketimden türeyen ayrı bir tohumla, güncel tablodan çıkar.
+const LT0={
+ cekmece:[['knife',1.2,1,1],['powder',0.6,1,1],['flare',1.5,1,1],['cloth',10,1,4],['band',5,1,2],['ammo',3,3,8],['lamp',1.5,1,1],['scrap',5,1,3],['can',2,1,1],['arrow',2,2,5]],
+ dolap:[['bp_giysi',0.8,1,1],['cloth',14,2,6],['band',3,1,1],['bat',1.5,1,1],['lamp',1,1,1],['scrap',3,1,2]],
+ komodin:[['bp_ecza',0.6,1,1],['band',6,1,2],['med',2,1,1],['lamp',2,1,1],['ammo',3,2,6],['pistol',0.8,1,1],['soda',3,1,1]],
+ mutfak:[['bp_ecza',0.4,1,1],['knife',2,1,1],['can',9,1,3],['bread',6,1,2],['water',7,1,2],['soda',5,1,1],['scrap',2,1,2]],
+ raf:[['bp_ecza',0.5,1,1],['can',10,1,3],['bread',8,1,2],['soda',7,1,2],['band',4,1,2],['cloth',3,1,3],['med',1,1,1]],
+ alet:[['bp_muh',0.8,1,1],['knife',1.5,1,1],['flare',2,1,2],['scrap',10,2,6],['axe',1.6,1,1],['pick',1.6,1,1],['bat',2,1,1],['lamp',2,1,1],['wood',3,4,10]],
+ silah:[['bp_silah',0.8,1,1],['flare',2,1,2],['ammo',10,6,16],['pistol',3,1,1],['rifle',1.6,1,1],['band',2,1,2]],
+ masa:[['flare',1.5,1,1],['ammo',5,3,8],['band',4,1,2],['scrap',4,1,3],['pistol',1,1,1],['soda',3,1,1],['lamp',1.5,1,1]],
+ cab:[['bp_muh',0.25,1,1],['bp_giysi',0.25,1,1],['can',8,1,2],['bread',6,1,2],['soda',6,1,1],['cloth',11,2,5],['band',5,1,2],['scrap',7,2,5],['ammo',3,4,10],['pistol',1.3,1,1],['lamp',1.6,1,1],['bat',2.2,1,1],['med',1.2,1,1],['arrow',2,3,6]],
+ soba:[['coal',7,1,3],['wood',5,2,5],['scrap',0.8,1,1]],
+ fridge:[['can',6,1,2],['water',10,1,3],['soda',8,1,2],['bread',6,1,2],['meat',3,1,2]],
+ crate:[['bp_silah',0.7,1,1],['flare',4,1,3],['ammo',10,8,18],['pistol',3,1,1],['rifle',2.2,1,1],['med',4,1,2],['band',5,1,3],['scrap',6,4,10],['can',4,1,2],['lamp',2,1,1]],
+ zed:[['cloth',10,1,3],['ammo',3,2,5],['can',3,1,1],['band',3,1,1],['scrap',5,1,3]]
+};
+function rollLootGen(kind,rnd){const tb=LT0[kind]||LT0.cekmece;let acc=0;const d=()=>{const v=rnd();acc=(acc*31+v*1e6)%2147483647;return v;};
+  if(!(kind!=='zed'&&kind!=='crate'&&d()<0.12)){const tot=tb.reduce((s,e)=>s+e[1],0);const n=kind==='zed'?1:1+(d()*3|0);
+    for(let k=0;k<n;k++){let r=d()*tot;for(const e of tb){r-=e[1];if(r<=0){d();const W=IT[e[0]]&&IT[e[0]].w;if(W&&W.mag)d();break;}}}}
+  let h=acc|0;for(const ch of kind)h=Math.imul(h^ch.charCodeAt(0),16777619);return rollLoot(kind,mulberry(h>>>0));}
 function rollLoot(kind,rnd){rnd=rnd||Math.random;const tb=LT[kind];const empty=kind!=='zed'&&kind!=='crate'&&rnd()<0.12;const tot=tb.reduce((s,e)=>s+e[1],0);const out=[];const n=empty?0:kind==='zed'?1:1+(rnd()*3|0);
   for(let k=0;k<n;k++){let r=rnd()*tot;for(const e of tb){r-=e[1];if(r<=0){const it={id:e[0],n:e[2]+(rnd()*(e[3]-e[2]+1)|0)};if(IT[e[0]].w&&IT[e[0]].w.mag)it.mag=rnd()*IT[e[0]].w.mag|0;out.push(it);break;}}}
   // sabit oranlar (her aramada): mermi askeri %20, diğer binalar %10; barut yalnız askeride; sivil binada tabanca %3
@@ -2406,7 +2427,7 @@ function resetSticks(){for(const s of [stickL,stickR]){s.on=false;s.dx=0;s.dy=0;
 function syncT(e){liveT.clear();for(const t of e.touches)liveT.add(t.identifier);if(!e.touches.length){if(stickL.on||stickR.on)resetSticks();}}
 addEventListener('touchstart',e=>{syncT(e);for(const s of [stickL,stickR])if(s.on&&s.tid==null){let best=null,bd=1e9;for(const t of e.changedTouches){const d=Math.hypot(t.clientX-s.sx,t.clientY-s.sy);if(d<bd){bd=d;best=t;}}if(best&&bd<30)s.tid=best.identifier;}},{passive:true,capture:true});
 addEventListener('touchend',syncT,{passive:true,capture:true});addEventListener('touchcancel',syncT,{passive:true,capture:true});
-addEventListener('blur',resetSticks);addEventListener('pagehide',resetSticks);document.addEventListener('visibilitychange',()=>{if(document.hidden)resetSticks();});
+addEventListener('blur',resetSticks);addEventListener('pagehide',resetSticks);addEventListener('pagehide',()=>{try{save();}catch(_){}});document.addEventListener('visibilitychange',()=>{if(document.hidden){try{save();}catch(_){}}});document.addEventListener('visibilitychange',()=>{if(document.hidden)resetSticks();});
 function setGhostAt(sx,sy){const [ox,oy]=viewO();placing.wx=ox+sx/(Z*ZF);placing.wy=oy+sy/(Z*ZF*K);}
 addEventListener('keydown',e=>{if(e.target&&e.target.tagName==='INPUT'){if(e.code==='Enter'&&e.target.id==='chatIn')sendChat();if(e.code==='Escape'&&e.target.id==='chatIn')closeChat();return;}if(e.code==='KeyT'&&NET.on&&running){e.preventDefault();openChat();return;}keys[e.code]=true;if(!running)return;if(e.code==='KeyE')interact();if(e.code==='KeyF')useHeld();if(e.code==='KeyR')reload();if(e.code==='Tab'||e.code==='KeyI'){e.preventDefault();$('invM').classList.contains('hidden')?openInv('inv'):closeInv();}
   if(/^Digit[1-6]$/.test(e.code)){const b=$('hot').children[+e.code[5]-1];b&&b.click();}if(e.code==='Escape'){placing=null;updPlaceUI();}if(e.code==='Enter'&&placing)confirmPlace();});
