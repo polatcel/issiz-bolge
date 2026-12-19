@@ -339,7 +339,8 @@ function handle(c, m) {
 function homesList(r) { return [...r.homes].map(([i, v]) => [i, v.uid, v.name]); }
 function cleanItems(a) { return (Array.isArray(a) ? a : []).slice(0, 60).map(it => {
   const o = { id: String(it && it.id || '').replace(/[^a-z0-9_]/g, '').slice(0, 12), n: Math.max(0, Math.min(9999, Math.floor(num(it && it.n)))) };
-  if (it && it.mag != null) o.mag = Math.max(0, Math.min(99, Math.floor(num(it.mag)))); if (it && it.q != null) o.q = Math.max(0, Math.min(9, Math.floor(num(it.q)))); return o; }).filter(o => o.id && o.n > 0); }
+  if (it && it.mag != null) o.mag = Math.max(0, Math.min(99, Math.floor(num(it.mag)))); if (it && it.q != null) o.q = Math.max(0, Math.min(99, Math.floor(num(it.q)))); if (it && it.dq) o.dq = 1;
+  if (it && it.du != null) o.du = Math.max(0, Math.min(1000, Math.floor(num(it.du)))); if (it && it.br) o.br = 1; if (it && it.sp != null && Number.isFinite(+it.sp)) o.sp = Math.round(+it.sp); return o; }).filter(o => o.id && o.n > 0); }
 function joinRoom(c, room) {
   // aynı oyuncunun eski (kopmuş ama kapanmamış) bağlantısı odada hayalet olarak kalmasın
   if (c.uid) for (const p of [...room.players.values()]) if (p !== c && p.uid === c.uid) { leaveRoom(p); p.json({ t: 'kicked', msg: 'Bu oyuncuyla başka bir yerden girildi' }); }
